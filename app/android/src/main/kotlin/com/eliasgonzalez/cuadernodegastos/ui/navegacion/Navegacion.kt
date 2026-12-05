@@ -1,6 +1,8 @@
 // El grafo de navegación: solo conecta rutas con pantallas y les da sus dependencias; cada pantalla vive en su carpeta.
 package com.eliasgonzalez.cuadernodegastos.ui.navegacion
 
+import android.widget.Toast
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.abrirEnMapa
 import com.eliasgonzalez.cuadernodegastos.pantallas.resumen.ResumenViewModel
 import com.eliasgonzalez.cuadernodegastos.pantallas.resumen.ResumenPantalla
 import com.eliasgonzalez.cuadernodegastos.pantallas.resumen.AccionesDeResumen
@@ -104,7 +106,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
     val app = LocalContext.current.applicationContext as CuadernoApp
     val celular = android.os.Build.MODEL
     val accesibilidad = LocalContext.current.getSystemService(AccessibilityManager::class.java)
-    // un solo aviso para toda la app: lo ven Hoy, Gastos y la papelera (no se pierde al pasar de una a otra)
+    // un solo aviso para toda la app: lo ven Hoy, Gastos, Resumen y la papelera (no se pierde al pasar de una a otra)
     val avisos = viewModel {
         AvisosViewModel(
             deshacerAlta = { viaje, id -> app.sincronizacion.registrar(viaje) { sinc -> CargaDeGastos.deshacerAlta(id, Ids.nuevo(), sinc.nuevaMarca()) } },
@@ -117,6 +119,8 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
     var pestanaDeGastos by rememberSaveable { mutableIntStateOf(0) }
     // la moneda elegida en el resumen se recuerda aunque se vaya a otra pestaña
     var monedaDelResumen by rememberSaveable { mutableStateOf<String?>(null) }
+    var pestanaDelResumen by rememberSaveable { mutableIntStateOf(0) }
+    var lugaresAbiertos by rememberSaveable { mutableStateOf(listOf<String>()) }
     // en un viaje revocado, si ya se eligió mirar la copia
     var viendoCopia by rememberSaveable { mutableStateOf("") }
     // el servidor ya no acepta esta versión, pero se eligió seguir (anotando sin sincronizar)
@@ -296,6 +300,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
         composable(Rutas.RESUMEN, enterTransition = { EnterTransition.None }, popExitTransition = { ExitTransition.None }) { entrada ->
             val viaje = entrada.arguments?.getString("viaje").orEmpty()
             val s = app.sincronizacion
+            val contexto = LocalContext.current
             val vm = viewModel { ResumenViewModel({ s.lector(viaje) }, s.cambios, s.estados.map { it[viaje] }) }
             val e by vm.estado.collectAsState()
             ResumenPantalla(
@@ -309,13 +314,18 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                         }
                     },
                     alElegirMoneda = { monedaDelResumen = it },
+                    alElegirPestana = { pestanaDelResumen = it },
+                    alAbrirLugar = { c -> lugaresAbiertos = if (c in lugaresAbiertos) lugaresAbiertos - c else lugaresAbiertos + c },
+                    alDeshacer = avisos::alDeshacer,
+                    alAbrirMapa = { que -> if (!abrirEnMapa(contexto, que)) Toast.makeText(contexto, R.string.lugares_sin_mapa, Toast.LENGTH_LONG).show() },
+                    alAbrirGasto = { id -> if (nav.currentDestination?.route == Rutas.RESUMEN) nav.navigate(Rutas.detalle(viaje, id)) },
                     alProbarAhora = { s.sincronizarAhora(viaje) },
                     alSalirDeLaCopia = {
                         viendoCopia = ""
                         salirDe(nav, Rutas.RESUMEN)
                     },
                 ),
-                soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
+                soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado, pestana = pestanaDelResumen, lugaresAbiertos = lugaresAbiertos, aviso = aviso,
             )
         }
         composable(Rutas.VIAJE, enterTransition = { EnterTransition.None }, popExitTransition = { ExitTransition.None }) { entrada ->

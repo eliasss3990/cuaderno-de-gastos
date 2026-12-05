@@ -319,4 +319,15 @@
     <string name="resumen_previsto">Previsto por día: %s</string>
     <string name="resumen_fijos">Gastos fijos</string>
     <string name="resumen_sin_dias">Los días aparecen cuando llegue su fecha. Los gastos anotados se ven en la pestaña Gastos.</string>
+    <string name="resumen_totales">Totales</string>
+    <string name="resumen_lugares">Lugares</string>
+    <string name="lugares_mapa">📍 Abrir en Maps</string>
+    <string name="lugares_mapa_de">Abrir %s en Maps</string>
+    <string name="lugares_ver">Ver gastos</string>
+    <string name="lugares_ocultar">Ocultar gastos</string>
+    <string name="lugares_vacio">Todavía no hay lugares. Cuando carguen un gasto, completen «Lugar» y acá van a ver cuánto fue en cada uno.</string>
+    <string name="lugares_sin_mapa">No se pudo abrir el mapa en este celular.</string>
+    <string name="lugares_ver_de">Ver gastos de %s</string>
+    <string name="lugares_ocultar_de">Ocultar gastos de %s</string>
+    <string name="lugares_ver_todos">Ver los %d gastos</string>
 </resources>

@@ -1,6 +1,8 @@
 // Arma los textos del Resumen a partir de sus cuentas.
 package com.eliasgonzalez.cuadernodegastos.pantallas.resumen
 
+import java.time.ZoneId
+import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.LugarVisitado
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.FijosDeMoneda
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Dinero
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Moneda
@@ -16,6 +18,23 @@ import java.time.LocalDate
 object ArmadoDeResumen {
     private val dias = listOf("Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom")
     private val diasLargos = listOf("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
+
+    fun armarLugares(lugares: List<LugarVisitado>, monedas: Map<String, Moneda>, zona: ZoneId): List<LugarEnPantalla> = lugares.map { l ->
+        fun monto(codigo: String, v: Long) = monedas[codigo]?.takeIf { v <= Dinero.MAX_MONTO_MINOR }?.let { Dinero.formatear(v, it) } ?: "$codigo $v"
+        LugarEnPantalla(
+            clave = l.clave,
+            nombre = l.nombre,
+            cuantos = if (l.visitas == 1) "1 gasto" else "${l.visitas} gastos",
+            montos = l.totales.map { (codigo, v) -> monto(codigo, v) },
+            enElMapa = l.coordenadas?.let { "${it.lat},${it.lon}" } ?: l.nombre,
+            gastos = l.gastos.map { g ->
+                val fila = ArmadoDeHoy.filaDe(g, monedas, zona)
+                // acá el lugar ya está arriba: la fila dice qué fue, y en qué día
+                val titulo = ArmadoDeHoy.titulo(g.copy(gasto = g.gasto.copy(lugar = null)))
+                fila.copy(titulo = titulo, detalle = ArmadoDeHoy.metodoDePago(g.gasto.metodoPago), quien = listOf(Formatos.diaYMes(g.gasto.diaImputado), fila.quien).filter { it.isNotEmpty() }.joinToString(" · "))
+            },
+        )
+    }
 
     fun armar(r: ResumenDelViaje): ResumenEstado {
         val monedas = r.topes.map { it.moneda }

@@ -1,6 +1,7 @@
 // Lo que muestra la pantalla Resumen, ya con sus textos.
 package com.eliasgonzalez.cuadernodegastos.pantallas.resumen
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.GastoEnPantalla
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Nivel
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.Espera
 
@@ -82,4 +83,17 @@ data class ResumenEstado(
     val fijos: List<FijoEnPantalla> = emptyList(),
     /** La moneda que se muestra si nadie eligió. */
     val monedaInicial: String? = null,
+    val lugares: List<LugarEnPantalla> = emptyList(),
+)
+
+data class LugarEnPantalla(
+    val clave: String,
+    val nombre: String,
+    /** "2 gastos". */
+    val cuantos: String,
+    /** Uno por moneda. */
+    val montos: List<String>,
+    /** Qué se le pide al mapa: las coordenadas si hay, o el nombre. */
+    val enElMapa: String,
+    val gastos: List<GastoEnPantalla>,
 )
