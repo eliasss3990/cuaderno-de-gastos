@@ -23,7 +23,7 @@ class ClienteDeIdentidadTest {
             ruta = x.requestMethod + " " + x.requestURI.path
             auth = x.requestHeaders.getFirst("Authorization")
             ultimaClave = x.requestHeaders.getFirst("Idempotency-Key")
-            cuerpo = Json.parseToJsonElement(x.requestBody.readBytes().toString(Charsets.UTF_8)).jsonObject
+            cuerpo = x.requestBody.readBytes().toString(Charsets.UTF_8).takeIf { it.isNotEmpty() }?.let { Json.parseToJsonElement(it).jsonObject }
             cabeceras.forEach { (k, v) -> x.responseHeaders.add(k, v) }
             val b = respuesta.toByteArray()
             x.sendResponseHeaders(estado, if (b.isEmpty()) -1 else b.size.toLong())
@@ -172,5 +172,27 @@ class ClienteDeIdentidadTest {
         estado = 422
         respuesta = """{"error":{"codigo":"clave_reutilizada","mensaje":"ya"}}"""
         assertEquals(Rechazo.CLAVE_REUTILIZADA, (cliente.unirse("X", yo, "c4") as Resultado.Rechazado).motivo)
+    }
+
+    @Test
+    fun laFamiliaSePideConGetYSacarUnCelularEsperaSinCuerpo() {
+        estado = 200
+        respuesta = """{"dispositivos":[{"device_id":"d","member_id":"m","nombre":"Poco","ultimo_visto_en":null,"ultimo_seq_visto":3,"pendientes":2,"revocado_en":null},{"device_id":"e","member_id":"n","nombre":"Tab","ultimo_visto_en":5,"ultimo_seq_visto":0,"pendientes":0,"revocado_en":9}],"head_seq":7,"ahora":11}"""
+        val c = Credenciales("v", "d", "m", "t")
+        cuerpo = null
+        assertEquals(Resultado.Ok(Familia(listOf(CelularDelViaje("d", "m", "Poco", null, 3, 2, false), CelularDelViaje("e", "n", "Tab", 5, 0, 0, true)), 7, 11)), cliente.familia(c))
+        assertEquals("GET /v1/trips/v/familia", ruta)
+        assertEquals("Bearer t", auth)
+        estado = 204
+        respuesta = ""
+        assertEquals(Resultado.Ok(Unit), cliente.revocar(c, "e"))
+        assertEquals("POST /v1/trips/v/devices/e/revoke", ruta)
+    }
+
+    @Test
+    fun sacarSinRespuestaEsInciertoNoSinConexion() {
+        estado = 503
+        respuesta = ""
+        assertEquals(Resultado.Incierto, cliente.revocar(Credenciales("v", "d", "m", "t"), "e"))
     }
 }

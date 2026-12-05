@@ -87,6 +87,20 @@ sealed interface Resultado<out T> {
 
 data class Invitacion(val codigo: String, val venceEn: Long)
 
+/** Un celular del viaje, como lo ve el servidor. */
+data class CelularDelViaje(
+    val dispositivo: String,
+    val integrante: String,
+    val nombre: String,
+    val ultimoVistoEn: Long?,
+    val ultimoSeqVisto: Long,
+    val pendientes: Long,
+    val revocado: Boolean,
+)
+
+/** Los celulares del viaje; [cabeza] es lo último que tiene el servidor y [ahora] su hora. */
+data class Familia(val celulares: List<CelularDelViaje>, val cabeza: Long, val ahora: Long)
+
 class ClienteDeIdentidad(
     private val base: String,
     private val versionDeLaApp: String,
@@ -94,19 +108,21 @@ class ClienteDeIdentidad(
 ) {
     private class Respuesta(val estado: Int, val cuerpo: JsonObject?, val reintentarEnMs: Long?)
 
-    private fun pedir(ruta: String, cuerpo: JsonObject, token: String? = null, clave: String? = null): Respuesta {
+    private fun pedir(ruta: String, cuerpo: JsonObject?, token: String? = null, clave: String? = null): Respuesta {
         val c = URI.create(base.trimEnd('/') + ruta).toURL().openConnection() as HttpURLConnection
         try {
-            c.requestMethod = "POST"
+            c.requestMethod = if (cuerpo == null) "GET" else "POST"
             c.connectTimeout = esperaMaximaMs
             c.readTimeout = esperaMaximaMs
             if (token != null) c.setRequestProperty("Authorization", "Bearer $token")
             if (clave != null) c.setRequestProperty("Idempotency-Key", clave)
             c.setRequestProperty("X-App-Version", versionDeLaApp)
             c.setRequestProperty("Accept", "application/json")
-            c.doOutput = true
-            c.setRequestProperty("Content-Type", "application/json")
-            c.outputStream.use { it.write(cuerpo.toString().toByteArray(Charsets.UTF_8)) }
+            if (cuerpo != null) {
+                c.doOutput = true
+                c.setRequestProperty("Content-Type", "application/json")
+                c.outputStream.use { it.write(cuerpo.toString().toByteArray(Charsets.UTF_8)) }
+            }
             val estado = c.responseCode
             val texto = (if (estado >= 400) c.errorStream else c.inputStream)?.use { it.readBytes().toString(Charsets.UTF_8) }
             val json = try {
@@ -124,7 +140,7 @@ class ClienteDeIdentidad(
     private fun texto(e: JsonElement?) = (e as? JsonPrimitive)?.takeIf { it.isString }?.content
 
     /** `repetible`: repetir el pedido no hace daño (invitar); si no, lo que pudo llegar al servidor es incierto. */
-    private fun <T> resultado(repetible: Boolean, llamada: () -> Respuesta, leer: (JsonObject) -> T): Resultado<T> {
+    private fun <T> resultado(repetible: Boolean, llamada: () -> Respuesta, esperado: Int = 201, leer: (JsonObject?) -> T): Resultado<T> {
         val dudoso = if (repetible) Resultado.SinConexion else Resultado.Incierto
         val r = try {
             llamada()
@@ -137,9 +153,9 @@ class ClienteDeIdentidad(
         } catch (_: IOException) {
             return dudoso
         }
-        if (r.estado == 201) {
+        if (r.estado == esperado) {
             return try {
-                Resultado.Ok(leer(r.cuerpo!!))
+                Resultado.Ok(leer(r.cuerpo))
             } catch (_: RuntimeException) {
                 dudoso // hecho en el servidor, pero la respuesta no se entiende
             }
@@ -162,8 +178,8 @@ class ClienteDeIdentidad(
         return Resultado.Rechazado(motivo, texto(error?.get("mensaje")), r.reintentarEnMs)
     }
 
-    private fun credenciales(o: JsonObject) =
-        Credenciales(texto(o["trip_id"])!!, texto(o["device_id"])!!, texto(o["member_id"])!!, texto(o["token"])!!)
+    private fun credenciales(o: JsonObject?) =
+        Credenciales(texto(o!!["trip_id"])!!, texto(o["device_id"])!!, texto(o["member_id"])!!, texto(o["token"])!!)
 
     private fun perfil(p: Perfil) = mapOf(
         "nombre_dispositivo" to JsonPrimitive(p.nombreDelDispositivo),
@@ -194,20 +210,37 @@ class ClienteDeIdentidad(
             ),
             clave = clave,
         )
-    }, ::credenciales)
+    }, leer = ::credenciales)
 
     /** Se une con un código de invitación como integrante nuevo. */
     fun unirse(codigo: String, quien: Perfil, clave: String? = null): Resultado<Credenciales> = resultado(false, {
         pedir("/v1/join", JsonObject(mapOf("codigo" to JsonPrimitive(codigo)) + perfil(quien)), clave = clave)
-    }, ::credenciales)
+    }, leer = ::credenciales)
 
     /** Se une con una invitación de reemplazo: queda como el integrante de siempre (con su apodo, color y emoji). */
     fun reemplazar(codigo: String, nombreDelDispositivo: String, clave: String? = null): Resultado<Credenciales> = resultado(false, {
         pedir("/v1/join", JsonObject(mapOf("codigo" to JsonPrimitive(codigo), "nombre_dispositivo" to JsonPrimitive(nombreDelDispositivo))), clave = clave)
-    }, ::credenciales)
+    }, leer = ::credenciales)
 
     /** Pide un código para sumar a alguien (o para reemplazar el celular de un integrante). */
     fun invitar(c: Credenciales, reemplazaA: String? = null): Resultado<Invitacion> = resultado(true, {
         pedir("/v1/trips/${c.viaje}/invitations", JsonObject(mapOf("reemplaza_member_id" to (reemplazaA?.let(::JsonPrimitive) ?: JsonNull))), c.token)
-    }) { o -> Invitacion(texto(o["codigo"])!!, (o["vence_en"] as JsonPrimitive).content.toLong()) }
+    }) { o -> Invitacion(texto(o!!["codigo"])!!, numero(o["vence_en"])!!) }
+
+    /** Los celulares del viaje y qué tan al día están. */
+    fun familia(c: Credenciales): Resultado<Familia> = resultado(true, { pedir("/v1/trips/${c.viaje}/familia", null, c.token) }, esperado = 200) { o ->
+        val celulares = (o!!["dispositivos"] as JsonArray).map { it.jsonObject }.map { d ->
+            CelularDelViaje(
+                texto(d["device_id"])!!, texto(d["member_id"])!!, texto(d["nombre"])!!, numero(d["ultimo_visto_en"]),
+                numero(d["ultimo_seq_visto"])!!, numero(d["pendientes"])!!, numero(d["revocado_en"]) != null,
+            )
+        }
+        Familia(celulares, numero(o["head_seq"])!!, numero(o["ahora"])!!)
+    }
+
+    /** Saca un celular del viaje (solo el organizador). Sin respuesta es incierto: pudo haber quedado hecho. */
+    fun revocar(c: Credenciales, dispositivo: String): Resultado<Unit> =
+        resultado(false, { pedir("/v1/trips/${c.viaje}/devices/$dispositivo/revoke", JsonObject(emptyMap()), c.token) }, esperado = 204) { }
+
+    private fun numero(e: JsonElement?) = (e as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toLongOrNull()
 }
