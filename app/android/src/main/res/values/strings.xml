@@ -298,4 +298,25 @@
     <string name="actualizar_hay_una">Hay una versión nueva (%1$s). Actualizar</string>
     <string name="actualizar_hay_que">Hay que actualizar la app. Actualizar</string>
     <string name="actualizar_otra_app">Lo que se bajó no es una versión de esta app y no se va a instalar. Avisale a quien administra.</string>
+    <string name="resumen_uso_del_tope">Cuánto llevan del tope</string>
+    <string name="resumen_gastado">Total del viaje</string>
+    <string name="resumen_nada_todavia">%s: nada todavía</string>
+    <string name="resumen_dia_a_dia">Durante el viaje</string>
+    <string name="resumen_dia_a_dia_explica">Sin los gastos fijos ni lo gastado antes de salir.</string>
+    <string name="resumen_por_dia">Por día · %s</string>
+    <string name="resumen_por_dia_ultimos">Últimos 7 días · %s</string>
+    <string name="resumen_ver_todos">Ver todos los días</string>
+    <string name="resumen_ver_menos">Ver solo los últimos 7</string>
+    <string name="resumen_en_todo_el_viaje">En todo el viaje</string>
+    <string name="resumen_en_todo_el_viaje_con_hoy">En todo el viaje, contando hoy</string>
+    <string name="resumen_fijos_total">Total</string>
+    <string name="resumen_fijos_pagado">Pagado</string>
+    <string name="resumen_fijos_falta">Falta pagar</string>
+    <string name="resumen_fijos_pagados">Todo pagado</string>
+    <string name="resumen_por_categoria">Por categoría · %s</string>
+    <string name="resumen_por_integrante">Quién lo anotó · %s</string>
+    <string name="resumen_por_pago">Cómo pagaron durante el viaje</string>
+    <string name="resumen_previsto">Previsto por día: %s</string>
+    <string name="resumen_fijos">Gastos fijos</string>
+    <string name="resumen_sin_dias">Los días aparecen cuando llegue su fecha. Los gastos anotados se ven en la pestaña Gastos.</string>
 </resources>

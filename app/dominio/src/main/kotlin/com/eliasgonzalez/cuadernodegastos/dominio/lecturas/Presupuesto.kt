@@ -82,7 +82,7 @@ object Presupuesto {
             null
         }
         val transcurridos = if (inicio != null) EstadoDelViaje.diasContandoAmbos(inicio, hoy) else null
-        val ritmo = if (tope != null && dias != null && transcurridos != null && transcurridos >= 2) {
+        val ritmo = if (tope != null && dias != null && dias > 0 && transcurridos != null && transcurridos >= 2) {
             // pasado el fin cuenta como si hubiera terminado: el total ya no se proyecta más allá
             val hechos = minOf(transcurridos, dias)
             // en BigInteger: variable × días puede no entrar en un Long con montos grandes
