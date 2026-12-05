@@ -49,6 +49,8 @@ data class Gasto(
     val sinConfirmar: Boolean,
     /** Tiene un cambio propio que el servidor rechazó: lo que se ve acá puede no coincidir con los demás. */
     val enCuarentena: Boolean = false,
+    /** Dónde se anotó, si se tomó la ubicación. */
+    val coordenadas: Coordenadas? = null,
 )
 
 data class GastoFijo(
