@@ -1,5 +1,6 @@
 package com.eliasgonzalez.cuadernodegastos.pantallas.comun
 
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
@@ -53,5 +54,11 @@ class AbajoDeLaListaTest {
     fun enPantallaAnchaLaPapeleraQuedaJuntoALaLista() {
         compose.setContent { TemaCuaderno { AbajoDeLaLista(null, {}, 1, {}, {}) } }
         assertTrue(compose.onNodeWithContentDescription("Papelera, 1 gasto").getUnclippedBoundsInRoot().left > 150.dp)
+    }
+
+    @Test
+    fun medidaSinAnchoNoCierraLaApp() {
+        compose.setContent { TemaCuaderno { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.width(0.dp)) { AbajoDeLaLista(null, {}, 3, {}, {}) } } }
+        compose.waitForIdle()
     }
 }

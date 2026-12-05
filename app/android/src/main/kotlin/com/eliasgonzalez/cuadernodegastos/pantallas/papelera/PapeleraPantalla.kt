@@ -1,6 +1,8 @@
 // La papelera: lo borrado a mano, de todos; cada gasto se restaura o se elimina para siempre, y se puede vaciar.
 package com.eliasgonzalez.cuadernodegastos.pantallas.papelera
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.LocalSoloLectura
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.sinCorte
@@ -81,7 +83,8 @@ fun PapeleraPantalla(
     aviso: AvisoDeGastos? = null,
     /** La pestaña desde la que se entró (0 Hoy, 1 Gastos). */
     desde: Int = 1,
-) {
+    soloLectura: Boolean = false,
+) = CompositionLocalProvider(LocalSoloLectura provides soloLectura) {
     var confirmando by rememberSaveable { mutableStateOf<String?>(null) }
     // lo que había al pedir vaciar: se elimina eso, no lo que llegue mientras se decide
     var aVaciar by rememberSaveable { mutableStateOf(emptyList<String>()) }
@@ -97,9 +100,9 @@ fun PapeleraPantalla(
         val letra = LocalDensity.current.fontScale
         val indicadorDebajo = (ancho < 600 && letra >= 1.3f) || (ancho < 360 && letra >= 1.15f)
         BarraSuperior(stringResource(R.string.papelera_titulo), icono = IconoDeBarra.VOLVER, alTocarIcono = acciones.alVolver) {
-            if (!indicadorDebajo) IndicadorDeSincronizacion(estado.sincronizacion, estado.tono)
+            if (!indicadorDebajo && !soloLectura) IndicadorDeSincronizacion(estado.sincronizacion, estado.tono)
         }
-        if (indicadorDebajo) {
+        if (indicadorDebajo && !soloLectura) {
             Box(Modifier.fillMaxWidth().padding(horizontal = Tema.espacios.l).padding(bottom = Tema.espacios.xs), contentAlignment = Alignment.CenterEnd) {
                 IndicadorDeSincronizacion(estado.sincronizacion, estado.tono)
             }
@@ -111,14 +114,14 @@ fun PapeleraPantalla(
                 } else if (!estado.cargando && estado.gastos.isEmpty()) {
                     item { Vacio(stringResource(R.string.papelera_vacia)) }
                 } else if (!estado.cargando) {
-                    item { Text(stringResource(R.string.papelera_explica), style = Tema.texto.cuerpo, color = Tema.colores.etiqueta, modifier = Modifier.padding(bottom = Tema.espacios.s)) }
+                    item { Text(stringResource(if (soloLectura) R.string.copia_papelera else R.string.papelera_explica), style = Tema.texto.cuerpo, color = Tema.colores.etiqueta, modifier = Modifier.padding(bottom = Tema.espacios.s)) }
                     items(estado.gastos, key = { it.fila.id }) { g ->
                         val ocupado = g.fila.id in enCurso || vaciando.ocupada
                         Column(Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null).fillMaxWidth()) {
                             FilaDeGasto(g.fila, ultima = true) { acciones.alAbrirGasto(g.fila.id) }
                             // alineado con el texto de la fila
                             g.borradoPor?.let { Text(stringResource(R.string.papelera_borrado_por, it), style = Tema.texto.chico, color = Tema.colores.apagado, modifier = Modifier.padding(start = sangria)) }
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.m), verticalArrangement = Arrangement.spacedBy(Tema.espacios.m), modifier = Modifier.padding(vertical = Tema.espacios.xs)) {
+                            if (!soloLectura) FlowRow(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.m), verticalArrangement = Arrangement.spacedBy(Tema.espacios.m), modifier = Modifier.padding(vertical = Tema.espacios.xs)) {
                                 ChipDeAccion(stringResource(R.string.detalle_restaurar), { acciones.alRestaurar(g.fila.id) }, habilitado = !ocupado)
                                 TextButton(onClick = { confirmando = g.fila.id }, enabled = !ocupado, contentPadding = PaddingValues(horizontal = Tema.espacios.xs), modifier = Modifier.heightIn(min = 48.dp)) {
                                     Text(stringResource(R.string.papelera_eliminar), style = Tema.texto.cuerpo.copy(fontWeight = FontWeight.SemiBold), color = if (ocupado) Tema.colores.apagado else Tema.colores.error)
@@ -134,7 +137,7 @@ fun PapeleraPantalla(
         // debajo de la lista, no encima: no tapa ningún gasto, mida lo que mida
         AvisoDeAbajo(aviso, acciones.alDeshacer, Modifier.align(Alignment.CenterHorizontally).widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = Tema.espacios.l).padding(top = Tema.espacios.s))
         // fijo abajo, donde en Hoy y Gastos está el botón de cargar (mismo alto y misma distancia al borde)
-        val hayQueVaciar = !estado.cargando && estado.gastos.isNotEmpty()
+        val hayQueVaciar = !soloLectura && !estado.cargando && estado.gastos.isNotEmpty()
         // sin ese botón, el aviso necesita su propio margen hasta la barra
         if (!hayQueVaciar && aviso != null) Spacer(Modifier.height(Tema.espacios.l))
         if (hayQueVaciar) {
@@ -147,7 +150,8 @@ fun PapeleraPantalla(
         }
         BarraDelViaje(desde, acciones.alIrA)
     }
-    val pedido = confirmando
+    // en la copia no queda ningún diálogo de borrar abierto
+    val pedido = confirmando.takeUnless { soloLectura }
     // si lo que se confirmaba ya no está (otro celular lo restauró o lo eliminó), el diálogo se va solo
     val gasto = estado.gastos.firstOrNull { it.fila.id == pedido }
     val vaciables = aVaciar.filter { it in presentes }

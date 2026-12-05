@@ -245,4 +245,97 @@ class SincronizacionTest {
         s.alCambioLocal(viaje)
         assertEquals("POST ops Bearer tok", esperarPedido { it.startsWith("POST") })
     }
+
+    @Test
+    fun unViajeRevocadoSeVuelveAVincularDesdeCeroYSinTocarLosOtros() {
+        vinculado()
+        assertEquals(null, s.revocacion(viaje))
+        val otro = "018f3a6e-1000-7000-8000-000000000002"
+        s.vincular(Credenciales(otro, dispositivo, "m", "tok2"))
+        s.registrar(viaje) { sinc ->
+            Operacion("018f3a6e-9000-7000-8000-000000000003", "trip.create", "trip", viaje, sinc.nuevaMarca(), Json.parseToJsonElement("""{"nombre":"V","zona_horaria":"America/Asuncion","monedas":[{"codigo":"PYG","decimales":0,"simbolo":"₲"}]}""").jsonObject, 1)
+        }
+        val almacen = AlmacenSqlite(base, viaje)
+        // el servidor lo revoca: queda la copia, con lo que se sabe de ella
+        almacen.guardarViajeLocal(almacen.viajeLocal()!!.copy(revocado = true))
+        assertTrue(s.revocacion(viaje) != null)
+        val nuevo = "018f3a6e-0000-7000-8000-00000000000c"
+        s.vincular(Credenciales(viaje, nuevo, "m2", "tok-nuevo"))
+        assertEquals(null, s.revocacion(viaje))
+        assertEquals(nuevo, AlmacenSqlite(base, viaje).viajeLocal()!!.dispositivo)
+        assertTrue("revocado=false gastos=0 pendiente=0" in s.resumen(viaje))
+        assertEquals(null, s.lector(viaje).viaje())
+        assertEquals(listOf(viaje, otro), s.viajes())
+        assertEquals(null, s.revocacion(otro))
+    }
+
+    private fun alta(sinc: Sincronizador, id: String) =
+        Operacion(id, "trip.create", "trip", viaje, sinc.nuevaMarca(), Json.parseToJsonElement("""{"nombre":"V","zona_horaria":"America/Asuncion","monedas":[{"codigo":"PYG","decimales":0,"simbolo":"₲"}]}""").jsonObject, 1)
+
+    @Test
+    fun conElViajeYaArmadoUnaRevocacionIgualImpideRegistrar() {
+        vinculado()
+        s.registrar(viaje) { alta(it, "018f3a6e-9000-7000-8000-000000000004") }
+        val almacen = AlmacenSqlite(base, viaje)
+        almacen.guardarViajeLocal(almacen.viajeLocal()!!.copy(revocado = true))
+        assertThrows(ViajeNoVinculado::class.java) { s.registrar(viaje) { alta(it, "018f3a6e-9000-7000-8000-000000000005") } }
+        assertEquals(1, almacen.opsDeEntidad("trip", viaje).size)
+    }
+
+    @Test
+    fun siNoSePuedeGuardarElTokenNuevoNoSeBorraNada() {
+        var romper = false
+        val cifrador = object : Cifrador {
+            override fun cifrar(claro: ByteArray) = if (romper) error("llavero") else claro
+
+            override fun descifrar(cifrado: ByteArray) = cifrado
+        }
+        Sincronizacion(base, Tokens(prefs, cifrador), "http://127.0.0.1:1", "1.0.0", { _, _ -> }).use { x ->
+            x.vincular(Credenciales(viaje, dispositivo, "m", "tok"))
+            x.registrar(viaje) { alta(it, "018f3a6e-9000-7000-8000-000000000006") }
+            val almacen = AlmacenSqlite(base, viaje)
+            almacen.guardarViajeLocal(almacen.viajeLocal()!!.copy(revocado = true))
+            romper = true
+            assertThrows(IllegalStateException::class.java) { x.vincular(Credenciales(viaje, "018f3a6e-0000-7000-8000-00000000000d", "m", "nuevo")) }
+            assertEquals(dispositivo, almacen.viajeLocal()!!.dispositivo)
+            assertEquals(1, almacen.opsDeEntidad("trip", viaje).size)
+        }
+    }
+
+    @Test
+    fun unTokenIlegibleSeDistingueDeUnaRevocacion() {
+        var romper = false
+        val cifrador = object : Cifrador {
+            override fun cifrar(claro: ByteArray) = claro
+
+            override fun descifrar(cifrado: ByteArray) = if (romper) throw java.security.GeneralSecurityException() else cifrado
+        }
+        Sincronizacion(base, Tokens(prefs, cifrador), "http://127.0.0.1:1", "1.0.0", { _, _ -> }).use { x ->
+            x.vincular(Credenciales(viaje, dispositivo, "m", "tok"))
+            romper = true
+            assertEquals(false, x.revocacion(viaje)!!.porElServidor)
+            romper = false
+            assertEquals(null, x.revocacion(viaje))
+        }
+    }
+
+    @Test
+    fun alReintentarConElTokenYaLegibleVuelveASincronizar() {
+        var romper = false
+        val cifrador = object : Cifrador {
+            override fun cifrar(claro: ByteArray) = claro
+
+            override fun descifrar(cifrado: ByteArray) = if (romper) throw java.security.GeneralSecurityException() else cifrado
+        }
+        val vistos = LinkedBlockingQueue<EstadoDeSincronizacion>()
+        Sincronizacion(base, Tokens(prefs, cifrador), "http://127.0.0.1:${http.address.port}", "1.0.0", { _, e -> vistos += e }).use { x ->
+            x.vincular(Credenciales(viaje, dispositivo, "m", "tok"))
+            romper = true
+            x.sincronizarAhora(viaje)
+            assertEquals(EstadoDeSincronizacion.Revocado, vistos.poll(5, TimeUnit.SECONDS))
+            romper = false
+            x.reintentar(viaje)
+            assertTrue(generateSequence { vistos.poll(5, TimeUnit.SECONDS) }.any { it == EstadoDeSincronizacion.AlDia })
+        }
+    }
 }

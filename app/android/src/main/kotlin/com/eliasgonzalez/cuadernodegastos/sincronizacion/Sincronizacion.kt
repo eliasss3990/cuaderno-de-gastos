@@ -67,14 +67,45 @@ class Sincronizacion(
     /** Los viajes vinculados en este celular. */
     fun viajes(): List<String> = base.consultar("SELECT trip_id FROM trip_local ORDER BY trip_id").map { it[0] as String }
 
-    /** Guarda las credenciales de un viaje nuevo (recién creado o recién unido). Bloquea: llamar fuera del hilo principal. */
+    /** Cómo quedó un viaje al que este celular ya no tiene acceso. */
+    data class Revocacion(
+        /** El servidor lo dijo; false: el token guardado no se puede leer (puede ser pasajero). */
+        val porElServidor: Boolean,
+        val ultimaSyncEn: Long?,
+        val sinSubir: Int,
+    )
+
+    /** Null si el celular sigue vinculado (o el viaje no está); revocado o sin token legible, lo que quedó. Bloquea. */
+    fun revocacion(viaje: String): Revocacion? {
+        val almacen = AlmacenSqlite(base, viaje)
+        val v = almacen.viajeLocal() ?: return null
+        if (!v.revocado && tokens.leer(viaje) != null) return null
+        val sinSubir = EstadoOp.entries.filter { it != EstadoOp.CONFIRMADA }.sumOf { almacen.enEstado(it).size }
+        return Revocacion(v.revocado, v.ultimaSyncOkEn, sinSubir)
+    }
+
+    /**
+     * Guarda las credenciales de un viaje nuevo (recién creado o recién unido). Si el celular había quedado revocado en ese
+     * viaje, la copia vieja se borra (lo que nunca subió se pierde: la pantalla lo avisa antes) y se baja de cero.
+     * Bloquea: llamar fuera del hilo principal.
+     */
     fun vincular(c: Credenciales) {
         val almacen = AlmacenSqlite(base, c.viaje)
-        check(almacen.viajeLocal() == null) { "el viaje ya está vinculado en este celular" }
-        // primero el token: un viaje sin token se ve como "hay que volver a vincular"
-        tokens.guardar(c.viaje, c.token)
-        almacen.guardarViajeLocal(ViajeLocal(c.dispositivo, c.integrante))
+        // con el candado: ningún otro hilo arma el viaje a medio cambiar
+        synchronized(porViaje) {
+            val revocado = revocacion(c.viaje) != null
+            check(revocado || almacen.viajeLocal() == null) { "el viaje ya está vinculado en este celular" }
+            // primero el token: si no se puede guardar, no se borró nada
+            tokens.guardar(c.viaje, c.token)
+            porViaje.remove(c.viaje)?.planificador?.close()
+            // borrar la copia vieja y anotar el vínculo nuevo, las dos cosas o ninguna
+            almacen.transaccion {
+                if (revocado) almacen.borrarViaje()
+                almacen.guardarViajeLocal(ViajeLocal(c.dispositivo, c.integrante))
+            }
+        }
         // con la app en pantalla arranca ya; si no, cuando vuelva o con la tarea periódica
+        _cambios.update { it + 1 }
         en { if (enPantalla) delViaje(c.viaje)?.let { d -> d.planificador.despues(0) { d.coordinador.alPrimerPlano() } } }
     }
 
@@ -175,11 +206,28 @@ class Sincronizacion(
 
     private fun <T> cambiar(viaje: String, hacer: (Sincronizador) -> T): T {
         val d = delViaje(viaje) ?: throw ViajeNoVinculado()
-        val r = hacer(d.sinc)
+        // se mira en la misma transacción del registro: la revocación puede haber llegado con el viaje ya armado
+        val r = d.almacen.transaccion {
+            if (d.almacen.viajeLocal()?.revocado != false) throw ViajeNoVinculado()
+            hacer(d.sinc)
+        }
         _cambios.update { it + 1 }
         alCambioLocal(viaje)
         return r
     }
+
+    /** El campo ya tiene un valor en este celular. Bloquea. */
+    fun tieneValor(viaje: String, entidad: String, id: String, campo: String): Boolean =
+        AlmacenSqlite(base, viaje).leerCampo(entidad, id, campo).let { it != null && it != kotlinx.serialization.json.JsonNull }
+
+    /** Volver a intentar con un viaje cuyo token no se podía leer: se arma de nuevo y arranca como al abrir la app. */
+    fun reintentar(viaje: String) = en {
+        delViaje(viaje)?.let { d -> d.planificador.despues(0) { if (enPantalla) d.coordinador.alPrimerPlano() else d.coordinador.sincronizarAhora() } }
+        releer()
+    }
+
+    /** Para que las pantallas vuelvan a leer. */
+    fun releer() = _cambios.update { it + 1 }
 
     /** Lo que muestran las pantallas del viaje. Bloquea: fuera del hilo principal. */
     fun lector(viaje: String): LectorDelViaje = LectorDelViaje(AlmacenSqlite(base, viaje))

@@ -61,6 +61,9 @@ data class PlanNuevo(
     }
 }
 
+/** Si quedó algo del plan sin guardar. */
+enum class PlanSinGuardar { NO, PENDIENTE, RECHAZADO }
+
 /** Cómo terminó crear o unirse. */
 sealed interface AltaDeViaje {
     /**
@@ -72,7 +75,7 @@ sealed interface AltaDeViaje {
     /**
      * El viaje quedó creado y vinculado, pero no se pudo bajar para guardar el plan (se cortó la conexión justo después):
      * el nombre, las fechas y las monedas ya están; el tope, el efectivo y los objetivos se vuelven a intentar con
-     * `guardarPlan` (la pantalla lo ofrece con lo cargado, que viaja acá).
+     * [aplicarPendiente] cuando baje (queda anotado en el celular).
      */
     data class SinPlan(val viaje: String, val plan: PlanNuevo) : AltaDeViaje
 
@@ -97,8 +100,14 @@ interface PuertosDeViajes {
 
     fun vincular(c: Credenciales)
 
-    /** El viaje ya está vinculado en este celular. */
+    /** El viaje ya está vinculado en este celular (uno revocado no cuenta: se puede volver a unir). */
     fun vinculado(viaje: String): Boolean
+
+    /** El alta del viaje ya bajó: recién ahí se puede registrar su plan. */
+    fun bajado(viaje: String): Boolean
+
+    /** El campo ya tiene un valor (alguien lo cargó). */
+    fun tieneValor(viaje: String, entidad: String, id: String, campo: String): Boolean
 
     fun sincronizar(viaje: String): FinDelCiclo
 
@@ -108,6 +117,7 @@ interface PuertosDeViajes {
 class ServicioDeViajes(
     private val puertos: PuertosDeViajes,
     private val ahora: () -> Long = System::currentTimeMillis,
+    private val pendientes: PlanesPendientes = PlanesEnMemoria(),
     /** Cómo se espera entre intentos de bajar (en las pruebas, sin esperar de verdad). */
     private val esperar: (Long) -> Unit = { Thread.sleep(it) },
 ) {
@@ -125,24 +135,60 @@ class ServicioDeViajes(
         val alta = puertos.crear(ViajeNuevo(plan.nombre, plan.zonaHoraria, plan.monedas, plan.fechaInicio, plan.fechaFin), quien)
         val c = (alta as? Resultado.Ok)?.valor ?: return AltaDeViaje.Fallo(falla(alta))
         puertos.vincular(c)
-        return guardarPlan(c.viaje, plan)
+        // el viaje ya está creado y vinculado: si falla guardar el plan se entra igual (reintentar crearía otro viaje)
+        return try {
+            guardarPlan(c.viaje, plan)
+        } catch (_: Exception) {
+            AltaDeViaje.SinPlan(c.viaje, plan)
+        }
     }
 
     /** Guarda el tope, el efectivo y los objetivos de un viaje ya vinculado (también para reintentar tras SinPlan). */
     fun guardarPlan(viaje: String, plan: PlanNuevo): AltaDeViaje {
         plan.problema()?.let { (campo, mensaje) -> return AltaDeViaje.PlanInvalido(campo, mensaje) }
         // el plan se guarda sobre el viaje bajado: sin él, las monedas todavía no existen en el celular
+        val resto = PlanPendiente(
+            topes = plan.topes.mapNotNull { (m, v) -> v?.let { m to it } }.toMap(),
+            efectivoInicial = plan.efectivoInicial.mapNotNull { (m, v) -> v?.let { m to it } }.toMap(),
+            objetivos = plan.objetivos?.takeIf { it.isNotBlank() },
+        )
+        // se anota antes de intentar: si la app se cierra en el medio, no se pierde
+        if (!resto.vacio) pendientes.guardar(viaje, resto)
         if (!bajar(viaje)) return AltaDeViaje.SinPlan(viaje, plan)
-        for (m in plan.monedas) {
-            val campos = buildMap {
-                plan.topes[m.codigo]?.let { put("tope_minor", JsonPrimitive(it)) }
-                plan.efectivoInicial[m.codigo]?.let { put("efectivo_inicial_minor", JsonPrimitive(it)) }
-            }
-            if (campos.isNotEmpty()) registrar(viaje, "currency.update", "trip_currency", m.codigo, campos)
-        }
-        plan.objetivos?.takeIf { it.isNotBlank() }?.let { registrar(viaje, "trip.update", "trip", viaje, mapOf("objetivos" to JsonPrimitive(it))) }
+        aplicarPendiente(viaje)
         // lo guardado se sube solo (el registro avisa a la sincronización)
         return AltaDeViaje.Lista(viaje)
+    }
+
+    /** Si quedó plan sin guardar de este viaje, o algo que no se pudo guardar. */
+    fun planSinGuardar(viaje: String): PlanSinGuardar {
+        val p = pendientes.leer(viaje) ?: return PlanSinGuardar.NO
+        return if (p.rechazado) PlanSinGuardar.RECHAZADO else PlanSinGuardar.PENDIENTE
+    }
+
+    /** La persona ya vio que algo no se guardó. */
+    fun descartarPlan(viaje: String) = pendientes.borrar(viaje)
+
+    /**
+     * Registra lo del plan que había quedado sin guardar, si el viaje ya bajó. Cada parte por separado: lo que alguien
+     * cargó mientras tanto no se pisa, y un rechazo no arrastra al resto. Bloquea.
+     */
+    @Synchronized
+    fun aplicarPendiente(viaje: String) {
+        val plan = pendientes.leer(viaje) ?: return
+        if (plan.vacio || !puertos.vinculado(viaje) || !puertos.bajado(viaje)) return
+        var rechazado = plan.rechazado
+        for (m in (plan.topes.keys + plan.efectivoInicial.keys)) {
+            val campos = buildMap {
+                plan.topes[m]?.let { put("tope_minor", JsonPrimitive(it)) }
+                plan.efectivoInicial[m]?.let { put("efectivo_inicial_minor", JsonPrimitive(it)) }
+            }.filterKeys { !puertos.tieneValor(viaje, "trip_currency", m, it) }
+            if (campos.isNotEmpty() && !registrar(viaje, "currency.update", "trip_currency", m, campos)) rechazado = true
+        }
+        plan.objetivos?.takeIf { !puertos.tieneValor(viaje, "trip", viaje, "objetivos") }?.let {
+            if (!registrar(viaje, "trip.update", "trip", viaje, mapOf("objetivos" to JsonPrimitive(it)))) rechazado = true
+        }
+        if (rechazado) pendientes.guardar(viaje, PlanPendiente(emptyMap(), emptyMap(), null, rechazado = true)) else pendientes.borrar(viaje)
     }
 
     /** Bloquea (red y base): llamar fuera del hilo principal. */
@@ -151,6 +197,8 @@ class ServicioDeViajes(
         val c = (alta as? Resultado.Ok)?.valor ?: return AltaDeViaje.Fallo(falla(alta))
         // el servidor no sabe que este celular ya lo tiene: el ingreso nuevo se ignora (queda como un celular sin usar)
         if (puertos.vinculado(c.viaje)) return AltaDeViaje.YaEstaba(c.viaje)
+        // si había un plan sin guardar de una vinculación anterior, no se aplica sobre lo que haya ahora
+        pendientes.borrar(c.viaje)
         puertos.vincular(c)
         // si no se puede bajar ahora, el viaje llega con la próxima sincronización
         return AltaDeViaje.Lista(c.viaje, alDia = bajar(c.viaje))
@@ -169,11 +217,10 @@ class ServicioDeViajes(
         return false
     }
 
-    private fun registrar(viaje: String, tipo: String, entidad: String, id: String, campos: Map<String, JsonElement>) {
+    /** False: el viaje no lo acepta (por ejemplo, ya terminó) y reintentar no lo arregla. */
+    private fun registrar(viaje: String, tipo: String, entidad: String, id: String, campos: Map<String, JsonElement>): Boolean {
         val r = puertos.registrar(viaje) { sinc -> Operacion(Ids.nuevo(ahora()), tipo, entidad, id, sinc.nuevaMarca(), JsonObject(campos), 1) }
-        // a propósito una excepción y no SinPlan: el plan ya pasó `problema()`, así que un rechazo acá es un error de
-        // programación y tiene que verse
-        check(r is ResultadoDelMotor.Aceptada) { "el plan no se pudo guardar: $r" }
+        return r !is ResultadoDelMotor.Rechazada
     }
 
     private fun falla(r: Resultado<Credenciales>): Resultado<Nothing> = when (r) {

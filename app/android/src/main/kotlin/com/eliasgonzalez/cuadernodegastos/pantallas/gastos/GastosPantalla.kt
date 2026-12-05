@@ -1,6 +1,10 @@
 // Gastos: los del viaje (o los de la preparación) día por día, con lo gastado cada día; tocar uno abre su detalle.
 package com.eliasgonzalez.cuadernodegastos.pantallas.gastos
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.EsperaDelViaje
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.LocalSoloLectura
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.FranjaDeCopia
+import androidx.compose.runtime.CompositionLocalProvider
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.BarraDelViaje
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.espacioBajoLosBotones
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -56,14 +60,17 @@ data class AccionesDeGastos(
     val alIrA: (Int) -> Unit = {},
     val alDeshacer: () -> Unit = {},
     val alAbrirPapelera: () -> Unit = {},
+    val alSalirDeLaCopia: () -> Unit = {},
+    val alProbarAhora: () -> Unit = {},
 )
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
-fun GastosPantalla(estado: GastosEstado, pestana: Int, acciones: AccionesDeGastos, aviso: AvisoDeGastos? = null) {
+fun GastosPantalla(estado: GastosEstado, pestana: Int, acciones: AccionesDeGastos, aviso: AvisoDeGastos? = null, soloLectura: Boolean = false) = CompositionLocalProvider(LocalSoloLectura provides soloLectura) {
     val dias = if (pestana == 0) estado.delViaje else estado.preparacion
     Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
-        BarraSuperior(stringResource(R.string.pestana_gastos)) { IndicadorDeSincronizacion(estado.sincronizacion, estado.tono) }
+        BarraSuperior(stringResource(R.string.pestana_gastos)) { if (!soloLectura && estado.sincronizacion.isNotEmpty()) IndicadorDeSincronizacion(estado.sincronizacion, estado.tono) }
+        if (soloLectura) FranjaDeCopia(acciones.alSalirDeLaCopia)
         // con letra grande van una debajo de la otra (lado a lado se cortan las palabras)
         if (LocalDensity.current.fontScale >= 1.3f) {
             Column(Modifier.fillMaxWidth().padding(horizontal = Tema.espacios.l).selectableGroup(), verticalArrangement = Arrangement.spacedBy(Tema.espacios.xs)) {
@@ -101,6 +108,8 @@ fun GastosPantalla(estado: GastosEstado, pestana: Int, acciones: AccionesDeGasto
                 }
                 if (estado.noSePudoLeer) {
                     item { Text(stringResource(R.string.no_se_pudo_leer), style = Tema.texto.cuerpo, color = Tema.colores.apagado, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 32.dp)) }
+                } else if (estado.descargando) {
+                    item { EsperaDelViaje(estado.espera, acciones.alProbarAhora) }
                 } else if (pestana == 1 && estado.antesDe == null && !estado.cargando) {
                     item { Text(stringResource(R.string.gastos_sin_inicio), style = Tema.texto.cuerpo, color = Tema.colores.apagado, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 32.dp)) }
                 } else if (!estado.cargando && dias.isEmpty()) {
@@ -108,7 +117,13 @@ fun GastosPantalla(estado: GastosEstado, pestana: Int, acciones: AccionesDeGasto
                         Column(Modifier.fillMaxWidth().padding(top = 32.dp, start = 20.dp, end = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("📒", fontSize = 48.sp, modifier = Modifier.clearAndSetSemantics {})
                             Text(
-                                stringResource(if (pestana == 0) R.string.gastos_vacio_viaje else R.string.gastos_vacio_preparacion),
+                                stringResource(
+                                    when {
+                                        soloLectura -> R.string.copia_lista_vacia
+                                        pestana == 0 -> R.string.gastos_vacio_viaje
+                                        else -> R.string.gastos_vacio_preparacion
+                                    },
+                                ),
                                 style = Tema.texto.cuerpo, color = Tema.colores.apagado, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 10.dp),
                             )
                         }
@@ -138,7 +153,7 @@ fun GastosPantalla(estado: GastosEstado, pestana: Int, acciones: AccionesDeGasto
             // al desplazar, una línea (encima de todo, también del día fijo) marca dónde la lista pasa por debajo de las pestañas
             if (desplazamiento.canScrollBackward) HorizontalDivider(color = Tema.colores.linea)
             }
-            AbajoDeLaLista(aviso, acciones.alDeshacer, estado.enPapelera, acciones.alAbrirPapelera, acciones.alCargarGasto, Modifier.align(Alignment.BottomCenter))
+            if (!estado.descargando && !estado.noSePudoLeer) AbajoDeLaLista(aviso, acciones.alDeshacer, estado.enPapelera, acciones.alAbrirPapelera, acciones.alCargarGasto, Modifier.align(Alignment.BottomCenter), soloLectura)
         }
         BarraDelViaje(1, acciones.alIrA)
     }

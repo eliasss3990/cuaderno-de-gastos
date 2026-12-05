@@ -1,6 +1,21 @@
 // El grafo de navegación: solo conecta rutas con pantallas y les da sus dependencias; cada pantalla vive en su carpeta.
 package com.eliasgonzalez.cuadernodegastos.ui.navegacion
 
+import kotlinx.coroutines.launch
+import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableStateMapOf
+import com.eliasgonzalez.cuadernodegastos.viajes.PlanSinGuardar
+import com.eliasgonzalez.cuadernodegastos.pantallas.revocado.Acceso
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import com.eliasgonzalez.cuadernodegastos.pantallas.revocado.haceCuanto
+import com.eliasgonzalez.cuadernodegastos.pantallas.revocado.RevocadoPantalla
+import com.eliasgonzalez.cuadernodegastos.pantallas.revocado.RevocadoEstado
 import com.eliasgonzalez.cuadernodegastos.pantallas.papelera.PapeleraViewModel
 import com.eliasgonzalez.cuadernodegastos.pantallas.papelera.PapeleraPantalla
 import com.eliasgonzalez.cuadernodegastos.pantallas.papelera.AccionesDePapelera
@@ -62,7 +77,7 @@ import kotlinx.coroutines.flow.map
 
 /** `viajeInicial`: si ya hay un viaje en el celular, la app abre en su Hoy. */
 @Composable
-fun Navegacion(viajeInicial: String?) {
+fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
     val nav = rememberNavController()
     val app = LocalContext.current.applicationContext as CuadernoApp
     val celular = android.os.Build.MODEL
@@ -78,6 +93,9 @@ fun Navegacion(viajeInicial: String?) {
     val aviso by avisos.aviso.collectAsState()
     // la pestaña de Gastos (del viaje o preparación) se recuerda aunque se vaya a Hoy y se vuelva
     var pestanaDeGastos by rememberSaveable { mutableIntStateOf(0) }
+    // en un viaje revocado, si ya se eligió mirar la copia
+    var viendoCopia by rememberSaveable { mutableStateOf("") }
+    val accesos = remember { mutableStateMapOf<String, Acceso>().apply { if (viajeInicial != null && accesoInicial != null) put(viajeInicial, accesoInicial) } }
     // lo último que mostró Gastos (con su viaje), para no volver a verla vacía al entrar
     var ultimaListaDeGastos by remember { mutableStateOf(GastosEstado() to "") }
     // entre pantallas, "fade through": la que sale se va rápido y recién después entra la otra (no se leen encimadas)
@@ -116,7 +134,13 @@ fun Navegacion(viajeInicial: String?) {
         composable(Rutas.UNIRSE) {
             val vm = viewModel { UnirseViewModel(app.viajes::unirse, celular) }
             val e by vm.estado.collectAsState()
-            LaunchedEffect(e.entrarA) { e.entrarA?.let { entrar(nav, it) } }
+            LaunchedEffect(e.entrarA) {
+                e.entrarA?.let {
+                    // lo que se sabía del viaje (revocado) ya no vale
+                    accesos.remove(it)
+                    entrar(nav, it)
+                }
+            }
             UnirsePantalla(e, AccionesDeUnirse(vm::alCambiarCodigo, vm::alCambiarApodo, vm::alElegirEmoji, vm::alUnirse, alVolver = { salirDe(nav, Rutas.UNIRSE) }))
         }
         // entre las pestañas de la barra (Hoy y Gastos) no hay fundido: la barra queda quieta
@@ -132,9 +156,30 @@ fun Navegacion(viajeInicial: String?) {
             val vm = viewModel {
                 HoyViewModel(
                     { Hoy.resumen(s.lector(viaje), System.currentTimeMillis()) }, { s.pendientes(viaje) }, s.cambios, s.estados.map { it[viaje] },
+                    planSinGuardar = { app.viajes.planSinGuardar(viaje) },
                 )
             }
             val e by vm.estado.collectAsState()
+            val acceso = accesoDe(app, viaje, accesos)
+            val revocado = (acceso as? Acceso.Revocado)?.estado
+            // hasta saberlo no se muestra nada que después haya que sacar
+            if (acceso == Acceso.SinSaber) {
+                Box(Modifier.fillMaxSize().background(Tema.colores.fondo))
+                return@composable
+            }
+            LaunchedEffect(acceso) { if (acceso == Acceso.Vinculado && viendoCopia == viaje) viendoCopia = "" }
+            if (revocado != null && viendoCopia != viaje) {
+                RevocadoPantalla(
+                    revocado,
+                    alVerCopia = { viendoCopia = viaje },
+                    alUnirse = { if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.UNIRSE) },
+                    alProbarDeNuevo = { s.reintentar(viaje) },
+                )
+                return@composable
+            }
+            // atrás desde la copia vuelve a la pantalla que ofrece unirse
+            BackHandler(enabled = revocado != null) { viendoCopia = "" }
+            val alcance = rememberCoroutineScope()
             HoyPantalla(
                 e,
                 AccionesDeHoy(
@@ -142,9 +187,17 @@ fun Navegacion(viajeInicial: String?) {
                     alDeshacerGasto = avisos::alDeshacer,
                     alAbrirPapelera = { if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.papelera(viaje)) },
                     alAbrirGasto = { id -> if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.detalle(viaje, id)) },
+                    alSalirDeLaCopia = { viendoCopia = "" },
+                    alProbarAhora = { s.sincronizarAhora(viaje) },
+                    alDescartarPlan = {
+                        alcance.launch(Dispatchers.IO) {
+                            app.viajes.descartarPlan(viaje)
+                            s.releer()
+                        }
+                    },
                     alIrA = { p -> if (p == 1 && nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.gastos(viaje)) { launchSingleTop = true } },
                 ),
-                aviso,
+                aviso, soloLectura = revocado != null,
             )
         }
         composable(Rutas.GASTOS, enterTransition = { EnterTransition.None }, popExitTransition = { ExitTransition.None }) { entrada ->
@@ -170,8 +223,13 @@ fun Navegacion(viajeInicial: String?) {
                     alIrA = { p -> if (p == 0) salirDe(nav, Rutas.GASTOS) },
                     alDeshacer = avisos::alDeshacer,
                     alAbrirPapelera = { if (nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.papelera(viaje)) },
+                    alProbarAhora = { s.sincronizarAhora(viaje) },
+                    alSalirDeLaCopia = {
+                        viendoCopia = ""
+                        salirDe(nav, Rutas.GASTOS)
+                    },
                 ),
-                aviso,
+                aviso, soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
             )
         }
         composable(Rutas.PAPELERA) { entrada ->
@@ -207,7 +265,7 @@ fun Navegacion(viajeInicial: String?) {
                         }
                     },
                 ),
-                enCurso = enCurso, vaciando = vaciando, aviso = aviso, desde = desde,
+                enCurso = enCurso, vaciando = vaciando, aviso = aviso, desde = desde, soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
             )
         }
         composable(Rutas.DETALLE) { entrada ->
@@ -262,7 +320,7 @@ fun Navegacion(viajeInicial: String?) {
                     alRestaurar = vm::alRestaurar,
                 ),
                 accion = accion, fallo = fallo,
-                aviso = if (cambios) stringResource(R.string.detalle_cambios_guardados) else null,
+                aviso = if (cambios) stringResource(R.string.detalle_cambios_guardados) else null, soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
             )
         }
         composable(Rutas.CARGAR_GASTO) { entrada ->
@@ -352,6 +410,33 @@ private const val CAMBIOS_GUARDADOS = "cambios_guardados"
 /** Sale de [ruta] solo si es la de arriba: un segundo toque durante la transición no saca también la de abajo. */
 private fun salirDe(nav: NavHostController, ruta: String) {
     if (nav.currentDestination?.route == ruta) nav.popBackStack()
+}
+
+/** Qué se puede hacer con el viaje. Bloquea: fuera del hilo principal. */
+fun leerAcceso(app: CuadernoApp, viaje: String): Acceso {
+    val r = app.sincronizacion.revocacion(viaje) ?: return Acceso.Vinculado
+    val lector = app.sincronizacion.lector(viaje)
+    val plan = if (app.viajes.planSinGuardar(viaje) == PlanSinGuardar.PENDIENTE) 1 else 0
+    return Acceso.Revocado(
+        RevocadoEstado(
+            lector.viaje()?.nombre.orEmpty(), lector.gastos().count { !it.eliminado },
+            r.ultimaSyncEn?.let { haceCuanto(it, System.currentTimeMillis()) }, r.sinSubir + plan, r.porElServidor,
+        ),
+    )
+}
+
+/** El acceso al viaje, al día con cada cambio. Lo último sabido queda en [sabidos]: al entrar a otra pantalla no parpadea. */
+@Composable
+private fun accesoDe(app: CuadernoApp, viaje: String, sabidos: MutableMap<String, Acceso>): Acceso {
+    val cambios by app.sincronizacion.cambios.collectAsState()
+    LaunchedEffect(viaje, cambios) {
+        // si leer falla queda lo que se sabía; sin nada sabido se entra igual (la pantalla dice que no pudo leer, y
+        // registrar en un viaje revocado se rechaza de todos modos)
+        withContext(Dispatchers.IO) { runCatching { leerAcceso(app, viaje) } }
+            .onSuccess { sabidos[viaje] = it }
+            .onFailure { sabidos.getOrPut(viaje) { Acceso.Vinculado } }
+    }
+    return sabidos[viaje] ?: Acceso.SinSaber
 }
 
 /** Entrar a un viaje: Hoy queda como la primera pantalla (atrás no vuelve a crear ni a unirse). */

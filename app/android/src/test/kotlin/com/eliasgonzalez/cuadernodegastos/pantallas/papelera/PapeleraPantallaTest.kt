@@ -234,4 +234,22 @@ class PapeleraPantallaTest {
         val titulo = compose.onNodeWithText("Papelera").getUnclippedBoundsInRoot()
         assertTrue(compose.onNodeWithText("No se pudo enviar", substring = true).getUnclippedBoundsInRoot().top >= titulo.bottom)
     }
+
+    @Test
+    fun enSoloLecturaNoSeRestauraNiSeElimina() {
+        compose.setContent { TemaCuaderno { PapeleraPantalla(papelera, acciones, soloLectura = true) } }
+        compose.onNodeWithText("Remera").assertExists()
+        compose.onNodeWithText("Restaurar").assertDoesNotExist()
+        compose.onNodeWithText("Eliminar para siempre").assertDoesNotExist()
+        compose.onNodeWithText("Vaciar la papelera…").assertDoesNotExist()
+    }
+
+    @Test
+    fun enLaCopiaLoPendienteDiceQueNoSeSubioYNoHayIndicador() {
+        val pendiente = papelera.copy(sincronizacion = "Ya no estás en el viaje", gastos = listOf(papelera.gastos[0].let { it.copy(fila = it.fila.copy(pendiente = true)) }))
+        compose.setContent { TemaCuaderno { PapeleraPantalla(pendiente, acciones, soloLectura = true) } }
+        compose.onNodeWithText("No se subió", substring = true).assertExists()
+        compose.onNodeWithText("Sin enviar", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Ya no estás en el viaje", substring = true).assertDoesNotExist()
+    }
 }

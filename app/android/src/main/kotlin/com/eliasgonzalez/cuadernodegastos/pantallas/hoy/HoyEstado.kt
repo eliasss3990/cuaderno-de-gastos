@@ -1,6 +1,7 @@
 // Lo que dibuja Hoy, ya con textos y colores decididos (la pantalla no calcula nada).
 package com.eliasgonzalez.cuadernodegastos.pantallas.hoy
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.Espera
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.GastoEnPantalla
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Nivel
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Tono
@@ -25,4 +26,12 @@ data class HoyEstado(
     val sincronizacion: String = "",
     val tono: Tono = Tono.BIEN,
     val enPapelera: Int = 0,
+    /** El viaje está en el celular pero todavía no bajó. */
+    val descargando: Boolean = false,
+    val noSePudoLeer: Boolean = false,
+    /** El tope, el efectivo y los objetivos todavía no se guardaron. */
+    val planPendiente: Boolean = false,
+    /** Algo del plan no se pudo guardar nunca. */
+    val planRechazado: Boolean = false,
+    val espera: Espera = Espera.BAJANDO,
 )

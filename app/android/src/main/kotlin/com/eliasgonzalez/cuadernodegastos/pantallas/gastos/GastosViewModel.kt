@@ -1,6 +1,9 @@
 // La lista de gastos se vuelve a armar cada vez que la sincronización avisa un cambio.
 package com.eliasgonzalez.cuadernodegastos.pantallas.gastos
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.hoy.ArmadoDeHoy
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.esperaDe
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.Espera
 import com.eliasgonzalez.cuadernodegastos.dominio.base.EstadoDelViaje
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -34,7 +37,11 @@ class GastosViewModel(
             runCatching {
                 val l = lector()
                 // el viaje todavía no está (no bajó su alta): se espera, no es un error de lectura
-                if (l.viaje() == null) return@runCatching GastosEstado()
+                if (l.viaje() == null) {
+                    val espera = esperaDe(e)
+                    val (texto, tono) = ArmadoDeHoy.indicador(e, 0)
+                    return@runCatching GastosEstado(cargando = false, descargando = true, espera = espera, sincronizacion = if (espera == Espera.BAJANDO) "" else texto, tono = tono)
+                }
                 ListaDeGastos.armar(l)?.let {
                     val hoy = EstadoDelViaje.diaEn(ahoraMs(), it.viaje.zonaHoraria)
                     ArmadoDeGastos.armar(it, l.monedas().associate { m -> m.moneda.codigo to m.moneda }, e, pendientes(), hoy)

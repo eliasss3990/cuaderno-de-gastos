@@ -69,7 +69,7 @@ class GastosViewModelTest {
     fun sinViajeTodaviaEsperaYNoDiceError() = runTest(hilo) {
         val vm = GastosViewModel({ LectorDelViaje(AlmacenMemoria()) }, { 0 }, MutableStateFlow(0L), flowOf(null), hilo)
         backgroundScope.launch { vm.estado.collect {} }
-        assertEquals(true to false, vm.estado.value.cargando to vm.estado.value.noSePudoLeer)
+        assertEquals(true to false, vm.estado.value.descargando to vm.estado.value.noSePudoLeer)
     }
 
     @Test

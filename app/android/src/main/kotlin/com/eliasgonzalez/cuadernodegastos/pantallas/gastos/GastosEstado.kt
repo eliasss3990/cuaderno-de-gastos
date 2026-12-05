@@ -1,6 +1,7 @@
 // Lo que dibuja la lista de gastos, ya con textos decididos (la pantalla no calcula nada).
 package com.eliasgonzalez.cuadernodegastos.pantallas.gastos
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.Espera
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.GastoEnPantalla
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Tono
 
@@ -11,6 +12,9 @@ data class GastosEstado(
     val cargando: Boolean = true,
     /** Leer la base falló (se reintenta con el próximo cambio): se dice en vez de quedar en blanco. */
     val noSePudoLeer: Boolean = false,
+    /** El viaje todavía no bajó. */
+    val descargando: Boolean = false,
+    val espera: Espera = Espera.BAJANDO,
     val delViaje: List<DiaEnPantalla> = emptyList(),
     val preparacion: List<DiaEnPantalla> = emptyList(),
     /** "24 nov" (el inicio del viaje), o null sin fecha de inicio. */

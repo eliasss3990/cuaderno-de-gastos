@@ -2,6 +2,13 @@
 // cómo empezar). Las partes viven en `partes/`.
 package com.eliasgonzalez.cuadernodegastos.pantallas.hoy
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.Espera
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.EsperaDelViaje
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.LocalSoloLectura
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.FranjaDeCopia
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.CompositionLocalProvider
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.BarraDelViaje
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.espacioBajoLosBotones
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.AbajoDeLaLista
@@ -45,29 +52,54 @@ data class AccionesDeHoy(
     val alDeshacerGasto: () -> Unit = {},
     val alAbrirGasto: (String) -> Unit = {},
     val alAbrirPapelera: () -> Unit = {},
+    /** En la copia de un viaje revocado, volver a la pantalla que ofrece unirse. */
+    val alSalirDeLaCopia: () -> Unit = {},
+    val alProbarAhora: () -> Unit = {},
+    val alDescartarPlan: () -> Unit = {},
 )
 
 private val margenDelVacio = 32.dp
 
 
 @Composable
-fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos? = null) {
+fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos? = null, soloLectura: Boolean = false) = CompositionLocalProvider(LocalSoloLectura provides soloLectura) {
     Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
-            BarraSuperior(estado.titulo, alTocarTitulo = acciones.alElegirViaje, descripcionDelTitulo = stringResource(R.string.hoy_cambiar_de_viaje)) {
-                IndicadorDeSincronizacion(estado.sincronizacion, estado.tono)
+            BarraSuperior(if (estado.descargando || estado.noSePudoLeer) stringResource(R.string.tu_viaje) else estado.titulo, alTocarTitulo = acciones.alElegirViaje, descripcionDelTitulo = stringResource(R.string.hoy_cambiar_de_viaje)) {
+                // en la copia ya lo dice la franja, y el indicador largo le quitaría lugar al nombre
+                if (!soloLectura && estado.sincronizacion.isNotEmpty()) IndicadorDeSincronizacion(estado.sincronizacion, estado.tono)
             }
+            if (soloLectura) FranjaDeCopia(acciones.alSalirDeLaCopia)
             // el botón de cargar flota sobre la lista, justo encima de las pestañas (crezcan o no con la letra)
             Box(Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(Modifier.fillMaxSize().padding(horizontal = Tema.espacios.l)) {
                 // la tarjeta del día va siempre: a primera hora es cuando más sirve ver cuánto hay para hoy
                 item { Spacer(Modifier.height(Tema.espacios.xs)) }
+                if (estado.cargando) return@LazyColumn
+                if (estado.descargando || estado.noSePudoLeer) {
+                    item {
+                        if (estado.descargando) {
+                            EsperaDelViaje(estado.espera, acciones.alProbarAhora)
+                        } else {
+                            Text(stringResource(R.string.no_se_pudo_leer), style = Tema.texto.cuerpo, color = Tema.colores.apagado, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(32.dp))
+                        }
+                    }
+                    return@LazyColumn
+                }
+                if (!soloLectura && (estado.planPendiente || estado.planRechazado)) {
+                    item {
+                        Column(Modifier.fillMaxWidth().padding(bottom = Tema.espacios.s)) {
+                            Text(stringResource(if (estado.planRechazado) R.string.hoy_plan_rechazado else R.string.hoy_plan_pendiente), style = Tema.texto.aviso, color = Tema.colores.aviso)
+                            if (estado.planRechazado) TextButton(acciones.alDescartarPlan, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.entendido), color = Tema.colores.principal) }
+                        }
+                    }
+                }
                 item { TarjetaDelDia(estado) }
                 if (estado.gastos.isEmpty()) {
                     item {
                         Column(Modifier.fillMaxWidth().padding(top = margenDelVacio, start = 20.dp, end = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("📒", fontSize = 48.sp, modifier = Modifier.clearAndSetSemantics {})
-                            Text(stringResource(R.string.hoy_vacio_titulo), style = Tema.texto.grande.copy(fontSize = 22.sp), color = Tema.colores.tinta, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 10.dp))
-                            Text(stringResource(R.string.hoy_vacio_texto), style = Tema.texto.cuerpo, color = Tema.colores.apagado, textAlign = TextAlign.Center)
+                            if (!soloLectura) Text(stringResource(R.string.hoy_vacio_titulo), style = Tema.texto.grande.copy(fontSize = 22.sp), color = Tema.colores.tinta, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 10.dp))
+                            Text(stringResource(if (soloLectura) R.string.copia_hoy_vacio else R.string.hoy_vacio_texto), style = Tema.texto.cuerpo, color = Tema.colores.apagado, textAlign = TextAlign.Center, modifier = Modifier.padding(top = if (soloLectura) Tema.espacios.m else 0.dp))
                         }
                     }
                     item { Spacer(Modifier.height(espacioBajoLosBotones())) }
@@ -83,7 +115,10 @@ fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos
                     item { Spacer(Modifier.height(espacioBajoLosBotones())) }
                 }
             }
-            AbajoDeLaLista(aviso, acciones.alDeshacerGasto, estado.enPapelera, acciones.alAbrirPapelera, acciones.alCargarGasto, Modifier.align(Alignment.BottomCenter))
+            // sin el viaje leído no hay con qué cargar un gasto
+            if (!estado.cargando && !estado.descargando && !estado.noSePudoLeer) {
+                AbajoDeLaLista(aviso, acciones.alDeshacerGasto, estado.enPapelera, acciones.alAbrirPapelera, acciones.alCargarGasto, Modifier.align(Alignment.BottomCenter), soloLectura)
+            }
             }
             BarraDelViaje(0, acciones.alIrA)
     }
