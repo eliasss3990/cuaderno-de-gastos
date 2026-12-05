@@ -32,7 +32,7 @@ jobs:
       - name: Leer versionName
         id: version
         run: |
-          VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          VERSION=$(grep -oP 'versionName = "\K[^"]+' app/android/build.gradle.kts)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
       - name: ¿Ya está publicada?
         id: existe
@@ -41,11 +41,21 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           # sin subir la versión no hay nada nuevo que publicar (y no se pisa la Release existente)
-          if gh release view "app-v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          SALIDA=$(gh release view "app-v$VERSION" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name] | join(" ")' 2>&1) && HAY=si || HAY=no
+          if [ "$HAY" = no ]; then
+            # solo "no existe" habilita publicar: cualquier otra falla corta (no se pisa nada a ciegas)
+            grep -qi "release not found" <<< "$SALIDA" || { echo "::error::no se pudo consultar la publicación: $SALIDA"; exit 1; }
+            echo "publicar=true" >> "$GITHUB_OUTPUT"
+          elif grep -qw "cuaderno-de-gastos-release.apk.sha256" <<< "$SALIDA" && grep -q "cuaderno-de-gastos-release.apk " <<< "$SALIDA "; then
             echo "app-v$VERSION ya está publicada: no se publica de nuevo"
             echo "publicar=false" >> "$GITHUB_OUTPUT"
-          else
+          elif [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/app-v$VERSION" --jq .sha)" = "$GITHUB_SHA" ]; then
+            echo "app-v$VERSION quedó a medias en este mismo commit: se completa"
             echo "publicar=true" >> "$GITHUB_OUTPUT"
+          else
+            # una publicación anterior sin huella (o de otro commit) no se toca: para publicar hay que subir la versión
+            echo "app-v$VERSION ya existe de otro commit: no se pisa"
+            echo "publicar=false" >> "$GITHUB_OUTPUT"
           fi
 
   release:
@@ -105,11 +115,21 @@ jobs:
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: ./gradlew assembleRelease --console=plain
+      - name: Preparar el instalador y su huella
+        working-directory: app/android/build/outputs/apk/release
+        # la app baja estos dos nombres y no instala nada que no coincida con la huella
+        run: |
+          APK=$(ls ./*-release.apk)
+          [ "$APK" = ./cuaderno-de-gastos-release.apk ] || cp "$APK" cuaderno-de-gastos-release.apk
+          sha256sum cuaderno-de-gastos-release.apk > cuaderno-de-gastos-release.apk.sha256
       - name: Publicar la GitHub Release con el APK
-        uses: softprops/action-gh-release@v2
+        # fija por commit: lo que publica llega solo a los celulares (v2)
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65
         with:
           tag_name: app-v${{ needs.version.outputs.version }}
           name: app-v${{ needs.version.outputs.version }}
           generate_release_notes: true
-          files: app/build/outputs/apk/release/*-release.apk
+          files: |
+            app/android/build/outputs/apk/release/cuaderno-de-gastos-release.apk
+            app/android/build/outputs/apk/release/cuaderno-de-gastos-release.apk.sha256
           fail_on_unmatched_files: true

@@ -173,7 +173,7 @@ describe("restaurar por la línea de comandos", () => {
     const respaldo = (await e.correr(["backup"])).salida[0]?.slice("respaldo: ".length) ?? "";
     // el respaldo vuelve a la versión 3: antes de la tabla de la huella del pepper y del tope de invitaciones
     const viejo = new Database(respaldo);
-    viejo.exec("DROP INDEX ix_invitation_pendiente; ALTER TABLE invitation DROP COLUMN por_administrador; DROP TABLE servidor_parametro; DELETE FROM schema_migration WHERE version = 4;");
+    viejo.exec("DROP INDEX ix_invitation_pendiente; ALTER TABLE invitation DROP COLUMN por_administrador; DROP TABLE servidor_parametro; DROP TABLE alta_idempotente; DELETE FROM schema_migration WHERE version >= 4;");
     viejo.close();
     const r = await e.correr(["restaurar", "--desde", respaldo], {}, apagado, AHORA + 60_000);
     expect(r.error).toEqual([]);
@@ -192,7 +192,7 @@ describe("restaurar por la línea de comandos", () => {
     e.comoElServidor(3);
     const respaldo = (await e.correr(["backup"])).salida[0]?.slice("respaldo: ".length) ?? "";
     const viejo = new Database(respaldo);
-    viejo.exec("DROP INDEX ix_invitation_pendiente; ALTER TABLE invitation DROP COLUMN por_administrador; DROP TABLE servidor_parametro; DELETE FROM schema_migration WHERE version = 4;");
+    viejo.exec("DROP INDEX ix_invitation_pendiente; ALTER TABLE invitation DROP COLUMN por_administrador; DROP TABLE servidor_parametro; DROP TABLE alta_idempotente; DELETE FROM schema_migration WHERE version >= 4;");
     const tamano = viejo.pragma("page_size", { simple: true }) as number;
     viejo.close();
     const bytes = readFileSync(respaldo);

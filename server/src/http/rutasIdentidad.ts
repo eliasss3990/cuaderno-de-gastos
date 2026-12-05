@@ -38,6 +38,9 @@ const UNIRSE = {
   properties: { codigo: {}, nombre_dispositivo: texto, apodo: texto, color: texto, emoji: texto },
 } as const;
 
+/** La cabecera `Idempotency-Key`, si vino; el servicio juzga su forma. */
+const claveDeAlta = (cabeceras: Record<string, unknown>) => (cabeceras["idempotency-key"] === undefined ? {} : { claveDeAlta: cabeceras["idempotency-key"] });
+
 const INVITAR = { type: "object", additionalProperties: false, properties: { reemplaza_member_id: textoONulo } } as const;
 
 interface CuerpoCrearViaje {
@@ -75,6 +78,7 @@ export function rutasDeIdentidad(app: FastifyInstance, servicio: ServicioDeIdent
       apodo: b.apodo,
       color: b.color,
       emoji: b.emoji,
+      ...claveDeAlta(request.headers),
     });
     return reply.status(201).send({ trip_id: alta.tripId, device_id: alta.deviceId, member_id: alta.memberId, token: alta.token });
   });
@@ -88,6 +92,7 @@ export function rutasDeIdentidad(app: FastifyInstance, servicio: ServicioDeIdent
       ...(b.apodo === undefined ? {} : { apodo: b.apodo }),
       ...(b.color === undefined ? {} : { color: b.color }),
       ...(b.emoji === undefined ? {} : { emoji: b.emoji }),
+      ...claveDeAlta(request.headers),
     });
     // un dispositivo reemplazado deja de recibir avisos, y los demás se enteran del integrante nuevo sin esperar a su próxima consulta;
     // es un aviso de mejor esfuerzo: el alta ya está confirmada y un fallo acá no puede convertirla en un error

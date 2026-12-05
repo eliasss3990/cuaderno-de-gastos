@@ -15,7 +15,7 @@ describe("migraciones", () => {
   it("una base nueva recibe todas las migraciones y queda registrada la versión", () => {
     const db = new Database(":memory:");
     expect(migrar(db, 1234)).toEqual(MIGRACIONES.map((m) => m.version));
-    expect(tablas(db)).toEqual(["device", "entity", "entity_field", "entity_tombstone", "invitation", "join_attempt", "op", "schema_migration", "servidor_parametro", "trip_closed_interval"]);
+    expect(tablas(db)).toEqual(["alta_idempotente", "device", "entity", "entity_field", "entity_tombstone", "invitation", "join_attempt", "op", "schema_migration", "servidor_parametro", "trip_closed_interval"]);
     expect(db.prepare("SELECT version, aplicada_en FROM schema_migration ORDER BY version").all()).toEqual(MIGRACIONES.map((m) => ({ version: m.version, aplicada_en: 1234 })));
     expect(VERSION_ACTUAL).toBe(MIGRACIONES.length);
   });

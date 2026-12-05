@@ -94,14 +94,17 @@ jobs:
             exit 0
           fi
           get() { grep -oP "$1 = \"?\K[^\"\n]+" "$2" | head -1; }
-          # Primera versión: si main todavía no tiene la app, no hay versión anterior con qué comparar.
-          if ! git show "$BASE_SHA:app/build.gradle.kts" > "$RUNNER_TEMP/base.kts" 2>/dev/null; then
-            echo "main no tiene app/build.gradle.kts: es la primera versión, no se compara."
-            echo "versionCode=$(get versionCode app/build.gradle.kts) versionName=$(get versionName app/build.gradle.kts)"
+          ACTUAL=app/android/build.gradle.kts
+          # la versión de main puede estar todavía donde estaba antes de que la app pasara a su módulo
+          if ! git show "$BASE_SHA:$ACTUAL" > "$RUNNER_TEMP/base.kts" 2>/dev/null \
+            && ! git show "$BASE_SHA:app/build.gradle.kts" > "$RUNNER_TEMP/base.kts" 2>/dev/null; then
+            # primera versión: si main todavía no tiene la app, no hay versión anterior con qué comparar
+            echo "main no tiene la app: es la primera versión, no se compara."
+            echo "versionCode=$(get versionCode $ACTUAL) versionName=$(get versionName $ACTUAL)"
             exit 0
           fi
-          old_code=$(get versionCode "$RUNNER_TEMP/base.kts"); new_code=$(get versionCode app/build.gradle.kts)
-          old_name=$(get versionName "$RUNNER_TEMP/base.kts"); new_name=$(get versionName app/build.gradle.kts)
+          old_code=$(get versionCode "$RUNNER_TEMP/base.kts"); new_code=$(get versionCode $ACTUAL)
+          old_name=$(get versionName "$RUNNER_TEMP/base.kts"); new_name=$(get versionName $ACTUAL)
           echo "versionCode: $old_code -> $new_code | versionName: $old_name -> $new_name"
           if [ "$new_code" -le "$old_code" ]; then
             echo "::error::versionCode debe subir (era $old_code, es $new_code)"; exit 1
@@ -113,7 +116,8 @@ jobs:
   app-checks:
     name: App (lint, pruebas y build debug)
     # PR a next, o hotfix/* a main (validación reducida: solo lint, ver abajo).
-    if: needs.changes.outputs.app == 'true' && (github.base_ref == 'next' || startsWith(github.head_ref, 'hotfix/'))
+    # conformance/ también: el dominio de la app se prueba contra esos vectores
+    if: (needs.changes.outputs.app == 'true' && (github.base_ref == 'next' || startsWith(github.head_ref, 'hotfix/'))) || (needs.changes.outputs.conformance == 'true' && github.base_ref == 'next')
     needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -146,7 +150,7 @@ jobs:
       - name: Pruebas unitarias
         if: github.base_ref == 'next'
         working-directory: app
-        run: ./gradlew testDebugUnitTest --console=plain
+        run: ./gradlew :dominio:test :datos:test :red:test testDebugUnitTest --console=plain
       - name: Compilar APK debug
         if: github.base_ref == 'next'
         working-directory: app
@@ -155,19 +159,49 @@ jobs:
         if: always() && github.base_ref == 'next'
         with:
           name: resultados-pruebas-app
-          path: app/build/reports/tests/testDebugUnitTest
+          path: |
+            app/android/build/reports/tests/testDebugUnitTest
+            app/dominio/build/reports/tests/test
+            app/datos/build/reports/tests/test
+            app/red/build/reports/tests/test
           retention-days: 14
 
-  # Simulador corto de sincronización: todavía no existe, este job reserva su lugar. Se activa con
-  # cambios en app/, server/ o conformance/ porque usa el servidor real.
+  # La app contra el servidor real: se arma la imagen del servidor de este mismo PR y el cliente de la app (crear viaje,
+  # invitar, unirse, sincronizar dos celulares, canal en vivo) corre contra ella. Se activa con cambios en app/, server/
+  # o conformance/.
   sim-e2e:
-    name: Simulador corto (aún no disponible)
+    name: App contra el servidor real
     if: github.base_ref == 'next' && (needs.changes.outputs.app == 'true' || needs.changes.outputs.server == 'true' || needs.changes.outputs.conformance == 'true')
     needs: changes
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
-      - run: echo "El simulador de sincronización todavía no existe. Este job reserva su lugar en el CI."
+      - uses: actions/checkout@v4
+      - name: Levantar el servidor
+        run: |
+          docker build -q -t cuaderno-server:prueba server
+          # pepper de usar y tirar: el servidor arranca vacío y se descarta al terminar
+          mkdir -p "$RUNNER_TEMP/s" && head -c 48 /dev/urandom | base64 > "$RUNNER_TEMP/s/pepper.txt" && chmod 644 "$RUNNER_TEMP/s/pepper.txt"
+          docker run -d --name servidor -p 127.0.0.1:8094:8094 --tmpfs /data:uid=1000 --tmpfs /adjuntos:uid=1000 --tmpfs /backups:uid=1000 \
+            --user 1000:1000 -e PORT=8094 -e DATA_DIR=/data -e ADJUNTOS_DIR=/adjuntos -e BACKUP_DIR=/backups -e LOG_LEVEL=warn \
+            -e APP_MIN_VERSION=0.1.0 -e PEPPER_FILE=/run/pepper -v "$RUNNER_TEMP/s/pepper.txt:/run/pepper:ro" cuaderno-server:prueba
+          for _ in $(seq 30); do curl -s -o /dev/null http://127.0.0.1:8094/ && exit 0; sleep 1; done
+          docker logs servidor; exit 1
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          build-root-directory: app
+      - name: Prueba contra el servidor
+        working-directory: app
+        run: ./gradlew :red:test --tests '*ServidorReal*' -PservidorDePrueba=http://127.0.0.1:8094 --console=plain
+      - name: Comprobar que la prueba corrió (no se salteó)
+        run: grep -q 'skipped="0"' app/red/build/test-results/test/TEST-com.eliasgonzalez.cuadernodegastos.red.ServidorRealTest.xml
+      - name: Registro del servidor
+        if: failure()
+        run: docker logs servidor 2>&1 | tail -100
 
   app-ok:
     name: App OK

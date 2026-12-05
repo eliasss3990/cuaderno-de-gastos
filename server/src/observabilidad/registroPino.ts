@@ -27,7 +27,7 @@ const paraPino = (campos: Campos | undefined): Record<string, unknown> =>
   Object.fromEntries(Object.entries(limpiarCampos(campos)).map(([k, v]) => [RESERVADAS.has(k) ? `campo_${k}` : k, v]));
 
 /** Cabeceras que pino oculta aunque algo las escriba sin pasar por `limpiarCampos` (segunda defensa, para los logs de Fastify). */
-const CABECERAS = ["authorization", '["x-token"]', '["x-api-key"]', '["proxy-authorization"]', "cookie", '["set-cookie"]'];
+const CABECERAS = ["authorization", '["idempotency-key"]', '["x-token"]', '["x-api-key"]', '["proxy-authorization"]', "cookie", '["set-cookie"]'];
 const REDACTAR = ["req.headers", "res.headers", "headers"].flatMap((base) => CABECERAS.map((c) => (c.startsWith("[") ? `${base}${c}` : `${base}.${c}`)));
 
 class Envoltorio implements Registro {
