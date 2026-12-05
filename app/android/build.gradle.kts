@@ -27,8 +27,8 @@ android {
         applicationId = "com.eliasgonzalez.cuadernodegastos"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // el servidor del viaje; se puede cambiar al compilar con -PservidorDeLaApp=https://…
         buildConfigField("String", "SERVIDOR", "\"${findProperty("servidorDeLaApp") ?: "https://cuaderno.eliasg.uk"}\"")
