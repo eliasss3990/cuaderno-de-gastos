@@ -108,4 +108,13 @@ class PresupuestoTest {
         assertEquals(100L, ContraLimite(grande, grande).porcentaje)
         assertEquals(Nivel.CERCA, ContraLimite(grande / 10 * 8, grande).nivel)
     }
+
+    @Test
+    fun conLasFechasCruzadasNoHayRitmoNiSeDividePorCero() {
+        val v = Viaje("t", "V", "UTC", "2027-01-15", "2027-01-14", null, null)
+        val m = MonedaDelPlan(com.eliasgonzalez.cuadernodegastos.dominio.base.Moneda("PYG", 0, "₲"), true, 1_000, null)
+        val p = Presupuesto.calcular(v, m, emptyList(), emptyList(), "2027-01-17")
+        assertEquals(null, p.ritmoMinor)
+        assertEquals(null, p.promedioDiarioMinor)
+    }
 }
