@@ -1,6 +1,7 @@
 // Unirse con un código: valida lo mínimo en la pantalla y deja el resto al servicio (fuera del hilo principal).
 package com.eliasgonzalez.cuadernodegastos.pantallas.unirse
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.codigoDelQr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.eliasgonzalez.cuadernodegastos.R
@@ -26,6 +27,13 @@ class UnirseViewModel(
 
     // el código se muestra en mayúsculas (el servidor también acepta minúsculas y sin guion)
     fun alCambiarCodigo(c: String) = _estado.update { it.copy(codigo = c.uppercase().filterNot { it.isWhitespace() }, errores = it.errores - "codigo", mensaje = null) }
+
+    /** Lo que leyó la cámara; null: el lector no se pudo usar. */
+    fun alEscanear(leido: String?) {
+        val codigo = leido?.let(::codigoDelQr)
+        if (codigo != null) alCambiarCodigo(codigo)
+        else _estado.update { it.copy(mensaje = if (leido == null) R.string.unirse_sin_lector else R.string.unirse_qr_ajeno) }
+    }
 
     fun alCambiarApodo(a: String) = _estado.update { it.copy(apodo = a, errores = it.errores - "apodo", mensaje = null) }
 

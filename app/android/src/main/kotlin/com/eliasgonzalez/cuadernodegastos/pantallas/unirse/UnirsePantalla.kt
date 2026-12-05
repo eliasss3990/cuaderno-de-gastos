@@ -1,6 +1,7 @@
 // Unirse con un código: el código que te pasaron, tu apodo y tu emoji.
 package com.eliasgonzalez.cuadernodegastos.pantallas.unirse
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.BotonSecundario
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -62,6 +63,7 @@ data class AccionesDeUnirse(
     val alElegirEmoji: (Int) -> Unit = {},
     val alUnirse: () -> Unit = {},
     val alVolver: () -> Unit = {},
+    val alEscanear: () -> Unit = {},
 )
 
 /** Cada emoji se toca en un círculo de 48 (área táctil mínima recomendada). */
@@ -126,6 +128,8 @@ fun UnirsePantalla(estado: UnirseEstado, acciones: AccionesDeUnirse) {
                 )
             }
             BotonPrincipal(stringResource(R.string.unirse_boton), acciones.alUnirse, accion = estado.accion, textoEnCurso = stringResource(R.string.unirse_enviando))
+            // la otra forma de entrar, debajo: la acción principal queda pegada a los datos
+            BotonSecundario(stringResource(R.string.unirse_escanear), { if (!estado.enviando) acciones.alEscanear() }, Modifier.fillMaxWidth())
             Spacer(Modifier.height(Tema.espacios.l))
         }
     }

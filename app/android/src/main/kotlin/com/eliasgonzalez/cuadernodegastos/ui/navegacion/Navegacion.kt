@@ -1,6 +1,17 @@
 // El grafo de navegación: solo conecta rutas con pantallas y les da sus dependencias; cada pantalla vive en su carpeta.
 package com.eliasgonzalez.cuadernodegastos.ui.navegacion
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.prepararEscaner
+import androidx.compose.ui.platform.LocalResources
+import android.content.Intent
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.codigoParaLeer
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.escanearQr
+import com.eliasgonzalez.cuadernodegastos.pantallas.invitar.AccionesDeInvitar
+import com.eliasgonzalez.cuadernodegastos.pantallas.invitar.InvitarPantalla
+import com.eliasgonzalez.cuadernodegastos.pantallas.invitar.InvitarViewModel
+import com.eliasgonzalez.cuadernodegastos.pantallas.viaje.AccionesDeViaje
+import com.eliasgonzalez.cuadernodegastos.pantallas.viaje.ViajePantalla
+import com.eliasgonzalez.cuadernodegastos.pantallas.viaje.ViajeViewModel
 import kotlinx.coroutines.launch
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 import androidx.compose.ui.Modifier
@@ -141,15 +152,23 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     entrar(nav, it)
                 }
             }
-            UnirsePantalla(e, AccionesDeUnirse(vm::alCambiarCodigo, vm::alCambiarApodo, vm::alElegirEmoji, vm::alUnirse, alVolver = { salirDe(nav, Rutas.UNIRSE) }))
+            val contexto = LocalContext.current
+            LaunchedEffect(Unit) { prepararEscaner(contexto) }
+            UnirsePantalla(
+                e,
+                AccionesDeUnirse(
+                    vm::alCambiarCodigo, vm::alCambiarApodo, vm::alElegirEmoji, vm::alUnirse, alVolver = { salirDe(nav, Rutas.UNIRSE) },
+                    alEscanear = { escanearQr(contexto, alLeer = vm::alEscanear, alFallar = { vm.alEscanear(null) }) },
+                ),
+            )
         }
         // entre las pestañas de la barra (Hoy y Gastos) no hay fundido: la barra queda quieta
         // sin animación solo hacia y desde Gastos; al resto, el fundido común (si no, lo que entra queda encima de Hoy)
         composable(
             Rutas.HOY,
-            enterTransition = { if (initialState.destination.route == Rutas.GASTOS) EnterTransition.None else entra() },
-            exitTransition = { if (targetState.destination.route == Rutas.GASTOS) ExitTransition.None else sale() },
-            popEnterTransition = { if (initialState.destination.route == Rutas.GASTOS) EnterTransition.None else entra() },
+            enterTransition = { if (initialState.destination.route in pestanas) EnterTransition.None else entra() },
+            exitTransition = { if (targetState.destination.route in pestanas) ExitTransition.None else sale() },
+            popEnterTransition = { if (initialState.destination.route in pestanas) EnterTransition.None else entra() },
         ) { entrada ->
             val viaje = entrada.arguments?.getString("viaje").orEmpty()
             val s = app.sincronizacion
@@ -195,7 +214,12 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                             s.releer()
                         }
                     },
-                    alIrA = { p -> if (p == 1 && nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.gastos(viaje)) { launchSingleTop = true } },
+                    alIrA = { p ->
+                        if (nav.currentDestination?.route == Rutas.HOY) {
+                            if (p == 1) nav.navigate(Rutas.gastos(viaje)) { launchSingleTop = true }
+                            if (p == 3) nav.navigate(Rutas.viaje(viaje)) { launchSingleTop = true }
+                        }
+                    },
                 ),
                 aviso, soloLectura = revocado != null,
             )
@@ -220,7 +244,10 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     alAbrirGasto = { id -> if (nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.detalle(viaje, id)) },
                     alCargarGasto = { if (nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.cargarGasto(viaje)) },
                     // Hoy queda siempre debajo: volver a Hoy es sacar Gastos
-                    alIrA = { p -> if (p == 0) salirDe(nav, Rutas.GASTOS) },
+                    alIrA = { p ->
+                        if (p == 0) salirDe(nav, Rutas.GASTOS)
+                        if (p == 3 && nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.viaje(viaje)) { popUpTo(Rutas.HOY) }
+                    },
                     alDeshacer = avisos::alDeshacer,
                     alAbrirPapelera = { if (nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.papelera(viaje)) },
                     alProbarAhora = { s.sincronizarAhora(viaje) },
@@ -230,6 +257,85 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     },
                 ),
                 aviso, soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
+            )
+        }
+        composable(Rutas.VIAJE, enterTransition = { EnterTransition.None }, popExitTransition = { ExitTransition.None }) { entrada ->
+            val viaje = entrada.arguments?.getString("viaje").orEmpty()
+            val s = app.sincronizacion
+            val vm = viewModel {
+                ViajeViewModel(
+                    { s.lector(viaje) }, { s.integrante(viaje) }, { s.pendientes(viaje) }, s.cambios, s.estados.map { it[viaje] },
+                    pedirFamilia = { s.credenciales(viaje)?.let(app.identidad::familia) },
+                    revocar = { d -> s.credenciales(viaje)?.let { app.identidad.revocar(it, d) } },
+                )
+            }
+            val e by vm.estado.collectAsState()
+            val sacado by vm.sacado.collectAsState()
+            // al volver a esta pantalla (después de invitar, por ejemplo) se vuelve a preguntar
+            LaunchedEffect(Unit) {
+                vm.alVerSacado()
+                vm.actualizar()
+            }
+            ViajePantalla(
+                e,
+                AccionesDeViaje(
+                    alIrA = { p ->
+                        if (nav.currentDestination?.route == Rutas.VIAJE) {
+                            if (p == 0) nav.popBackStack(Rutas.HOY, inclusive = false)
+                            if (p == 1) nav.navigate(Rutas.gastos(viaje)) { popUpTo(Rutas.HOY) }
+                        }
+                    },
+                    alInvitar = { if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.invitar(viaje)) },
+                    alReemplazar = { m -> if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.invitar(viaje, m)) },
+                    alSacar = vm::alSacar,
+                    alActualizar = vm::actualizar,
+                    alSalirDeLaCopia = {
+                        viendoCopia = ""
+                        salirDe(nav, Rutas.VIAJE)
+                    },
+                ),
+                sacado, soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
+            )
+        }
+        composable(Rutas.INVITAR) { entrada ->
+            val viaje = entrada.arguments?.getString("viaje").orEmpty()
+            val reemplaza = entrada.arguments?.getString("reemplaza")
+            val s = app.sincronizacion
+            val vm = viewModel {
+                InvitarViewModel(
+                    nombres = {
+                        val l = s.lector(viaje)
+                        l.viaje()?.nombre.orEmpty() to l.integrantes().firstOrNull { it.id == reemplaza }?.apodo
+                    },
+                    invitar = { nuevo ->
+                        s.credenciales(viaje)?.let { c ->
+                            app.codigos.obtener("$viaje $reemplaza", nuevo, { app.identidad.familia(c) }, { app.identidad.invitar(c, reemplaza) })
+                        }
+                    },
+                    esReemplazo = reemplaza != null,
+                )
+            }
+            val e by vm.estado.collectAsState()
+            LaunchedEffect(Unit) {
+                while (true) {
+                    delay(60_000)
+                    vm.alPasarElTiempo()
+                }
+            }
+            val contexto = LocalContext.current
+            val recursos = LocalResources.current
+            InvitarPantalla(
+                e,
+                AccionesDeInvitar(
+                    alVolver = { salirDe(nav, Rutas.INVITAR) },
+                    alCompartir = { codigo ->
+                        val texto = recursos.getString(R.string.invitar_mensaje, e.viaje, codigoParaLeer(codigo), e.hasta)
+                        val enviar = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto)
+                        runCatching { contexto.startActivity(Intent.createChooser(enviar, null)) }
+                    },
+                    alPedirOtro = { vm.pedir(true) },
+                    alReintentar = { vm.pedir(false) },
+                ),
             )
         }
         composable(Rutas.PAPELERA) { entrada ->
@@ -262,6 +368,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                         else if (nav.currentDestination?.route == Rutas.PAPELERA) {
                             if (p == 0) nav.popBackStack(Rutas.HOY, inclusive = false)
                             else if (p == 1) nav.navigate(Rutas.gastos(viaje)) { popUpTo(Rutas.HOY) }
+                            else if (p == 3) nav.navigate(Rutas.viaje(viaje)) { popUpTo(Rutas.HOY) }
                         }
                     },
                 ),
@@ -438,6 +545,9 @@ private fun accesoDe(app: CuadernoApp, viaje: String, sabidos: MutableMap<String
     }
     return sabidos[viaje] ?: Acceso.SinSaber
 }
+
+/** Las otras pestañas de la barra: entre ellas y Hoy no hay fundido. */
+private val pestanas = setOf(Rutas.GASTOS, Rutas.VIAJE)
 
 /** Entrar a un viaje: Hoy queda como la primera pantalla (atrás no vuelve a crear ni a unirse). */
 private fun entrar(nav: NavHostController, viaje: String) {
