@@ -22,6 +22,7 @@ class ClienteDeIdentidadTest {
         createContext("/") { x ->
             ruta = x.requestMethod + " " + x.requestURI.path
             auth = x.requestHeaders.getFirst("Authorization")
+            ultimaClave = x.requestHeaders.getFirst("Idempotency-Key")
             cuerpo = Json.parseToJsonElement(x.requestBody.readBytes().toString(Charsets.UTF_8)).jsonObject
             cabeceras.forEach { (k, v) -> x.responseHeaders.add(k, v) }
             val b = respuesta.toByteArray()
@@ -31,6 +32,8 @@ class ClienteDeIdentidadTest {
         }
         start()
     }
+
+    private var ultimaClave: String? = null
 
     @After
     fun cerrar() = http.stop(0)
@@ -154,5 +157,20 @@ class ClienteDeIdentidadTest {
         assertEquals("Credenciales(viaje=v, dispositivo=d, integrante=m)", c.toString())
         assertFalse(c == Credenciales("v", "d", "m", "otro"))
         assertEquals(c.hashCode(), Credenciales("v", "d", "m", "secreto").hashCode())
+    }
+
+    @Test
+    fun laClaveViajaEnSuCabeceraAlCrearYAlUnirse() {
+        cliente.crearViaje(ViajeNuevo("V", "UTC", emptyList()), yo, "c1")
+        assertEquals("c1", ultimaClave)
+        cliente.unirse("X", yo, "c2")
+        assertEquals("c2", ultimaClave)
+        cliente.reemplazar("X", "Moto", "c3")
+        assertEquals("c3", ultimaClave)
+        cliente.unirse("X", yo)
+        assertEquals(null, ultimaClave)
+        estado = 422
+        respuesta = """{"error":{"codigo":"clave_reutilizada","mensaje":"ya"}}"""
+        assertEquals(Rechazo.CLAVE_REUTILIZADA, (cliente.unirse("X", yo, "c4") as Resultado.Rechazado).motivo)
     }
 }

@@ -68,8 +68,18 @@ class ServidorRealTest {
         val codigoDeB = ok(identidad.invitar(a.c)).codigo
         val b = Celular(ok(identidad.unirse(codigoDeB, Perfil("Moto", "Ana", "#F3E4E4", "🌵"))))
         assertEquals(a.c.viaje, b.c.viaje)
-        // si la respuesta se hubiera perdido, repetir el mismo código da "código inválido" (por eso no se reintenta solo)
+        // sin clave de idempotencia, repetir el mismo código da "código inválido"
         assertEquals(Rechazo.CODIGO_INVALIDO, (identidad.unirse(codigoDeB, Perfil("Moto", "Ana", "#F3E4E4", "🌵")) as Resultado.Rechazado).motivo)
+
+        // con clave, repetir un alta devuelve las mismas credenciales: ni otro viaje ni otro integrante
+        val clave = "K".repeat(42) + "1"
+        val otro = ViajeNuevo("Repetido", "America/Asuncion", listOf(MonedaNueva("PYG", 0, "₲")))
+        val primero = ok(identidad.crearViaje(otro, yo, clave))
+        assertEquals(primero, ok(identidad.crearViaje(otro, yo, clave)))
+        val codigo = ok(identidad.invitar(primero)).codigo
+        val ana = Perfil("Moto", "Ana", "#F3E4E4", "🌵")
+        val unido = ok(identidad.unirse(codigo, ana, "K".repeat(42) + "2"))
+        assertEquals(unido, ok(identidad.unirse(codigo, ana, "K".repeat(42) + "2")))
 
         // b escucha el canal en vivo mientras a carga
         val avisos = LinkedBlockingQueue<Long>()

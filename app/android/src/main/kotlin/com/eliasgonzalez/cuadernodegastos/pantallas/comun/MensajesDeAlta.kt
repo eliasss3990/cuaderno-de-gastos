@@ -11,6 +11,8 @@ fun mensajeDeFalla(motivo: Resultado<Nothing>): Int = when (motivo) {
     Resultado.Incierto -> R.string.alta_incierta
     Resultado.AppDesactualizada -> R.string.alta_app_desactualizada
     is Resultado.Rechazado -> when (motivo.motivo) {
+        // sin explicación del servidor puede ser algo del camino: no se afirma que lo sacaron
+        Rechazo.REVOCADO -> if (motivo.mensaje != null) R.string.alta_revocada else R.string.alta_rechazada
         Rechazo.CODIGO_INVALIDO -> R.string.alta_codigo_invalido
         Rechazo.VIAJE_COMPLETO -> R.string.alta_viaje_completo
         Rechazo.DEMASIADOS_INTENTOS -> R.string.alta_demasiados_intentos

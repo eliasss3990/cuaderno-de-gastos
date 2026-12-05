@@ -28,4 +28,10 @@ class ComunTest {
         assertEquals("Guaraní", Formatos.nombreDeMoneda("PYG"))
         assertEquals("Real", Formatos.nombreDeMoneda("BRL"))
     }
+
+    @Test
+    fun soloSeDiceQueLoSacaronSiElServidorLoExplica() {
+        assertEquals(R.string.alta_revocada, mensajeDeFalla(Resultado.Rechazado(com.eliasgonzalez.cuadernodegastos.red.Rechazo.REVOCADO, "revocado")))
+        assertEquals(R.string.alta_rechazada, mensajeDeFalla(Resultado.Rechazado(com.eliasgonzalez.cuadernodegastos.red.Rechazo.REVOCADO, null)))
+    }
 }

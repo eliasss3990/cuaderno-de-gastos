@@ -14,7 +14,7 @@
     <string name="unirse_falta_nombre">Poné tu apodo en este viaje.</string>
     <!-- lo que puede salir mal al crear o unirse -->
     <string name="alta_sin_conexion">No hay internet. Para entrar al viaje hace falta conexión esta vez; después funciona sin señal.</string>
-    <string name="alta_incierta">No sabemos si quedó hecho: se cortó la conexión. Antes de probar otra vez, fijate con la familia si ya aparecés en el viaje.</string>
+    <string name="alta_incierta">No llegó la respuesta del servidor. Cuando tengas señal, tocá de nuevo sin cambiar los datos: así no se repite.</string>
     <string name="alta_app_desactualizada">Esta versión de la app es vieja: actualizala para seguir.</string>
     <string name="alta_codigo_invalido">Ese código no sirve: puede estar mal escrito, ya usado o vencido. Pedí uno nuevo.</string>
     <string name="alta_viaje_completo">Este viaje ya tiene 4 celulares, que es el máximo. Pedile a quien lo creó que libere un lugar.</string>
@@ -226,9 +226,10 @@
     <string name="probar_de_nuevo">Probar de nuevo</string>
     <string name="copia_sin_bajar">Este viaje no llegó a bajarse a este celular.</string>
     <string name="copia_volver_a_unirme">Volver a unirme</string>
-    <string name="alta_no_se_guardo">El viaje pudo haberse creado, pero no se guardó en este celular. No lo vuelvas a crear sin avisarle a quien administra.</string>
-    <string name="unirse_no_se_guardo">No se pudo guardar en este celular. Pedí un código nuevo y probá otra vez.</string>
+    <string name="alta_no_se_guardo">No se pudo guardar en este celular. Tocá de nuevo sin cambiar los datos: no se va a crear otro viaje.</string>
+    <string name="unirse_no_se_guardo">No se pudo guardar en este celular. Tocá de nuevo sin cambiar los datos para terminar de unirte.</string>
     <string name="revocado_titulo_sin_token">No pudimos entrar al viaje</string>
     <string name="revocado_sin_copia">El organizador sacó este celular antes de que el viaje llegara a bajarse.</string>
     <string name="hoy_espera_app_vieja">Para bajar el viaje hay que actualizar la app.</string>
+    <string name="alta_revocada">Ese celular fue sacado del viaje. Si tocás de nuevo, se pide uno nuevo: antes consultá con quien organiza.</string>
 </resources>

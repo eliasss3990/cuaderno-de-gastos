@@ -61,6 +61,9 @@ enum class Rechazo {
     /** Algún dato no es válido (el mensaje del servidor dice cuál). */
     DATOS_INVALIDOS,
 
+    /** La clave de idempotencia ya se usó con otro pedido o venció: hay que usar una nueva. */
+    CLAVE_REUTILIZADA,
+
     /** Cualquier otro error del servidor. */
     OTRO,
 }
@@ -75,9 +78,7 @@ sealed interface Resultado<out T> {
 
     /**
      * Crear o unirse pudo haber quedado hecho sin que llegara la respuesta (tiempo agotado, falla del servidor o del
-     * camino). Repetirlo no es seguro: crearía otro viaje, o el código ya usado daría "código inválido". La app no
-     * reintenta sola y le dice a la persona qué pasó (unirse: pedir un código nuevo; el celular fantasma se revoca desde
-     * la familia).
+     * camino). Repetirlo solo es seguro con la misma clave de idempotencia: el servidor devuelve la misma alta.
      */
     data object Incierto : Resultado<Nothing>
 
@@ -93,13 +94,14 @@ class ClienteDeIdentidad(
 ) {
     private class Respuesta(val estado: Int, val cuerpo: JsonObject?, val reintentarEnMs: Long?)
 
-    private fun pedir(ruta: String, cuerpo: JsonObject, token: String? = null): Respuesta {
+    private fun pedir(ruta: String, cuerpo: JsonObject, token: String? = null, clave: String? = null): Respuesta {
         val c = URI.create(base.trimEnd('/') + ruta).toURL().openConnection() as HttpURLConnection
         try {
             c.requestMethod = "POST"
             c.connectTimeout = esperaMaximaMs
             c.readTimeout = esperaMaximaMs
             if (token != null) c.setRequestProperty("Authorization", "Bearer $token")
+            if (clave != null) c.setRequestProperty("Idempotency-Key", clave)
             c.setRequestProperty("X-App-Version", versionDeLaApp)
             c.setRequestProperty("Accept", "application/json")
             c.doOutput = true
@@ -153,6 +155,7 @@ class ClienteDeIdentidad(
             "demasiadas_invitaciones" -> Rechazo.DEMASIADAS_INVITACIONES
             "solo_organizador" -> Rechazo.SOLO_ORGANIZADOR
             "formato_invalido" -> Rechazo.DATOS_INVALIDOS
+            "clave_reutilizada" -> Rechazo.CLAVE_REUTILIZADA
             // 401 (no_autorizado, dispositivo_revocado) y 429 sin cuerpo se reconocen por el estado
             else -> if (r.estado == 429) Rechazo.DEMASIADOS_INTENTOS else if (r.estado == 401) Rechazo.REVOCADO else Rechazo.OTRO
         }
@@ -170,10 +173,10 @@ class ClienteDeIdentidad(
     )
 
     /**
-     * Crea el viaje con este celular como organizador. Si la respuesta se pierde, el viaje pudo quedar creado en el
-     * servidor sin que el celular lo sepa: volver a probar crea otro.
+     * Crea el viaje con este celular como organizador. Con `clave`, repetir el mismo pedido devuelve la misma alta; sin
+     * ella, si la respuesta se pierde, volver a probar crea otro viaje.
      */
-    fun crearViaje(viaje: ViajeNuevo, quien: Perfil): Resultado<Credenciales> = resultado(false, {
+    fun crearViaje(viaje: ViajeNuevo, quien: Perfil, clave: String? = null): Resultado<Credenciales> = resultado(false, {
         pedir(
             "/v1/trips",
             JsonObject(
@@ -189,17 +192,18 @@ class ClienteDeIdentidad(
                     ),
                 ) + perfil(quien),
             ),
+            clave = clave,
         )
     }, ::credenciales)
 
     /** Se une con un código de invitación como integrante nuevo. */
-    fun unirse(codigo: String, quien: Perfil): Resultado<Credenciales> = resultado(false, {
-        pedir("/v1/join", JsonObject(mapOf("codigo" to JsonPrimitive(codigo)) + perfil(quien)))
+    fun unirse(codigo: String, quien: Perfil, clave: String? = null): Resultado<Credenciales> = resultado(false, {
+        pedir("/v1/join", JsonObject(mapOf("codigo" to JsonPrimitive(codigo)) + perfil(quien)), clave = clave)
     }, ::credenciales)
 
     /** Se une con una invitación de reemplazo: queda como el integrante de siempre (con su apodo, color y emoji). */
-    fun reemplazar(codigo: String, nombreDelDispositivo: String): Resultado<Credenciales> = resultado(false, {
-        pedir("/v1/join", JsonObject(mapOf("codigo" to JsonPrimitive(codigo), "nombre_dispositivo" to JsonPrimitive(nombreDelDispositivo))))
+    fun reemplazar(codigo: String, nombreDelDispositivo: String, clave: String? = null): Resultado<Credenciales> = resultado(false, {
+        pedir("/v1/join", JsonObject(mapOf("codigo" to JsonPrimitive(codigo), "nombre_dispositivo" to JsonPrimitive(nombreDelDispositivo))), clave = clave)
     }, ::credenciales)
 
     /** Pide un código para sumar a alguien (o para reemplazar el celular de un integrante). */
