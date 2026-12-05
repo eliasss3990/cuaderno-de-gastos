@@ -184,6 +184,7 @@ const CAMPOS_UBICACION = {
 
 const CAMPOS_FIJO = {
   nombre,
+  categoria_id: anulable(uuidOOtro),
   moneda: codigoMoneda,
   monto_unitario_minor: montoNoNegativo,
   cantidad: entero(1, 100000),

@@ -20,6 +20,7 @@ data class BorradorDeFijo(
     val lugar: String?,
     val nota: String?,
     val pagado: Boolean,
+    val categoriaId: String? = null,
 )
 
 object CargaDeFijos {
@@ -38,7 +39,7 @@ object CargaDeFijos {
             "nombre" to JsonPrimitive(b.nombre.trim()), "moneda" to JsonPrimitive(b.moneda),
             "monto_unitario_minor" to JsonPrimitive(b.montoUnitarioMinor), "cantidad" to JsonPrimitive(b.cantidad),
             "unidad" to texto(b.unidad), "metodo_pago" to texto(b.metodoPago), "alias_tarjeta" to texto(alias),
-            "lugar" to texto(b.lugar), "nota" to texto(b.nota),
+            "lugar" to texto(b.lugar), "nota" to texto(b.nota), "categoria_id" to texto(b.categoriaId),
         )
     }
 
@@ -50,7 +51,7 @@ object CargaDeFijos {
         return if (b.pagado) listOf(alta, cambio("fixed.update", id, mapOf("pagado_en" to JsonPrimitive(ahoraMs)))) else listOf(alta)
     }
 
-    fun como(f: GastoFijo) = BorradorDeFijo(f.nombre, f.moneda, f.montoUnitarioMinor, f.cantidad, f.unidad, f.metodoPago, f.aliasTarjeta, f.lugar, f.nota, f.pagadoEn != null)
+    fun como(f: GastoFijo) = BorradorDeFijo(f.nombre, f.moneda, f.montoUnitarioMinor, f.cantidad, f.unidad, f.metodoPago, f.aliasTarjeta, f.lugar, f.nota, f.pagadoEn != null, f.categoriaId)
 
     /** Lo que cambió respecto de lo que se vio al abrir; vacío si nada. */
     fun edicion(id: String, antes: BorradorDeFijo, despues: BorradorDeFijo, ahoraMs: Long): List<CambioDePlan> {
