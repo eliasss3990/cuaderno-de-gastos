@@ -109,4 +109,15 @@ class UnirseViewModelTest {
         vm.alCambiarCodigo(" k7m4 9xq2\n")
         assertEquals("K7M49XQ2", vm.estado.value.codigo)
     }
+
+    @Test
+    fun loEscaneadoCompletaElCodigoYLoQueNoSirveSeDice() {
+        vm.alEscanear("cuaderno:K7M49XQ2")
+        assertEquals("K7M49XQ2", vm.estado.value.codigo)
+        vm.alEscanear("https://ejemplo.com")
+        assertEquals(com.eliasgonzalez.cuadernodegastos.R.string.unirse_qr_ajeno, vm.estado.value.mensaje)
+        assertEquals("K7M49XQ2", vm.estado.value.codigo)
+        vm.alEscanear(null)
+        assertEquals(com.eliasgonzalez.cuadernodegastos.R.string.unirse_sin_lector, vm.estado.value.mensaje)
+    }
 }

@@ -2,6 +2,7 @@
 // programada la tarea periódica (con la app cerrada, como máximo cada 15 min y solo con red).
 package com.eliasgonzalez.cuadernodegastos
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.invitar.CodigosVigentes
 import com.eliasgonzalez.cuadernodegastos.viajes.ClavesEnPreferencias
 import com.eliasgonzalez.cuadernodegastos.dominio.sincronizacion.EstadoDeSincronizacion
 import kotlinx.coroutines.launch
@@ -63,10 +64,15 @@ class CuadernoApp : Application() {
     /** Para lo que tiene que terminar y avisar aunque se salga de la pantalla. */
     val alcance: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
+    /** Crear, unirse, invitar y la familia: lo que exige conexión (bloquea). */
+    val identidad: ClienteDeIdentidad by lazy { ClienteDeIdentidad(BuildConfig.SERVIDOR, versionParaElServidor(BuildConfig.VERSION_NAME)) }
+
+    val codigos = CodigosVigentes()
+
     /** Crear un viaje y unirse (bloquea: fuera del hilo principal). */
     val viajes: ServicioDeViajes by lazy {
         ServicioDeViajes(
-            PuertosDeLaApp(ClienteDeIdentidad(BuildConfig.SERVIDOR, versionParaElServidor(BuildConfig.VERSION_NAME)), sincronizacion),
+            PuertosDeLaApp(identidad, sincronizacion),
             pendientes = PlanesEnPreferencias(getSharedPreferences(PlanesEnPreferencias.ARCHIVO, Context.MODE_PRIVATE)),
             claves = ClavesEnPreferencias(getSharedPreferences(ClavesEnPreferencias.ARCHIVO, Context.MODE_PRIVATE), CifradorKeystore()),
         )

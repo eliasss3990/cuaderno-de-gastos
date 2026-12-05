@@ -226,6 +226,9 @@ class Sincronizacion(
         releer()
     }
 
+    /** El integrante que usa este celular en el viaje. Bloquea. */
+    fun integrante(viaje: String): String? = AlmacenSqlite(base, viaje).viajeLocal()?.integrante
+
     /** Para que las pantallas vuelvan a leer. */
     fun releer() = _cambios.update { it + 1 }
 

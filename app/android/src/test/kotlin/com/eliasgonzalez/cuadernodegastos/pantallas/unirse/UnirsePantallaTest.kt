@@ -1,5 +1,8 @@
 package com.eliasgonzalez.cuadernodegastos.pantallas.unirse
 
+import org.junit.Assert.assertTrue
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -117,5 +120,18 @@ class UnirsePantallaTest {
         compose.setContent { TemaCuaderno { UnirsePantalla(UnirseEstado(codigo = "K7M4-9XQ2", apodo = "Lu"), AccionesDeUnirse()) } }
         compose.onRoot().captureRoboImage("build/capturas/unirse-letra-200.png")
         compose.onNodeWithText("Unirme al viaje").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun escanearVaJustoDebajoDeLaAccionPrincipal() {
+        var escaneos = 0
+        compose.setContent { TemaCuaderno { UnirsePantalla(UnirseEstado(), AccionesDeUnirse(alEscanear = { escaneos++ })) } }
+        val escanear = compose.onNodeWithText("Escanear código QR").performScrollTo()
+        escanear.performClick()
+        assertEquals(1, escaneos)
+        val apodo = compose.onNodeWithText("Tu apodo").getUnclippedBoundsInRoot()
+        val boton = escanear.getUnclippedBoundsInRoot()
+        val unirme = compose.onNodeWithText("Unirme al viaje").getUnclippedBoundsInRoot()
+        assertTrue("$apodo $boton $unirme", apodo.top < unirme.top && unirme.bottom <= boton.top && boton.top - unirme.bottom < 40.dp)
     }
 }
