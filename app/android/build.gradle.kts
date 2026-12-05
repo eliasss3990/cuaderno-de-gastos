@@ -53,6 +53,8 @@ android {
     buildTypes {
         // la de desarrollo convive con la publicada en el mismo celular (otro id, otros datos)
         debug {
+            // la de desarrollo no busca actualizaciones (para probarlas: -PactualizacionesDe=http://…/dueño/repo)
+            buildConfigField("String", "ACTUALIZACIONES", "\"${findProperty("actualizacionesDe") ?: ""}\"")
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
             // tiempos cortos para probar a mano sin esperar
@@ -60,6 +62,7 @@ android {
             buildConfigField("long", "CONSULTA_DE_RESPALDO_MS", "10000L")
         }
         release {
+            buildConfigField("String", "ACTUALIZACIONES", "\"https://github.com/eliasss3990/cuaderno-de-gastos\"")
             buildConfigField("long", "CIERRE_EN_SEGUNDO_PLANO_MS", "30000L")
             buildConfigField("long", "CONSULTA_DE_RESPALDO_MS", "60000L")
             isMinifyEnabled = false

@@ -1,6 +1,14 @@
 // El grafo de navegación: solo conecta rutas con pantallas y les da sus dependencias; cada pantalla vive en su carpeta.
 package com.eliasgonzalez.cuadernodegastos.ui.navegacion
 
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.eliasgonzalez.cuadernodegastos.dominio.sincronizacion.EstadoDeSincronizacion
+import com.eliasgonzalez.cuadernodegastos.pantallas.actualizar.AccionesDeActualizar
+import com.eliasgonzalez.cuadernodegastos.pantallas.actualizar.ActualizarPantalla
+import com.eliasgonzalez.cuadernodegastos.actualizacion.pedirPermisoParaInstalar
+import com.eliasgonzalez.cuadernodegastos.actualizacion.puedeInstalar
+import com.eliasgonzalez.cuadernodegastos.actualizacion.instalar
+import com.eliasgonzalez.cuadernodegastos.actualizacion.Actualizador
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.prepararEscaner
 import androidx.compose.ui.platform.LocalResources
 import android.content.Intent
@@ -106,6 +114,8 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
     var pestanaDeGastos by rememberSaveable { mutableIntStateOf(0) }
     // en un viaje revocado, si ya se eligió mirar la copia
     var viendoCopia by rememberSaveable { mutableStateOf("") }
+    // el servidor ya no acepta esta versión, pero se eligió seguir (anotando sin sincronizar)
+    var sinActualizar by rememberSaveable { mutableStateOf(false) }
     val accesos = remember { mutableStateMapOf<String, Acceso>().apply { if (viajeInicial != null && accesoInicial != null) put(viajeInicial, accesoInicial) } }
     // lo último que mostró Gastos (con su viaje), para no volver a verla vacía al entrar
     var ultimaListaDeGastos by remember { mutableStateOf(GastosEstado() to "") }
@@ -116,11 +126,16 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
         popEnterTransition = { entra() }, popExitTransition = { sale() },
     ) {
         composable(Rutas.BIENVENIDA) {
-            BienvenidaPantalla(alCrearViaje = { nav.navigate(Rutas.NUEVO_VIAJE) }, alTenerCodigo = { nav.navigate(Rutas.UNIRSE) })
+            val actualizacion = app.actualizador?.estado?.collectAsState()?.value
+            BienvenidaPantalla(
+                alCrearViaje = { nav.navigate(Rutas.NUEVO_VIAJE) }, alTenerCodigo = { nav.navigate(Rutas.UNIRSE) },
+                versionNueva = actualizacion?.version, alActualizar = { nav.navigate(Rutas.ACTUALIZAR) },
+            )
         }
         composable(Rutas.NUEVO_VIAJE) {
             val vm = viewModel { NuevoViajeViewModel(app.viajes::crear, celular, java.time.ZoneId.systemDefault().id) }
             val e by vm.estado.collectAsState()
+            ofrecerSiLaRechazan(app, nav, e.mensaje)
             LaunchedEffect(e.entrarA) { e.entrarA?.let { entrar(nav, it) } }
             NuevoViajePantalla(
                 e,
@@ -145,6 +160,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
         composable(Rutas.UNIRSE) {
             val vm = viewModel { UnirseViewModel(app.viajes::unirse, celular) }
             val e by vm.estado.collectAsState()
+            ofrecerSiLaRechazan(app, nav, e.mensaje)
             LaunchedEffect(e.entrarA) {
                 e.entrarA?.let {
                     // lo que se sabía del viaje (revocado) ya no vale
@@ -199,6 +215,16 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
             // atrás desde la copia vuelve a la pantalla que ofrece unirse
             BackHandler(enabled = revocado != null) { viendoCopia = "" }
             val alcance = rememberCoroutineScope()
+            val actualizador = app.actualizador
+            val actualizacion = actualizador?.estado?.collectAsState()?.value
+            val estados by s.estados.collectAsState()
+            val rechazada = estados[viaje] == EstadoDeSincronizacion.AppDesactualizada
+            // el servidor la rechazó: preguntar ya cuál es la nueva, sin esperar
+            LaunchedEffect(rechazada) { if (rechazada) actualizador?.buscar(ya = true) }
+            if (actualizador != null && rechazada && !sinActualizar && revocado == null) {
+                PantallaDeActualizar(actualizador, obligatoria = true, alSalir = { sinActualizar = true })
+                return@composable
+            }
             HoyPantalla(
                 e,
                 AccionesDeHoy(
@@ -206,6 +232,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     alDeshacerGasto = avisos::alDeshacer,
                     alAbrirPapelera = { if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.papelera(viaje)) },
                     alAbrirGasto = { id -> if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.detalle(viaje, id)) },
+                    alActualizar = { if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.ACTUALIZAR) },
                     alSalirDeLaCopia = { viendoCopia = "" },
                     alProbarAhora = { s.sincronizarAhora(viaje) },
                     alDescartarPlan = {
@@ -221,7 +248,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                         }
                     },
                 ),
-                aviso, soloLectura = revocado != null,
+                aviso, soloLectura = revocado != null, versionNueva = actualizacion?.version?.takeIf { revocado == null }, hayQueActualizar = rechazada && actualizador != null && revocado == null,
             )
         }
         composable(Rutas.GASTOS, enterTransition = { EnterTransition.None }, popExitTransition = { ExitTransition.None }) { entrada ->
@@ -337,6 +364,9 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     alReintentar = { vm.pedir(false) },
                 ),
             )
+        }
+        composable(Rutas.ACTUALIZAR) {
+            app.actualizador?.let { a -> PantallaDeActualizar(a, obligatoria = false, alSalir = { salirDe(nav, Rutas.ACTUALIZAR) }) }
         }
         composable(Rutas.PAPELERA) { entrada ->
             val viaje = entrada.arguments?.getString("viaje").orEmpty()
@@ -544,6 +574,63 @@ private fun accesoDe(app: CuadernoApp, viaje: String, sabidos: MutableMap<String
             .onFailure { sabidos.getOrPut(viaje) { Acceso.Vinculado } }
     }
     return sabidos[viaje] ?: Acceso.SinSaber
+}
+
+/** Crear o unirse rechazados por versión vieja: se busca la nueva y se abre la pantalla de actualizar. */
+@Composable
+private fun ofrecerSiLaRechazan(app: CuadernoApp, nav: NavHostController, mensaje: Int?) {
+    val a = app.actualizador
+    UnaVez(mensaje == R.string.alta_app_desactualizada && a != null) {
+        a?.buscar(ya = true)
+        nav.navigate(Rutas.ACTUALIZAR) { launchSingleTop = true }
+    }
+}
+
+/** La pantalla de actualizar, conectada: baja, pide el permiso si falta y abre el instalador apenas está listo. */
+@Composable
+private fun PantallaDeActualizar(a: Actualizador, obligatoria: Boolean, alSalir: () -> Unit) {
+    val contexto = LocalContext.current
+    val estado by a.estado.collectAsState()
+    var faltaPermiso by remember { mutableStateOf(!puedeInstalar(contexto)) }
+    var fallo by remember { mutableStateOf(false) }
+    var pedido by rememberSaveable { mutableStateOf(false) }
+    // el permiso se da en los ajustes: al volver se vuelve a mirar
+    LifecycleResumeEffect(Unit) {
+        faltaPermiso = !puedeInstalar(contexto)
+        onPauseOrDispose { }
+    }
+    LaunchedEffect(estado.instalador, faltaPermiso) {
+        if (pedido && estado.instalador != null && !faltaPermiso) {
+            // si el archivo ya no está, se baja de nuevo y se sigue esperando
+            a.paraInstalar()?.let {
+                pedido = false
+                fallo = !instalar(contexto, it)
+            }
+        }
+    }
+    ActualizarPantalla(
+        estado, a.instalada,
+        AccionesDeActualizar(
+            alActualizar = {
+                pedido = true
+                a.actualizar()
+            },
+            alInstalar = {
+                pedido = true
+                // si el archivo ya no está, se baja de nuevo y se instala solo
+                a.paraInstalar()?.let {
+                    pedido = false
+                    fallo = !instalar(contexto, it)
+                }
+            },
+            alDarPermiso = {
+                pedido = true
+                pedirPermisoParaInstalar(contexto)
+            },
+            alSalir = alSalir,
+        ),
+        obligatoria, faltaPermiso, fallo,
+    )
 }
 
 /** Las otras pestañas de la barra: entre ellas y Hoy no hay fundido. */

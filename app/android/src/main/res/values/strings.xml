@@ -275,4 +275,27 @@
     <string name="viaje_invitar_su_celular">Invitar su celular nuevo</string>
     <string name="viaje_lleno_para">Ya hay 4 celulares. Para que %1$s vuelva, primero sacá otro.</string>
     <string name="viaje_probando">Probando…</string>
+    <string name="actualizar_titulo">Hay que actualizar la app</string>
+    <string name="actualizar_titulo_opcional">Actualizar la app</string>
+    <string name="actualizar_obligatoria">El servidor ya usa una versión más nueva y esta ya no puede sincronizar con él.</string>
+    <string name="actualizar_instalada">Instalada</string>
+    <string name="actualizar_nueva">Nueva</string>
+    <string name="actualizar_ahora">Actualizar ahora</string>
+    <string name="actualizar_buscando">Buscando…</string>
+    <string name="actualizar_bajando">Bajando…</string>
+    <string name="actualizar_bajando_pct">Bajando… %1$d %%</string>
+    <string name="actualizar_instalar">Instalar</string>
+    <string name="actualizar_dar_permiso">Dar el permiso</string>
+    <string name="actualizar_permiso">Android pide, una sola vez, que permitas que Cuaderno de Gastos instale actualizaciones. Activalo y volvé.</string>
+    <string name="actualizar_no_hay">Todavía no hay una versión más nueva publicada.</string>
+    <string name="actualizar_sin_conexion">Sin conexión. Probá cuando tengas señal.</string>
+    <string name="actualizar_sin_publicacion">No encontramos la versión nueva. Probá más tarde.</string>
+    <string name="actualizar_danado">La descarga llegó mal y no se va a instalar. Probá de nuevo.</string>
+    <string name="actualizar_sin_lugar">No se pudo guardar la descarga. Revisá que haya lugar en el celular.</string>
+    <string name="actualizar_sin_instalador">No se pudo abrir el instalador. Probá de nuevo.</string>
+    <string name="actualizar_a_salvo">Tus gastos están a salvo en este celular y se envían apenas actualices.</string>
+    <string name="actualizar_seguir">Seguir sin actualizar</string>
+    <string name="actualizar_hay_una">Hay una versión nueva (%1$s). Actualizar</string>
+    <string name="actualizar_hay_que">Hay que actualizar la app. Actualizar</string>
+    <string name="actualizar_otra_app">Lo que se bajó no es una versión de esta app y no se va a instalar. Avisale a quien administra.</string>
 </resources>

@@ -42,7 +42,7 @@ private val tamanoDelCuaderno = 76.sp
 
 // Una sola columna con desplazamiento: con letra grande o pantalla baja, la portada y los botones no se enciman.
 @Composable
-fun BienvenidaPantalla(alCrearViaje: () -> Unit, alTenerCodigo: () -> Unit) {
+fun BienvenidaPantalla(alCrearViaje: () -> Unit, alTenerCodigo: () -> Unit, versionNueva: String? = null, alActualizar: () -> Unit = {}) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
     // al menos el alto de la pantalla: la portada arriba y los botones abajo; si no entra, se desplaza
     Column(
@@ -53,6 +53,12 @@ fun BienvenidaPantalla(alCrearViaje: () -> Unit, alTenerCodigo: () -> Unit) {
             Modifier.fillMaxWidth().padding(top = margenArriba, start = margenDeLaPortada, end = margenDeLaPortada),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            // una instalación sin viaje no pasa por Hoy: se ofrece acá
+            if (versionNueva != null) {
+                androidx.compose.material3.TextButton(alActualizar, Modifier.heightIn(min = 48.dp)) {
+                    Text(androidx.compose.ui.res.stringResource(com.eliasgonzalez.cuadernodegastos.R.string.actualizar_hay_una, versionNueva), color = com.eliasgonzalez.cuadernodegastos.ui.tema.Tema.colores.principal)
+                }
+            }
             // decorativo: el lector de pantalla lo salta
             Text("📒", fontSize = tamanoDelCuaderno, modifier = Modifier.clearAndSetSemantics {})
             Spacer(Modifier.height(Tema.espacios.s))

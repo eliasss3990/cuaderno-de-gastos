@@ -56,13 +56,14 @@ data class AccionesDeHoy(
     val alSalirDeLaCopia: () -> Unit = {},
     val alProbarAhora: () -> Unit = {},
     val alDescartarPlan: () -> Unit = {},
+    val alActualizar: () -> Unit = {},
 )
 
 private val margenDelVacio = 32.dp
 
 
 @Composable
-fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos? = null, soloLectura: Boolean = false) = CompositionLocalProvider(LocalSoloLectura provides soloLectura) {
+fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos? = null, soloLectura: Boolean = false, versionNueva: String? = null, hayQueActualizar: Boolean = false) = CompositionLocalProvider(LocalSoloLectura provides soloLectura) {
     Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
             BarraSuperior(if (estado.descargando || estado.noSePudoLeer) stringResource(R.string.tu_viaje) else estado.titulo, alTocarTitulo = acciones.alElegirViaje, descripcionDelTitulo = stringResource(R.string.hoy_cambiar_de_viaje)) {
                 // en la copia ya lo dice la franja, y el indicador largo le quitaría lugar al nombre
@@ -75,6 +76,17 @@ fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos
                 // la tarjeta del día va siempre: a primera hora es cuando más sirve ver cuánto hay para hoy
                 item { Spacer(Modifier.height(Tema.espacios.xs)) }
                 if (estado.cargando) return@LazyColumn
+                // con el servidor rechazando esta versión se ofrece aunque no se sepa cuál es la nueva, y con el viaje sin bajar
+                if (versionNueva != null || hayQueActualizar) {
+                    item {
+                        TextButton(acciones.alActualizar, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                            Text(
+                                versionNueva?.let { stringResource(R.string.actualizar_hay_una, it) } ?: stringResource(R.string.actualizar_hay_que),
+                                color = Tema.colores.principal, textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                }
                 if (estado.descargando || estado.noSePudoLeer) {
                     item {
                         if (estado.descargando) {

@@ -200,4 +200,12 @@ class HoyPantallaTest {
         compose.onNodeWithText("hay que actualizar la app", substring = true).assertExists()
         compose.onNodeWithText("Probar ahora").assertDoesNotExist()
     }
+
+    @Test
+    fun conLaVersionRechazadaSeOfreceActualizarAunSinElViajeBajado() {
+        var pedidos = 0
+        compose.setContent { TemaCuaderno { HoyPantalla(HoyEstado(cargando = false, descargando = true, espera = Espera.APP_VIEJA), AccionesDeHoy(alActualizar = { pedidos++ }), hayQueActualizar = true) } }
+        compose.onNodeWithText("Hay que actualizar la app. Actualizar").performClick()
+        assertEquals(1, pedidos)
+    }
 }

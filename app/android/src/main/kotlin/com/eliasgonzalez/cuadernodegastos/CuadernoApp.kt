@@ -2,6 +2,9 @@
 // programada la tarea periódica (con la app cerrada, como máximo cada 15 min y solo con red).
 package com.eliasgonzalez.cuadernodegastos
 
+import com.eliasgonzalez.cuadernodegastos.actualizacion.esDeEstaApp
+import com.eliasgonzalez.cuadernodegastos.red.actualizacion.ClienteDeActualizaciones
+import com.eliasgonzalez.cuadernodegastos.actualizacion.Actualizador
 import com.eliasgonzalez.cuadernodegastos.pantallas.invitar.CodigosVigentes
 import com.eliasgonzalez.cuadernodegastos.viajes.ClavesEnPreferencias
 import com.eliasgonzalez.cuadernodegastos.dominio.sincronizacion.EstadoDeSincronizacion
@@ -69,6 +72,15 @@ class CuadernoApp : Application() {
 
     val codigos = CodigosVigentes()
 
+    /** La actualización de la app; null en la de desarrollo (salvo que se compile para probarla). */
+    val actualizador: Actualizador? by lazy {
+        BuildConfig.ACTUALIZACIONES.takeIf { it.isNotEmpty() }?.let { repositorio ->
+            val cliente = ClienteDeActualizaciones(repositorio)
+            val carpeta = java.io.File(cacheDir, "actualizaciones")
+            Actualizador(versionParaElServidor(BuildConfig.VERSION_NAME), cliente::ultima, { v, avance -> cliente.bajar(v, carpeta, avance) }, alcance, { esDeEstaApp(this, it) })
+        }
+    }
+
     /** Crear un viaje y unirse (bloquea: fuera del hilo principal). */
     val viajes: ServicioDeViajes by lazy {
         ServicioDeViajes(
@@ -80,7 +92,10 @@ class CuadernoApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        ProcessLifecycleOwner.get().lifecycle.addObserver(EventosDeLaApp({ sincronizacion.alPrimerPlano() }, { sincronizacion.alSegundoPlano() }))
+        ProcessLifecycleOwner.get().lifecycle.addObserver(EventosDeLaApp({
+            sincronizacion.alPrimerPlano()
+            alcance.launch { actualizador?.buscar() }
+        }, { sincronizacion.alSegundoPlano() }))
         programarTareaPeriodica(this)
         // al volver la red (después de un corte), sincronizar ya: si no, se espera el próximo reintento, que puede ser de minutos;
         // al perderla, el indicador lo dice en el acto. Al pasar de Wi-Fi a datos llega enseguida la red nueva, que sincroniza
