@@ -1,4 +1,4 @@
-// El aviso breve de abajo de Hoy, Gastos y la papelera: qué se hizo con un gasto (con deshacer si se puede) y cómo salió.
+// El aviso breve de abajo de Hoy, Gastos, Resumen y la papelera: qué se hizo con un gasto (con deshacer si se puede) y cómo salió.
 package com.eliasgonzalez.cuadernodegastos.pantallas.comun
 
 import androidx.compose.ui.res.pluralStringResource

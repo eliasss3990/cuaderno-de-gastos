@@ -1,6 +1,8 @@
 // El resumen se vuelve a armar cada vez que la sincronización avisa un cambio.
 package com.eliasgonzalez.cuadernodegastos.pantallas.resumen
 
+import java.time.ZoneId
+import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Lugares
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.delay
 import androidx.lifecycle.ViewModel
@@ -37,7 +39,11 @@ class ResumenViewModel(
     val estado: StateFlow<ResumenEstado> = combine(cambios, estado, reloj) { _, e, _ -> e }
         .map { e ->
             runCatching {
-                Resumen.armar(lector(), ahoraMs())?.let(ArmadoDeResumen::armar)
+                val l = lector()
+                Resumen.armar(l, ahoraMs())?.let { r ->
+                    val zona = ZoneId.of(r.viaje.zonaHoraria)
+                    ArmadoDeResumen.armar(r).copy(lugares = ArmadoDeResumen.armarLugares(Lugares.armar(l), l.monedas().associate { it.moneda.codigo to it.moneda }, zona))
+                }
                     // el viaje todavía no está (no bajó su alta): se espera, no es un error de lectura
                     ?: ResumenEstado(cargando = false, descargando = true, espera = esperaDe(e))
             }.getOrNull() ?: ResumenEstado(cargando = false, noSePudoLeer = true)

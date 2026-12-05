@@ -25,6 +25,9 @@ class LectorDelViaje(private val cola: Cola) {
     // con el mismo criterio que la validación: 1500.0 es el entero 1500 (así llega a veces y así se guarda)
     private fun numero(c: Map<String, JsonElement>, campo: String) = c[campo]?.let { Validacion.enteroSeguro(it) }
 
+    private fun decimal(c: Map<String, JsonElement>, campo: String, hasta: Double) =
+        (c[campo] as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toDoubleOrNull()?.takeIf { kotlin.math.abs(it) <= hasta }
+
     private fun si(c: Map<String, JsonElement>, campo: String) = numero(c, campo) == 1L
 
     /** El viaje, o null si todavía no bajó su alta. */
@@ -105,6 +108,7 @@ class LectorDelViaje(private val cola: Cola) {
                 autor = autores[id],
                 sinConfirmar = ("expense" to id) in sinConfirmar,
                 enCuarentena = ("expense" to id) in enCuarentena,
+                coordenadas = decimal(c, "lat", 90.0)?.let { lat -> decimal(c, "lon", 180.0)?.let { lon -> Coordenadas(lat, lon) } },
             )
         }.sortedWith(compareByDescending<Gasto> { it.cuandoOcurrio }.thenBy { it.id })
     }
