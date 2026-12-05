@@ -1,6 +1,7 @@
 // La tarjeta y el aviso informativo.
 package com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas
 
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.semantics
@@ -46,7 +47,7 @@ fun Tarjeta(
             .border(BorderStroke(Tema.medidas.bordeDeTarjeta, borde), Tema.formas.tarjeta)
             .padding(relleno),
     ) {
-        if (titulo != null) Text(titulo, style = Tema.texto.tituloDeTarjeta, color = colorDelTitulo, modifier = Modifier.padding(bottom = Tema.espacios.s))
+        if (titulo != null) Text(titulo, style = Tema.texto.tituloDeTarjeta, color = colorDelTitulo, modifier = Modifier.padding(bottom = Tema.espacios.s).semantics { heading() })
         contenido()
     }
 }

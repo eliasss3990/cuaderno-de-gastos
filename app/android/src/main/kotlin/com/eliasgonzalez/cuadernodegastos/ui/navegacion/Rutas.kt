@@ -12,6 +12,7 @@ object Rutas {
     const val EDITAR = "editar/{viaje}/{gasto}"
     const val PAPELERA = "papelera/{viaje}"
     const val VIAJE = "viaje/{viaje}"
+    const val RESUMEN = "resumen/{viaje}"
     const val ACTUALIZAR = "actualizar"
     const val INVITAR = "invitar/{viaje}?reemplaza={reemplaza}"
 
@@ -24,6 +25,8 @@ object Rutas {
     fun papelera(viaje: String) = "papelera/$viaje"
 
     fun viaje(viaje: String) = "viaje/$viaje"
+
+    fun resumen(viaje: String) = "resumen/$viaje"
 
     fun invitar(viaje: String, reemplaza: String? = null) = "invitar/$viaje" + (reemplaza?.let { "?reemplaza=$it" } ?: "")
 
