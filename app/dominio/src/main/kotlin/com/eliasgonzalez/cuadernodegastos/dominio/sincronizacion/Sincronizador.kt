@@ -3,6 +3,7 @@
 // Todo pasa en transacciones del almacén local; la red y los reintentos los maneja quien lo llama.
 package com.eliasgonzalez.cuadernodegastos.dominio.sincronizacion
 
+import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.LectorDelViaje
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Hlc
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Instante
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Reloj
@@ -35,6 +36,17 @@ data class OpDelServidor(
     /** El integrante que la hizo (lo saca el servidor del token). */
     val autor: String? = null,
 )
+
+/** Cómo salió restaurar o eliminar un gasto de la papelera. */
+enum class ResultadoDePapelera {
+    HECHO,
+    /** Ya no está: se eliminó para siempre (acá o en otro celular). */
+    YA_ELIMINADO,
+    /** Se quiso eliminar uno que ya no está en la papelera. */
+    RESTAURADO,
+    VIAJE_CERRADO,
+    NO_SE_PUDO,
+}
 
 /** Respuesta del servidor por cada operación de un lote. */
 data class RespuestaDeOp(val opId: String, val aceptada: Boolean, val serverSeq: Long?, val hlc: String, val razon: String?)
@@ -91,6 +103,23 @@ class Sincronizador(private val cola: Cola, private val horaDelCelular: () -> Lo
             if (op.tipo == "trip.update") CierreDelViaje.sincronizar(cola, ahora(), CierreDelViaje.horaDeCreacion(op))
         }
         r
+    }
+
+    /**
+     * Restaurar o purgar desde la papelera: en la misma transacción mira cómo está el gasto, así no se purga algo que
+     * otro celular ya restauró ni se da por restaurado algo que ya se eliminó.
+     */
+    fun registrarEnPapelera(op: Operacion): ResultadoDePapelera = cola.transaccion {
+        val gasto = LectorDelViaje(cola).gastos().find { it.id == op.entidadId }
+            ?: return@transaccion ResultadoDePapelera.YA_ELIMINADO
+        if (!gasto.eliminado) {
+            return@transaccion if (op.tipo == "expense.restore") ResultadoDePapelera.HECHO else ResultadoDePapelera.RESTAURADO
+        }
+        when (val r = registrar(op)) {
+            is Resultado.Aceptada, Resultado.Duplicada -> ResultadoDePapelera.HECHO
+            is Resultado.Rechazada -> if (r.razon == Razon.VIAJE_CERRADO) ResultadoDePapelera.VIAJE_CERRADO else ResultadoDePapelera.NO_SE_PUDO
+            else -> ResultadoDePapelera.NO_SE_PUDO
+        }
     }
 
     private fun sinConfirmar(o: OpEnCola?) = o != null && o.estado != EstadoOp.CONFIRMADA

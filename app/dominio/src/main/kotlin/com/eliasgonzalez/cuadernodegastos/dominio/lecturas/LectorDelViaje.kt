@@ -69,6 +69,18 @@ class LectorDelViaje(private val cola: Cola) {
             .filter { it.op.tipo in Sincronizador.TERMINALES && it.op.entidadTipo == tipo }
             .map { it.op.entidadId }.toSet()
 
+    /**
+     * Quién mandó cada entidad a la papelera y con qué marca: la del borrado que ganó (no el que llegó último), así se
+     * ve igual en todos los celulares.
+     */
+    fun borrados(tipo: String, ids: Collection<String>): Map<String, Borrado> = cola.transaccion {
+        ids.mapNotNull { id ->
+            val marca = cola.leerReloj(tipo, id, "eliminado") ?: return@mapNotNull null
+            val op = cola.opsDeEntidad(tipo, id).lastOrNull { it.op.hlc == marca }
+            id to Borrado(op?.autor, marca)
+        }.toMap()
+    }
+
     /** Todos los gastos, también los de la papelera (`eliminado`): cada pantalla elige. */
     fun gastos(): List<Gasto> = cola.transaccion {
         // todo en una lectura coherente: una sincronización en el medio no deja marcas desfasadas

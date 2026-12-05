@@ -29,6 +29,8 @@ data class ResumenDeHoy(
     val totales: List<TotalDeHoy>,
     /** Los de hoy, del más reciente al más viejo. */
     val ultimos: List<GastoDeHoy>,
+    /** Cuántos gastos hay en la papelera (de cualquier día). */
+    val enPapelera: Int = 0,
 )
 
 object Hoy {
@@ -60,6 +62,7 @@ object Hoy {
             totales = totales,
             // el lector ya los da del más reciente al más viejo
             ultimos = deHoy.map { GastoDeHoy(it, categorias[it.categoriaId], it.autor?.let(integrantes::get)) },
+            enPapelera = gastos.count { it.eliminado },
         )
     }
 }

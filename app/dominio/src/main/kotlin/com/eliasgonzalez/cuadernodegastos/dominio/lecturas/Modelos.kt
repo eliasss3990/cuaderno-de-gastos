@@ -64,3 +64,6 @@ data class GastoFijo(
     /** No desborda: la validación rechaza un fijo cuyo total no entra. */
     val totalMinor: Long get() = montoUnitarioMinor * cantidad
 }
+
+/** Un envío a la papelera: quién (null si no se sabe) y la marca con la que quedó. */
+data class Borrado(val autor: String?, val marca: String)
