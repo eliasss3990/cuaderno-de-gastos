@@ -1,5 +1,7 @@
 package com.eliasgonzalez.cuadernodegastos.sincronizacion
 
+import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeFijos
+import com.eliasgonzalez.cuadernodegastos.dominio.gastos.BorradorDeFijo
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CambioDePlan
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeGastos
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.LecturaDeUbicacion
@@ -311,6 +313,19 @@ class SincronizacionTest {
         // una fecha que, junto a la que ya hay, queda al revés
         assertEquals(false, s.guardarPlan(viaje, listOf(cambio("trip.update", "trip", viaje, """{"fecha_fin":"2027-02-01"}"""))))
         assertEquals(null, s.lector(viaje).viaje()!!.fechaFin)
+    }
+
+    @Test
+    fun unFijoBorradoSinConexionNoSeVeMasNiSePuedeEditar() {
+        vinculado()
+        s.registrar(viaje) { alta(it, "018f3a6e-9000-7000-8000-000000000041") }
+        val id = "018f3a6e-5000-7000-8000-000000000001"
+        val b = BorradorDeFijo("Hotel", "PYG", 100, 2, null, null, null, null, null, false)
+        assertEquals(true, s.guardarPlan(viaje, CargaDeFijos.alta(id, b, 1802969280000)))
+        assertEquals(1, s.lector(viaje).gastosFijos().size)
+        assertEquals(true, s.guardarPlan(viaje, CargaDeFijos.borrado(id)))
+        assertEquals(0, s.lector(viaje).gastosFijos().size)
+        assertEquals(false, s.guardarPlan(viaje, CargaDeFijos.edicion(id, b, b.copy(pagado = true), 1802969280000)))
     }
 
     private fun alta(sinc: Sincronizador, id: String) =

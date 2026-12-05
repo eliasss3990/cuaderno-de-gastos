@@ -113,7 +113,10 @@ class LectorDelViaje(private val cola: Cola) {
         }.sortedWith(compareByDescending<Gasto> { it.cuandoOcurrio }.thenBy { it.id })
     }
 
-    fun gastosFijos(): List<GastoFijo> = cola.entidadesDe("fixed_cost").mapNotNull { (id, c) ->
+    fun gastosFijos(): List<GastoFijo> = cola.transaccion {
+        // una sola lectura coherente, y la lista de los que se están borrando una sola vez
+        val quitandose = quitandose("fixed_cost")
+        cola.entidadesDe("fixed_cost").filterKeys { it !in quitandose }.mapNotNull { (id, c) ->
         GastoFijo(
             id = id,
             nombre = texto(c, "nombre") ?: return@mapNotNull null,
@@ -122,6 +125,11 @@ class LectorDelViaje(private val cola: Cola) {
             cantidad = numero(c, "cantidad") ?: return@mapNotNull null,
             metodoPago = texto(c, "metodo_pago"),
             pagadoEn = numero(c, "pagado_en"),
+            unidad = texto(c, "unidad"),
+            aliasTarjeta = texto(c, "alias_tarjeta"),
+            lugar = texto(c, "lugar"),
+            nota = texto(c, "nota"),
         )
-    }.sortedWith(porNombre({ it.nombre }, { it.id }))
+        }.sortedWith(porNombre({ it.nombre }, { it.id }))
+    }
 }

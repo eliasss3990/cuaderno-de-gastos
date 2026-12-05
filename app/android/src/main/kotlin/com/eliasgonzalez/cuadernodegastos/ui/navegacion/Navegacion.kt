@@ -1,6 +1,12 @@
 // El grafo de navegación: solo conecta rutas con pantallas y les da sus dependencias; cada pantalla vive en su carpeta.
 package com.eliasgonzalez.cuadernodegastos.ui.navegacion
 
+import androidx.navigation.navArgument
+import com.eliasgonzalez.cuadernodegastos.pantallas.fijos.AccionesDeFijo
+import com.eliasgonzalez.cuadernodegastos.pantallas.fijos.FijoPantalla
+import com.eliasgonzalez.cuadernodegastos.pantallas.fijos.FijoViewModel
+import com.eliasgonzalez.cuadernodegastos.pantallas.fijos.FijosPantalla
+import com.eliasgonzalez.cuadernodegastos.pantallas.fijos.FijosViewModel
 import com.eliasgonzalez.cuadernodegastos.pantallas.nuevoviaje.PlanLeido
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.PlanEditable
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.EdicionDelPlan
@@ -186,6 +192,52 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     alCambiarEfectivo = vm::alCambiarEfectivo,
                     alCambiarObjetivos = vm::alCambiarObjetivos,
                     alGuardar = vm::alGuardar,
+                ),
+            )
+        }
+        composable(Rutas.FIJOS) { entrada ->
+            val viaje = entrada.arguments?.getString("viaje").orEmpty()
+            val s = app.sincronizacion
+            val vm = viewModel { FijosViewModel({ s.lector(viaje) }, s.cambios) }
+            val e by vm.estado.collectAsState()
+            FijosPantalla(
+                e,
+                alVolver = { salirDe(nav, Rutas.FIJOS) },
+                alNuevo = { if (nav.currentDestination?.route == Rutas.FIJOS) nav.navigate(Rutas.fijo(viaje)) },
+                alAbrir = { id -> if (nav.currentDestination?.route == Rutas.FIJOS) nav.navigate(Rutas.fijo(viaje, id)) },
+                soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
+            )
+        }
+        composable(Rutas.FIJO, arguments = listOf(navArgument("id") { nullable = true })) { entrada ->
+            val viaje = entrada.arguments?.getString("viaje").orEmpty()
+            val id = entrada.arguments?.getString("id")
+            val s = app.sincronizacion
+            val vm = viewModel { FijoViewModel({ s.lector(viaje) }, { s.ahora(viaje) }, { s.guardarPlan(viaje, it) }, { Ids.nuevo() }, editar = id) }
+            val e by vm.estado.collectAsState()
+            val contexto = LocalContext.current
+            LaunchedEffect(e.listo) {
+                if (e.listo) {
+                    Toast.makeText(contexto, if (e.borrando) R.string.fijo_borrado else R.string.fijo_guardado, Toast.LENGTH_SHORT).show()
+                    salirDe(nav, Rutas.FIJO)
+                }
+            }
+            FijoPantalla(
+                e,
+                AccionesDeFijo(
+                    alCerrar = { salirDe(nav, Rutas.FIJO) },
+                    alCambiarNombre = vm::alCambiarNombre,
+                    alElegirMoneda = vm::alElegirMoneda,
+                    alCambiarMonto = vm::alCambiarMonto,
+                    alCambiarCantidad = vm::alCambiarCantidad,
+                    alUsarLosDias = vm::alUsarLosDias,
+                    alCambiarUnidad = vm::alCambiarUnidad,
+                    alElegirEstado = vm::alElegirEstado,
+                    alElegirMetodo = vm::alElegirMetodo,
+                    alCambiarAlias = vm::alCambiarAlias,
+                    alCambiarLugar = vm::alCambiarLugar,
+                    alCambiarNota = vm::alCambiarNota,
+                    alGuardar = vm::alGuardar,
+                    alBorrar = vm::alBorrar,
                 ),
             )
         }
@@ -404,6 +456,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     },
                     alInvitar = { if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.invitar(viaje)) },
                     alEditarPlan = { if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.plan(viaje)) },
+                    alVerFijos = { if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.fijos(viaje)) },
                     alReemplazar = { m -> if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.invitar(viaje, m)) },
                     alSacar = vm::alSacar,
                     alActualizar = vm::actualizar,

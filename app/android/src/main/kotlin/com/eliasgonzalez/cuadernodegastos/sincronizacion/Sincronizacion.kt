@@ -236,6 +236,9 @@ class Sincronizacion(
             // un gasto que haya llegado mientras se editaba también impide sacar su moneda
             val conGastos = lector(viaje).let { l -> l.gastos().filter { !it.eliminado }.map { it.moneda } + l.gastosFijos().map { it.moneda } }.toSet()
             if (cambios.any { it.tipo == "currency.disable" && it.entidadId in conGastos }) throw PlanRechazado()
+            // editar un fijo que otro celular borró descartaría en silencio lo escrito
+            val fijos = lector(viaje).gastosFijos().map { it.id }.toSet() + cambios.filter { it.tipo == "fixed.create" }.map { it.entidadId }
+            if (cambios.any { it.tipo == "fixed.update" && it.entidadId !in fijos }) throw PlanRechazado()
             for (c in cambios) {
                 val r = sinc.registrar(c.operacion(Ids.nuevo(), sinc.nuevaMarca()))
                 if (r !is Resultado.Aceptada && r != Resultado.Duplicada) throw PlanRechazado()
