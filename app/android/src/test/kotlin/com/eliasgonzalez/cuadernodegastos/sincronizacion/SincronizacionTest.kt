@@ -1,5 +1,7 @@
 package com.eliasgonzalez.cuadernodegastos.sincronizacion
 
+import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeGastos
+import com.eliasgonzalez.cuadernodegastos.dominio.gastos.LecturaDeUbicacion
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
@@ -267,6 +269,24 @@ class SincronizacionTest {
         assertEquals(null, s.lector(viaje).viaje())
         assertEquals(listOf(viaje, otro), s.viajes())
         assertEquals(null, s.revocacion(otro))
+    }
+
+    @Test
+    fun laUbicacionSeAgregaUnaVezYSoloAUnGastoQueExiste() {
+        vinculado()
+        s.registrar(viaje) { alta(it, "018f3a6e-9000-7000-8000-000000000011") }
+        val gasto = "018f3a6e-2000-7000-8000-0000000000e1"
+        s.registrar(viaje) { Operacion("018f3a6e-9000-7000-8000-000000000012", "expense.create", "expense", gasto, it.nuevaMarca(), Json.parseToJsonElement("""{"monto_minor":1,"moneda":"PYG","categoria_id":"otro","cuando_ocurrio":1802969280000,"dia_imputado":"2027-02-18"}""").jsonObject, 1) }
+        s.ubicar(viaje, "no-existe", LecturaDeUbicacion(1.0, 1.0, 5.0, 1))
+        val deshecho = "018f3a6e-2000-7000-8000-0000000000e2"
+        s.registrar(viaje) { Operacion("018f3a6e-9000-7000-8000-000000000013", "expense.create", "expense", deshecho, it.nuevaMarca(), Json.parseToJsonElement("""{"monto_minor":1,"moneda":"PYG","categoria_id":"otro","cuando_ocurrio":1802969280000,"dia_imputado":"2027-02-18"}""").jsonObject, 1) }
+        s.registrar(viaje) { CargaDeGastos.deshacerAlta(deshecho, "018f3a6e-9000-7000-8000-000000000014", it.nuevaMarca()) }
+        s.ubicar(viaje, deshecho, LecturaDeUbicacion(1.0, 1.0, 5.0, 1))
+        assertEquals(0, AlmacenSqlite(base, viaje).opsDeEntidad("expense", deshecho).count { it.op.tipo == "expense.update" })
+        s.ubicar(viaje, gasto, LecturaDeUbicacion(-25.0, -54.0, 5.0, 1))
+        s.ubicar(viaje, gasto, LecturaDeUbicacion(-10.0, -10.0, 3.0, 2))
+        assertEquals(-25.0, s.lector(viaje).gastos().single().coordenadas!!.lat, 0.0)
+        assertEquals(1, AlmacenSqlite(base, viaje).opsDeEntidad("expense", gasto).count { it.op.tipo == "expense.update" })
     }
 
     private fun alta(sinc: Sincronizador, id: String) =

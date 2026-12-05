@@ -43,6 +43,9 @@ object ArmadoDeDetalle {
             nota = gasto.nota,
             pendiente = gasto.sinConfirmar,
             enPapelera = gasto.eliminado,
+            ubicacion = gasto.coordenadas?.let { c ->
+                UbicacionEnPantalla(c.precisionM?.let { "Precisión ± ${maxOf(1, kotlin.math.ceil(it).toInt())} m" }, "${c.lat},${c.lon}")
+            },
         )
     }
 }

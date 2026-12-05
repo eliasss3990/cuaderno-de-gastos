@@ -3,6 +3,9 @@
 // bloquean: el trabajo pasa a un hilo propio (la base y el Keystore no se tocan desde el hilo principal).
 package com.eliasgonzalez.cuadernodegastos.sincronizacion
 
+import com.eliasgonzalez.cuadernodegastos.dominio.base.Ids
+import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeGastos
+import com.eliasgonzalez.cuadernodegastos.dominio.gastos.LecturaDeUbicacion
 import com.eliasgonzalez.cuadernodegastos.dominio.sincronizacion.ResultadoDePapelera
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Reloj
 import com.eliasgonzalez.cuadernodegastos.datos.AlmacenSqlite
@@ -200,6 +203,18 @@ class Sincronizacion(
      * se sincroniza sobre `porViaje`.
      */
     fun registrar(viaje: String, op: (Sincronizador) -> Operacion): Resultado = cambiar(viaje) { it.registrar(op(it)) }
+
+    /** Agrega la ubicación a un gasto, si todavía existe y no tiene una (no pisa la elegida a mano). Bloquea. */
+    fun ubicar(viaje: String, gasto: String, lectura: LecturaDeUbicacion) {
+        // mirar y escribir en la misma transacción: no se cuela un deshacer ni otra ubicación en el medio
+        cambiar(viaje) { sinc ->
+            if (lector(viaje).gastos().any { it.id == gasto && it.coordenadas == null }) {
+                // la hora de la toma, corregida como la del resto del gasto
+                val corregida = lectura.copy(tomadaEn = lectura.tomadaEn + ahora(viaje) - System.currentTimeMillis())
+                sinc.registrar(CargaDeGastos.ubicar(gasto, corregida, Ids.nuevo(), sinc.nuevaMarca()))
+            }
+        }
+    }
 
     /** Como [registrar], para restaurar o eliminar desde la papelera. */
     fun registrarEnPapelera(viaje: String, op: (Sincronizador) -> Operacion): ResultadoDePapelera = cambiar(viaje) { it.registrarEnPapelera(op(it)) }
