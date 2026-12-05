@@ -64,6 +64,18 @@ class CargaDeFijosTest {
     }
 
     @Test
+    fun laCategoriaSeGuardaSeQuitaYTieneQueExistir() {
+        aplicar(CargaDeFijos.alta(id, hotel.copy(categoriaId = "otro", pagado = false), ahora))
+        assertEquals("otro", fijos().single().categoriaId)
+        val antes = CargaDeFijos.como(fijos().single())
+        aplicar(CargaDeFijos.edicion(id, antes, antes.copy(categoriaId = null), ahora))
+        assertEquals(null, fijos().single().categoriaId)
+        val c = CargaDeFijos.edicion(id, antes.copy(categoriaId = null), antes.copy(categoriaId = "018f3a6e-4000-7000-8000-0000000000ff"), ahora).single()
+        val r = ingesta.procesar(c.operacion("018f3a6e-9000-7000-8000-0000000000fe", Reloj.formatear(Hlc(ahora, 0, "018f3a6e-0000-7000-8000-000000000001"))))
+        assertTrue("$r", r is Resultado.Rechazada)
+    }
+
+    @Test
     fun elTotalTieneTope() {
         assertTrue(CargaDeFijos.totalValido(Dinero.MAX_MONTO_MINOR, 1))
         assertEquals(false, CargaDeFijos.totalValido(Dinero.MAX_MONTO_MINOR, 2))

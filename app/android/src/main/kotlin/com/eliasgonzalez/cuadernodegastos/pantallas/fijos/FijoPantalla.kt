@@ -64,6 +64,7 @@ data class AccionesDeFijo(
     val alCambiarAlias: (String) -> Unit = {},
     val alCambiarLugar: (String) -> Unit = {},
     val alCambiarNota: (String) -> Unit = {},
+    val alElegirCategoria: (String) -> Unit = {},
     val alGuardar: () -> Unit = {},
     val alBorrar: () -> Unit = {},
 )
@@ -101,6 +102,12 @@ fun FijoPantalla(e: FijoEstado, acciones: AccionesDeFijo) {
             val error = @Composable { campo: String -> e.errores[campo]?.let { stringResource(it) } }
             if (!e.leyendo) {
                 CampoDeTexto(stringResource(R.string.fijo_nombre), e.nombre, acciones.alCambiarNombre, error = error("nombre"), largoMaximo = MAXIMO_NOMBRE, mayusculas = true, accion = ImeAction.Next, alSiguiente = { focoDelMonto.requestFocus() })
+                if (e.categorias.isNotEmpty()) {
+                    Text(stringResource(R.string.fijo_categoria), style = Tema.texto.etiqueta, color = Tema.colores.etiqueta)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
+                        for (c in e.categorias) ChipDeOpcion(c.nombre, c.id == e.categoria, { acciones.alElegirCategoria(c.id) }, emoji = c.emoji, desmarcable = true)
+                    }
+                }
                 if (e.monedas.size > 1) {
                     FlowRow(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
                         for (m in e.monedas) ChipDeOpcion(m.texto, m.codigo == e.moneda, { acciones.alElegirMoneda(m.codigo) })
@@ -129,7 +136,7 @@ fun FijoPantalla(e: FijoEstado, acciones: AccionesDeFijo) {
                 }
                 Text(stringResource(R.string.fijo_como), style = Tema.texto.etiqueta, color = Tema.colores.etiqueta)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
-                    for (m in METODOS_DE_PAGO) ChipDeOpcion(m.texto, m.codigo == e.metodo, { acciones.alElegirMetodo(m.codigo) })
+                    for (m in METODOS_DE_PAGO) ChipDeOpcion(m.texto, m.codigo == e.metodo, { acciones.alElegirMetodo(m.codigo) }, desmarcable = true)
                 }
                 if (e.metodo == "CREDITO" || e.metodo == "DEBITO") CampoDeTexto(stringResource(R.string.fijo_alias), e.alias, acciones.alCambiarAlias, largoMaximo = MAXIMO_CORTO, accion = ImeAction.Next)
                 CampoDeTexto(stringResource(R.string.fijo_lugar), e.lugar, acciones.alCambiarLugar, largoMaximo = MAXIMO_CORTO, mayusculas = true, accion = ImeAction.Next)

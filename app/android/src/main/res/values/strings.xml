@@ -415,4 +415,11 @@
     <string name="fijo_borrando">Borrando…</string>
     <string name="fijo_guardado">Gasto fijo guardado</string>
     <string name="fijo_borrado">Gasto fijo borrado</string>
+    <string name="fijo_categoria">Categoría (opcional)</string>
+    <string name="fijo_marcar_pagado">Marcar como pagado</string>
+    <string name="fijo_marcar_pagado_de">Marcar %s como pagado</string>
+    <string name="fijo_marcado_pagado">«%s» marcado como pagado</string>
+    <string name="fijo_marcado_pendiente">«%s» volvió a pendiente</string>
+    <string name="fijo_no_se_pudo_marcar">No se pudo guardar el cambio. Puede que el viaje ya haya terminado.</string>
+    <string name="fijo_ya_estaba_pagado">«%s» ya estaba pagado</string>
 </resources>

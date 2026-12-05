@@ -1,6 +1,8 @@
 // Cargar o editar un gasto fijo. Se guarda contra lo que se vio al abrir, todo o nada.
 package com.eliasgonzalez.cuadernodegastos.pantallas.fijos
 
+import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeGastos
+import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Categoria
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.eliasgonzalez.cuadernodegastos.R
@@ -49,6 +51,7 @@ class FijoViewModel(
     val estado: StateFlow<FijoEstado> = _estado
 
     private var monedas: List<Moneda> = emptyList()
+    private var categoriasLeidas: List<Categoria> = emptyList()
     private var antes: BorradorDeFijo? = null
     private var alAbrir: FijoEstado? = null
     // el mismo id en cada intento: reintentar no crea otro
@@ -60,6 +63,7 @@ class FijoViewModel(
                 runCatching {
                     val l = lector()
                     val viaje = l.viaje() ?: return@runCatching null
+                    categoriasLeidas = l.categorias()
                     Triple(viaje, l.monedas(), l.gastosFijos().firstOrNull { it.id == editar })
                 }.getOrNull()
             }
@@ -80,6 +84,8 @@ class FijoViewModel(
                     monto = if (fijo != null && moneda != null) Dinero.formatearNumero(fijo.montoUnitarioMinor, moneda.decimales) else "",
                     cantidad = fijo?.cantidad?.toString().orEmpty(), unidad = fijo?.unidad.orEmpty(), pagado = fijo?.pagadoEn != null,
                     metodo = fijo?.metodoPago, alias = fijo?.aliasTarjeta.orEmpty(), lugar = fijo?.lugar.orEmpty(), nota = fijo?.nota.orEmpty(),
+                    categorias = categoriasLeidas.filter { !it.archivada || it.id == fijo?.categoriaId }.sortedBy { it.id == CargaDeGastos.OTRO }.map { CategoriaDeFijo(it.id, it.nombre, it.emoji) },
+                    categoria = fijo?.categoriaId,
                     diasDelViaje = Presupuesto.diasDelViaje(viaje)?.takeIf { it in 1..CargaDeFijos.CANTIDAD_MAXIMA },
                 ),
             )
@@ -110,7 +116,7 @@ class FijoViewModel(
         _estado.value = nuevo.copy(hayCambios = base != null && campos(nuevo) != campos(base))
     }
 
-    private fun campos(e: FijoEstado) = listOf(e.nombre.trim(), e.moneda, unitario(e), cuantos(e), e.unidad.trim(), e.pagado, e.metodo, e.alias.trim(), e.lugar.trim(), e.nota.trim())
+    private fun campos(e: FijoEstado) = listOf(e.nombre.trim(), e.moneda, unitario(e), cuantos(e), e.unidad.trim(), e.pagado, e.metodo, e.alias.trim(), e.lugar.trim(), e.nota.trim(), e.categoria)
 
     fun alCambiarNombre(v: String) = cambiar { it.copy(nombre = v) }
 
@@ -131,6 +137,9 @@ class FijoViewModel(
     fun alUsarLosDias() = cambiar { e -> sugerencia(e)?.let { (n, unidad) -> e.copy(cantidad = n.toString(), unidad = unidad) } ?: e }
 
     fun alCambiarUnidad(v: String) = cambiar { it.copy(unidad = v) }
+
+    /** Tocar la elegida la quita. */
+    fun alElegirCategoria(id: String) = cambiar { it.copy(categoria = id.takeIf { x -> x != it.categoria }) }
 
     fun alElegirEstado(pagado: Boolean) = cambiar { it.copy(pagado = pagado) }
 
@@ -158,7 +167,7 @@ class FijoViewModel(
             _estado.value = e.copy(errores = errores)
             return
         }
-        val borrador = BorradorDeFijo(e.nombre, e.moneda, u!!, c!!, e.unidad, e.metodo, e.alias, e.lugar, e.nota, e.pagado)
+        val borrador = BorradorDeFijo(e.nombre, e.moneda, u!!, c!!, e.unidad, e.metodo, e.alias, e.lugar, e.nota, e.pagado, e.categoria)
         enviar {
             val previo = antes
             val cambios = if (previo == null) CargaDeFijos.alta(id, borrador, ahoraMs()) else CargaDeFijos.edicion(id, previo, borrador, ahoraMs())

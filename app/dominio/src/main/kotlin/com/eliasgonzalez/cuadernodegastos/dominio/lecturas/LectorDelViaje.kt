@@ -129,6 +129,7 @@ class LectorDelViaje(private val cola: Cola) {
             aliasTarjeta = texto(c, "alias_tarjeta"),
             lugar = texto(c, "lugar"),
             nota = texto(c, "nota"),
+            categoriaId = texto(c, "categoria_id"),
         )
         }.sortedWith(porNombre({ it.nombre }, { it.id }))
     }

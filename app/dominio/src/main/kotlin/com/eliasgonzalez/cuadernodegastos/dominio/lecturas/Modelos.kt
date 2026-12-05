@@ -66,6 +66,7 @@ data class GastoFijo(
     val aliasTarjeta: String? = null,
     val lugar: String? = null,
     val nota: String? = null,
+    val categoriaId: String? = null,
 ) {
     /** No desborda: la validación rechaza un fijo cuyo total no entra. */
     val totalMinor: Long get() = montoUnitarioMinor * cantidad

@@ -232,6 +232,7 @@ object Validacion {
 
     private val CAMPOS_FIJO = mapOf(
         "nombre" to nombre,
+        "categoria_id" to anulable(uuidOOtro),
         "moneda" to codigoMoneda,
         "monto_unitario_minor" to montoNoNegativo,
         "cantidad" to entero(1, 100000),
