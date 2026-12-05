@@ -45,6 +45,16 @@ data class NuevoViajeEstado(
     val errores: Map<String, Int> = emptyMap(),
     /** El texto de un problema del plan que viene del servicio, o null. */
     val problema: String? = null,
+    /** Se está editando el plan de un viaje que ya existe (una sola pantalla, sin apodo). */
+    val editando: Boolean = false,
+    /** Editando: todavía no se leyó el plan. */
+    val leyendo: Boolean = false,
+    /** Editando: algo difiere de lo que se leyó. */
+    val hayCambios: Boolean = false,
+    /** Editando: con las fechas nuevas el viaje queda terminado (y antes no lo estaba). */
+    val cierra: Boolean = false,
+    /** Editando: las monedas que ya tienen gastos (no se pueden sacar). */
+    val conGastos: Set<String> = emptySet(),
 ) {
     /** Crear: en curso mientras se envía, hecha al entrar al viaje (hasta que la pantalla se va). */
     val accion: EstadoDeAccion get() = when {
@@ -54,5 +64,5 @@ data class NuevoViajeEstado(
     }
 
     /** Si ya cargó algo que se perdería al salir. */
-    val cargoAlgo: Boolean get() = nombre.isNotBlank() || apodo.isNotBlank() || fechaInicio != null || fechaFin != null
+    val cargoAlgo: Boolean get() = if (editando) hayCambios else nombre.isNotBlank() || apodo.isNotBlank() || fechaInicio != null || fechaFin != null
 }

@@ -1,6 +1,10 @@
 // El grafo de navegación: solo conecta rutas con pantallas y les da sus dependencias; cada pantalla vive en su carpeta.
 package com.eliasgonzalez.cuadernodegastos.ui.navegacion
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.nuevoviaje.PlanLeido
+import com.eliasgonzalez.cuadernodegastos.dominio.gastos.PlanEditable
+import com.eliasgonzalez.cuadernodegastos.dominio.gastos.EdicionDelPlan
+import com.eliasgonzalez.cuadernodegastos.pantallas.nuevoviaje.EdicionDePlan
 import androidx.compose.runtime.key
 import com.eliasgonzalez.cuadernodegastos.pantallas.ubicacion.Vista
 import com.eliasgonzalez.cuadernodegastos.pantallas.ubicacion.Eleccion
@@ -184,6 +188,30 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     alGuardar = vm::alGuardar,
                 ),
             )
+        }
+        composable(Rutas.PLAN) { entrada ->
+            val viaje = entrada.arguments?.getString("viaje").orEmpty()
+            val s = app.sincronizacion
+            val vm = viewModel {
+                NuevoViajeViewModel(
+                    app.viajes::crear, celular, java.time.ZoneId.systemDefault().id,
+                    edicion = object : EdicionDePlan {
+                        override fun leer() = s.lector(viaje).let { l -> l.viaje()?.let { PlanLeido(it, l.monedas(), l.gastos(), l.gastosFijos(), s.ahora(viaje)) } }
+
+                        override fun guardar(viaje: String, antes: PlanEditable, despues: PlanEditable, cierra: Boolean) =
+                            s.guardarPlan(viaje, EdicionDelPlan.cambios(viaje, antes, despues, cierra))
+                    },
+                )
+            }
+            val e by vm.estado.collectAsState()
+            val contexto = LocalContext.current
+            LaunchedEffect(e.entrarA) {
+                if (e.entrarA != null) {
+                    Toast.makeText(contexto, R.string.plan_guardado, Toast.LENGTH_SHORT).show()
+                    salirDe(nav, Rutas.PLAN)
+                }
+            }
+            NuevoViajePantalla(e, accionesDelPlan(vm) { salirDe(nav, Rutas.PLAN) })
         }
         composable(Rutas.UNIRSE) {
             val vm = viewModel { UnirseViewModel(app.viajes::unirse, celular) }
@@ -375,6 +403,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                         }
                     },
                     alInvitar = { if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.invitar(viaje)) },
+                    alEditarPlan = { if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.plan(viaje)) },
                     alReemplazar = { m -> if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.invitar(viaje, m)) },
                     alSacar = vm::alSacar,
                     alActualizar = vm::actualizar,
@@ -631,6 +660,20 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
         }
     }
 }
+
+private fun accionesDelPlan(vm: NuevoViajeViewModel, alCerrar: () -> Unit) = AccionesDeNuevoViaje(
+    alCerrar = alCerrar,
+    alVolver = alCerrar,
+    alCambiarNombre = vm::alCambiarNombre,
+    alElegirInicio = vm::alElegirInicio,
+    alElegirFin = vm::alElegirFin,
+    alCambiarSinFin = vm::alCambiarSinFin,
+    alCambiarMoneda = vm::alCambiarMoneda,
+    alCambiarTope = vm::alCambiarTope,
+    alCambiarEfectivo = vm::alCambiarEfectivo,
+    alCambiarObjetivos = vm::alCambiarObjetivos,
+    alGuardar = vm::alGuardar,
+)
 
 /** Guarda la ubicación elegida (o la quita); si no se puede, lo dice. */
 private suspend fun guardarUbicacion(contexto: Context, s: Sincronizacion, viaje: String, gasto: String, punto: Pair<Double, Double>?): Boolean {
