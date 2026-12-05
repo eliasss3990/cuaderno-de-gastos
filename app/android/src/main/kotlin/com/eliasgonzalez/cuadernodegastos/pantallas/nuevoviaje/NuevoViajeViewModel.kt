@@ -126,7 +126,7 @@ class NuevoViajeViewModel(
             } catch (x: kotlinx.coroutines.CancellationException) {
                 throw x
             } catch (_: Exception) {
-                // guardar en el celular falló: se dice, sin cerrar la app (reintentar podría crear otro viaje)
+                // guardar en el celular falló: se dice, sin cerrar la app (repetir el pedido recupera la misma alta)
                 _estado.value = _estado.value.copy(enviando = false, mensaje = R.string.alta_no_se_guardo)
                 return@launch
             }

@@ -1,7 +1,7 @@
 // Repositorio de identidad sobre SQLite: dispositivos, invitaciones e intentos de unirse (puerto en dominio/identidad).
 
 import type { Database, Statement } from "better-sqlite3";
-import { ViajeCompletoError, type Dispositivo, type Invitacion, type NuevaInvitacion, type NuevoDispositivo, type RepositorioDeIdentidad } from "../../dominio/identidad/identidad.js";
+import { ViajeCompletoError, type AltaIdempotente, type RutaDeAlta, type Dispositivo, type Invitacion, type NuevaInvitacion, type NuevoDispositivo, type RepositorioDeIdentidad } from "../../dominio/identidad/identidad.js";
 
 /** Consultas que deben usar un índice (la prueba de migraciones comprueba su plan). */
 export const CONSULTAS_IDENTIDAD = {
@@ -12,6 +12,8 @@ export const CONSULTAS_IDENTIDAD = {
   invitacionesPendientes: "SELECT COUNT(*) AS n FROM invitation WHERE trip_id = ? AND usada_en IS NULL AND por_administrador = 0 AND vence_en > ? AND creada_en <= ?",
   intentosFallidos: "SELECT COUNT(*) AS n FROM join_attempt WHERE ip_hash = ? AND intentado_en >= ? AND ok = 0",
   limpiarIntentos: "DELETE FROM join_attempt WHERE intentado_en < ?",
+  altaPorClave: "SELECT * FROM alta_idempotente WHERE clave_hash = ?",
+  limpiarAltas: "DELETE FROM alta_idempotente WHERE creada_en <= ?",
 } as const;
 
 /**
@@ -44,6 +46,15 @@ interface FilaDispositivo {
   ultimo_visto_en: number | null;
   ultimo_seq_visto: number;
   pendientes: number;
+}
+
+interface FilaAlta {
+  clave_hash: string;
+  trip_id: string;
+  ruta: RutaDeAlta;
+  cuerpo_hash: string;
+  device_id: string;
+  creada_en: number;
 }
 
 interface FilaInvitacion {
@@ -200,5 +211,25 @@ export class IdentidadSqlite implements RepositorioDeIdentidad {
   limpiarIntentos(antesDeMs: number): number {
     entero(antesDeMs, "el límite");
     return this.q(CONSULTAS_IDENTIDAD.limpiarIntentos).run(antesDeMs).changes;
+  }
+
+  altaPorClave(claveHash: string): AltaIdempotente | null {
+    texto(claveHash, "la huella de la clave");
+    const f = this.q(CONSULTAS_IDENTIDAD.altaPorClave).get(claveHash) as FilaAlta | undefined;
+    return f === undefined ? null : { claveHash: f.clave_hash, tripId: f.trip_id, ruta: f.ruta, cuerpoHash: f.cuerpo_hash, deviceId: f.device_id, creadaEn: f.creada_en };
+  }
+
+  guardarAlta(a: AltaIdempotente): void {
+    texto(a.claveHash, "la huella de la clave");
+    texto(a.tripId, "el viaje");
+    texto(a.cuerpoHash, "la huella del cuerpo");
+    texto(a.deviceId, "el dispositivo");
+    entero(a.creadaEn, "la hora de creación");
+    this.q("INSERT INTO alta_idempotente (clave_hash, trip_id, ruta, cuerpo_hash, device_id, creada_en) VALUES (?, ?, ?, ?, ?, ?)").run(a.claveHash, a.tripId, a.ruta, a.cuerpoHash, a.deviceId, a.creadaEn);
+  }
+
+  limpiarAltas(hastaMs: number): number {
+    entero(hastaMs, "el límite");
+    return this.q(CONSULTAS_IDENTIDAD.limpiarAltas).run(hastaMs).changes;
   }
 }

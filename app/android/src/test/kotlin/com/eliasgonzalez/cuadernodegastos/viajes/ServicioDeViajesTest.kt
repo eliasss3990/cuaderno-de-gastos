@@ -37,15 +37,25 @@ private class Puertos : PuertosDeViajes {
     val vinculados = mutableListOf<String>()
     private var bajado = false
 
-    override fun crear(viaje: ViajeNuevo, quien: Perfil): Resultado<Credenciales> {
+    /** Respuestas que se dan antes de `alta`, en orden, y las claves con las que se pidió. */
+    val antes = ArrayDeque<Resultado<Credenciales>>()
+    val claves = mutableListOf<String>()
+
+    override fun crear(viaje: ViajeNuevo, quien: Perfil, clave: String): Resultado<Credenciales> {
         creado = viaje
-        return alta
+        claves += clave
+        return antes.removeFirstOrNull() ?: alta
     }
 
-    override fun unirse(codigo: String, quien: Perfil): Resultado<Credenciales> {
+    override fun unirse(codigo: String, quien: Perfil, clave: String): Resultado<Credenciales> {
         this.codigo = codigo
-        return alta
+        claves += clave
+        alPedir()
+        return antes.removeFirstOrNull() ?: alta
     }
+
+    var alPedir: () -> Unit = {}
+    var sincronizarFalla = false
 
     override fun vinculado(viaje: String) = viaje in vinculados
 
@@ -57,12 +67,16 @@ private class Puertos : PuertosDeViajes {
     /** Tipos de operación que el viaje no acepta. */
     var rechaza = emptySet<String>()
 
+    var vincularFalla = false
+
     override fun vincular(c: Credenciales) {
+        if (vincularFalla) error("no se pudo guardar")
         vinculados += c.viaje
         almacen.guardarViajeLocal(ViajeLocal(c.dispositivo, c.integrante))
     }
 
     override fun sincronizar(viaje: String): FinDelCiclo {
+        if (sincronizarFalla) error("base")
         val fin = finesDeBajar.removeFirstOrNull() ?: FinDelCiclo.AlDia
         if (fin == FinDelCiclo.AlDia && !bajado) {
             val v = creado ?: ViajeNuevo("V", "America/Asuncion", listOf(MonedaNueva("PYG", 0, "₲")))
@@ -184,7 +198,7 @@ class ServicioDeViajesTest {
     @Test
     fun unirseNormalizaElCodigoVinculaYBaja() {
         assertEquals(AltaDeViaje.Lista(p.viaje), s.unirse("  k7m4-9xq2 ", yo))
-        assertEquals("K7M4-9XQ2", p.codigo)
+        assertEquals("K7M49XQ2", p.codigo)
         assertEquals(listOf(p.viaje), p.vinculados)
         assertEquals("V", LectorDelViaje(p.almacen).viaje()!!.nombre)
         // sin conexión después de unirse: igual queda vinculado, y la pantalla sabe que falta bajar
@@ -260,5 +274,124 @@ class ServicioDeViajesTest {
         }
         assertEquals(AltaDeViaje.SinPlan(p.viaje, plan), ServicioDeViajes(p, { 1_802_000_000_000 }, roto) { }.crear(plan, yo))
         assertEquals(listOf(p.viaje), p.vinculados)
+    }
+
+    @Test
+    fun sinRespuestaSeRepiteSoloConLaMismaClave() {
+        p.antes.addAll(listOf(Resultado.Incierto, Resultado.Incierto))
+        assertEquals(AltaDeViaje.Lista(p.viaje), s.crear(plan, yo))
+        assertEquals(3, p.claves.size)
+        assertEquals(1, p.claves.toSet().size)
+        assertTrue(p.claves[0].matches(Regex("[A-Za-z0-9_-]{43}")))
+        assertEquals(ServicioDeViajes.ESPERAS_DEL_ALTA_MS, esperas)
+    }
+
+    @Test
+    fun siNoLlegaNuncaLaClaveQuedaParaElProximoToqueYSeOlvidaAlTerminar() {
+        p.alta = Resultado.Incierto
+        assertEquals(AltaDeViaje.Fallo(Resultado.Incierto), s.unirse("abcd2345", yo))
+        p.alta = Resultado.SinConexion
+        s.unirse("ABCD2345", yo)
+        // otro código es otro pedido
+        s.unirse("ZZZZ2345", yo)
+        assertEquals(1, p.claves.dropLast(1).toSet().size)
+        assertTrue(p.claves.last() != p.claves.first())
+        p.alta = Resultado.Ok(Credenciales(p.viaje, p.dispositivo, "m", "t"))
+        s.unirse("abcd2345", yo)
+        assertEquals(p.claves.first(), p.claves.last())
+        p.vinculados.clear()
+        p.alta = Resultado.SinConexion
+        s.unirse("abcd2345", yo)
+        assertTrue(p.claves.last() != p.claves.first())
+    }
+
+    @Test
+    fun unaClaveVencidaSeCambiaUnaVezYUnRechazoDeLoPedidoLaOlvida() {
+        p.antes.add(Resultado.Rechazado(Rechazo.CLAVE_REUTILIZADA, null))
+        assertEquals(AltaDeViaje.Lista(p.viaje), s.crear(plan, yo))
+        assertEquals(2, p.claves.toSet().size)
+        val r = Puertos().also { it.alta = Resultado.Rechazado(Rechazo.CODIGO_INVALIDO, null) }
+        val sr = ServicioDeViajes(r)
+        sr.unirse("X", yo)
+        sr.unirse("X", yo)
+        assertEquals(2, r.claves.toSet().size)
+    }
+
+    @Test
+    fun anteUnRevocadoNoSePideOtraSolaYUnRechazoSinExplicacionConservaLaClave() {
+        val q = Puertos().also { it.alta = Resultado.Rechazado(Rechazo.REVOCADO, "el dispositivo fue revocado") }
+        val sq = ServicioDeViajes(q)
+        sq.crear(plan, yo)
+        assertEquals(1, q.claves.size)
+        sq.crear(plan, yo)
+        assertEquals(2, q.claves.toSet().size)
+        val r = Puertos().also { it.alta = Resultado.Rechazado(Rechazo.REVOCADO, null) }
+        val sr = ServicioDeViajes(r)
+        sr.crear(plan, yo)
+        sr.crear(plan, yo)
+        assertEquals(1, r.claves.toSet().size)
+    }
+
+    @Test
+    fun siElViajeYaQuedoVinculadoRepetirNoFallaNiLoVinculaDeNuevo() {
+        // la app murió después de vincular y antes de olvidar la clave
+        p.vinculados += p.viaje
+        p.almacen.guardarViajeLocal(ViajeLocal(p.dispositivo, "m"))
+        assertEquals(AltaDeViaje.Lista(p.viaje), s.crear(plan, yo))
+        assertEquals(listOf(p.viaje), p.vinculados)
+        s.crear(plan, yo)
+        assertEquals(2, p.claves.toSet().size)
+    }
+
+    @Test
+    fun elCodigoEscritoConGuionesOEspaciosEsElMismoPedido() {
+        p.alta = Resultado.SinConexion
+        s.unirse("ABCD-2345", yo)
+        s.unirse(" abcd 2345", yo)
+        s.unirse("ABCD2345", yo)
+        assertEquals("ABCD2345", p.codigo)
+        assertEquals(1, p.claves.toSet().size)
+    }
+
+    @Test
+    fun siNoSePuedeVincularLaClaveSeConservaParaRecuperarElAlta() {
+        p.vincularFalla = true
+        org.junit.Assert.assertThrows(IllegalStateException::class.java) { s.crear(plan, yo) }
+        p.vincularFalla = false
+        assertEquals(AltaDeViaje.Lista(p.viaje), s.crear(plan, yo))
+        assertEquals(1, p.claves.toSet().size)
+    }
+
+    @Test
+    fun dosToquesALaVezCompartenLaClaveYNoVinculanDosVeces() {
+        val enElPedido = java.util.concurrent.CountDownLatch(1)
+        val seguir = java.util.concurrent.CountDownLatch(1)
+        p.alPedir = {
+            enElPedido.countDown()
+            seguir.await()
+        }
+        val resultados = java.util.concurrent.ConcurrentLinkedQueue<AltaDeViaje>()
+        val primero = Thread { resultados += s.unirse("ABCD2345", yo) }.apply { start() }
+        enElPedido.await()
+        p.alPedir = {}
+        val segundo = Thread { resultados += s.unirse("ABCD2345", yo) }.apply { start() }
+        // el segundo ya tomó su clave y espera el turno
+        val tope = System.currentTimeMillis() + 5_000
+        while (segundo.state != Thread.State.BLOCKED) {
+            org.junit.Assert.assertTrue("no esperó su turno", segundo.isAlive && System.currentTimeMillis() < tope)
+            Thread.yield()
+        }
+        seguir.countDown()
+        primero.join()
+        segundo.join()
+        assertEquals(1, p.claves.toSet().size)
+        assertEquals(listOf(p.viaje), p.vinculados)
+        assertEquals(setOf(AltaDeViaje.Lista(p.viaje), AltaDeViaje.YaEstaba(p.viaje)), resultados.toSet())
+    }
+
+    @Test
+    fun siBajarFallaDespuesDeUnirseIgualQuedaUnido() {
+        p.sincronizarFalla = true
+        assertEquals(AltaDeViaje.Lista(p.viaje, alDia = false), s.unirse("ABCD2345", yo))
     }
 }

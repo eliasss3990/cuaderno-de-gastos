@@ -2,6 +2,7 @@
 // programada la tarea periódica (con la app cerrada, como máximo cada 15 min y solo con red).
 package com.eliasgonzalez.cuadernodegastos
 
+import com.eliasgonzalez.cuadernodegastos.viajes.ClavesEnPreferencias
 import com.eliasgonzalez.cuadernodegastos.dominio.sincronizacion.EstadoDeSincronizacion
 import kotlinx.coroutines.launch
 import com.eliasgonzalez.cuadernodegastos.viajes.PlanesEnPreferencias
@@ -67,6 +68,7 @@ class CuadernoApp : Application() {
         ServicioDeViajes(
             PuertosDeLaApp(ClienteDeIdentidad(BuildConfig.SERVIDOR, versionParaElServidor(BuildConfig.VERSION_NAME)), sincronizacion),
             pendientes = PlanesEnPreferencias(getSharedPreferences(PlanesEnPreferencias.ARCHIVO, Context.MODE_PRIVATE)),
+            claves = ClavesEnPreferencias(getSharedPreferences(ClavesEnPreferencias.ARCHIVO, Context.MODE_PRIVATE), CifradorKeystore()),
         )
     }
 

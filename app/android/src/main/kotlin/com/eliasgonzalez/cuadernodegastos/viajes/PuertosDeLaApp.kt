@@ -13,9 +13,9 @@ import com.eliasgonzalez.cuadernodegastos.red.ViajeNuevo
 import com.eliasgonzalez.cuadernodegastos.sincronizacion.Sincronizacion
 
 class PuertosDeLaApp(private val identidad: ClienteDeIdentidad, private val sincronizacion: Sincronizacion) : PuertosDeViajes {
-    override fun crear(viaje: ViajeNuevo, quien: Perfil): Resultado<Credenciales> = identidad.crearViaje(viaje, quien)
+    override fun crear(viaje: ViajeNuevo, quien: Perfil, clave: String): Resultado<Credenciales> = identidad.crearViaje(viaje, quien, clave)
 
-    override fun unirse(codigo: String, quien: Perfil): Resultado<Credenciales> = identidad.unirse(codigo, quien)
+    override fun unirse(codigo: String, quien: Perfil, clave: String): Resultado<Credenciales> = identidad.unirse(codigo, quien, clave)
 
     override fun vincular(c: Credenciales) = sincronizacion.vincular(c)
 

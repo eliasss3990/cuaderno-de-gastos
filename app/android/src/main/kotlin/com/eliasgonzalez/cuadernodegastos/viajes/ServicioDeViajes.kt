@@ -2,6 +2,7 @@
 // conexión una sola vez: después del alta, baja el viaje y guarda el plan como operaciones propias (se suben solas).
 package com.eliasgonzalez.cuadernodegastos.viajes
 
+import com.eliasgonzalez.cuadernodegastos.red.Rechazo
 import com.eliasgonzalez.cuadernodegastos.dominio.base.EstadoDelViaje
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Ids
 import com.eliasgonzalez.cuadernodegastos.dominio.operaciones.Operacion
@@ -87,16 +88,16 @@ sealed interface AltaDeViaje {
 
     /**
      * No se pudo; `motivo` dice por qué (para el mensaje de la pantalla). Con `Resultado.Incierto` el viaje (o el ingreso)
-     * pudo haber quedado hecho: la pantalla no ofrece reintentar a ciegas.
+     * pudo haber quedado hecho: repetir el mismo pedido es seguro (lleva la misma clave).
      */
     data class Fallo(val motivo: Resultado<Nothing>) : AltaDeViaje
 }
 
 /** Lo que el servicio necesita de la app (en la app: el cliente de identidad y la sincronización). */
 interface PuertosDeViajes {
-    fun crear(viaje: ViajeNuevo, quien: Perfil): Resultado<Credenciales>
+    fun crear(viaje: ViajeNuevo, quien: Perfil, clave: String): Resultado<Credenciales>
 
-    fun unirse(codigo: String, quien: Perfil): Resultado<Credenciales>
+    fun unirse(codigo: String, quien: Perfil, clave: String): Resultado<Credenciales>
 
     fun vincular(c: Credenciales)
 
@@ -118,6 +119,7 @@ class ServicioDeViajes(
     private val puertos: PuertosDeViajes,
     private val ahora: () -> Long = System::currentTimeMillis,
     private val pendientes: PlanesPendientes = PlanesEnMemoria(),
+    private val claves: ClavesDeAlta = ClavesEnMemoria(),
     /** Cómo se espera entre intentos de bajar (en las pruebas, sin esperar de verdad). */
     private val esperar: (Long) -> Unit = { Thread.sleep(it) },
 ) {
@@ -127,14 +129,27 @@ class ServicioDeViajes(
 
         /** La espera más larga entre intentos: la persona está mirando la pantalla. */
         const val ESPERA_MAXIMA_MS = 3_000L
+
+        /** Las esperas antes de repetir un alta sin respuesta (con la misma clave). */
+        val ESPERAS_DEL_ALTA_MS = listOf(1_000L, 3_000L)
     }
 
     /** Bloquea (red y base): llamar fuera del hilo principal. */
     fun crear(plan: PlanNuevo, quien: Perfil): AltaDeViaje {
         plan.problema()?.let { (campo, mensaje) -> return AltaDeViaje.PlanInvalido(campo, mensaje) }
-        val alta = puertos.crear(ViajeNuevo(plan.nombre, plan.zonaHoraria, plan.monedas, plan.fechaInicio, plan.fechaFin), quien)
-        val c = (alta as? Resultado.Ok)?.valor ?: return AltaDeViaje.Fallo(falla(alta))
-        puertos.vincular(c)
+        val viaje = ViajeNuevo(plan.nombre, plan.zonaHoraria, plan.monedas, plan.fechaInicio, plan.fechaFin)
+        val pedido = "crear $viaje $quien"
+        // la clave se toma antes de esperar el turno: dos toques del mismo pedido usan la misma
+        val primera = claves.para(pedido)
+        val c = synchronized(altas) {
+            val alta = conClave(pedido, primera) { puertos.crear(viaje, quien, it) }
+            val c = (alta as? Resultado.Ok)?.valor ?: return AltaDeViaje.Fallo(falla(alta))
+            // ya vinculado: otro toque llegó primero, o la app murió antes de olvidar la clave
+            if (!puertos.vinculado(c.viaje)) puertos.vincular(c)
+            // recién con el vínculo guardado: si fallara, la misma clave vuelve a traer las credenciales
+            claves.olvidar(pedido)
+            c
+        }
         // el viaje ya está creado y vinculado: si falla guardar el plan se entra igual (reintentar crearía otro viaje)
         return try {
             guardarPlan(c.viaje, plan)
@@ -193,15 +208,61 @@ class ServicioDeViajes(
 
     /** Bloquea (red y base): llamar fuera del hilo principal. */
     fun unirse(codigo: String, quien: Perfil): AltaDeViaje {
-        val alta = puertos.unirse(codigo.trim().uppercase(), quien)
-        val c = (alta as? Resultado.Ok)?.valor ?: return AltaDeViaje.Fallo(falla(alta))
-        // el servidor no sabe que este celular ya lo tiene: el ingreso nuevo se ignora (queda como un celular sin usar)
-        if (puertos.vinculado(c.viaje)) return AltaDeViaje.YaEstaba(c.viaje)
-        // si había un plan sin guardar de una vinculación anterior, no se aplica sobre lo que haya ahora
-        pendientes.borrar(c.viaje)
-        puertos.vincular(c)
-        // si no se puede bajar ahora, el viaje llega con la próxima sincronización
-        return AltaDeViaje.Lista(c.viaje, alDia = bajar(c.viaje))
+        // como lo lee el servidor (sin espacios ni guiones): escrito de otra forma sigue siendo el mismo pedido
+        val normalizado = codigo.replace(Regex("[\\s\\u2010-\\u2015\\u2212-]"), "").uppercase()
+        val pedido = "unirse $normalizado $quien"
+        val primera = claves.para(pedido)
+        val c = synchronized(altas) {
+            val alta = conClave(pedido, primera) { puertos.unirse(normalizado, quien, it) }
+            val c = (alta as? Resultado.Ok)?.valor ?: return AltaDeViaje.Fallo(falla(alta))
+            // el servidor no sabe que este celular ya lo tiene: el ingreso nuevo se ignora (queda como un celular sin usar)
+            if (puertos.vinculado(c.viaje)) {
+                claves.olvidar(pedido)
+                return AltaDeViaje.YaEstaba(c.viaje)
+            }
+            // si había un plan sin guardar de una vinculación anterior, no se aplica sobre lo que haya ahora
+            pendientes.borrar(c.viaje)
+            puertos.vincular(c)
+            claves.olvidar(pedido)
+            c
+        }
+        // si no se puede bajar ahora (o falla), el viaje llega con la próxima sincronización: ya está unido
+        return AltaDeViaje.Lista(c.viaje, alDia = runCatching { bajar(c.viaje) }.getOrDefault(false))
+    }
+
+    /** De a un alta por vez. */
+    private val altas = Any()
+
+    /**
+     * Pide un alta con la clave de ese pedido. Sin respuesta se repite solo, con la misma clave (el servidor no la hace
+     * dos veces); si igual no llega, la clave queda para cuando la persona vuelva a tocar.
+     */
+    private fun conClave(pedido: String, primera: String, pedir: (String) -> Resultado<Credenciales>): Resultado<Credenciales> {
+        var clave = primera
+        var renovada = false
+        var intento = 0
+        while (true) {
+            val r = pedir(clave)
+            val motivo = (r as? Resultado.Rechazado)?.motivo
+            when {
+                r == Resultado.Incierto && intento < ESPERAS_DEL_ALTA_MS.size -> esperar(ESPERAS_DEL_ALTA_MS[intento++])
+                // una clave que el servidor ya no acepta (venció): se prueba una vez con otra
+                motivo == Rechazo.CLAVE_REUTILIZADA && !renovada -> {
+                    claves.olvidar(pedido)
+                    clave = claves.para(pedido)
+                    renovada = true
+                }
+                else -> {
+                    // rechazado por lo pedido: no quedó nada hecho
+                    if (motivo == Rechazo.CODIGO_INVALIDO || motivo == Rechazo.VIAJE_COMPLETO || motivo == Rechazo.DATOS_INVALIDOS) claves.olvidar(pedido)
+                    // revocado el celular de esa alta: no se pide otra sola (sería otro viaje); el próximo toque ya es
+                    // un pedido nuevo. Un 401 sin explicación (algo en el camino) no dice nada de la clave
+                    val rechazo = r as? Resultado.Rechazado
+                    if (rechazo?.motivo == Rechazo.REVOCADO && rechazo.mensaje != null) claves.olvidar(pedido)
+                    return r
+                }
+            }
+        }
     }
 
     private fun bajar(viaje: String): Boolean {

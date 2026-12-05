@@ -265,7 +265,7 @@ describe("arrancar", () => {
     await primero.servidor.detener();
     // la base vuelve a la versión 3 (antes de la tabla de parámetros y del tope de invitaciones)
     const vieja = new Database(join(e.datos, NOMBRE_DE_LA_BASE));
-    vieja.exec("DROP INDEX ix_invitation_pendiente; ALTER TABLE invitation DROP COLUMN por_administrador; DROP TABLE servidor_parametro; DELETE FROM schema_migration WHERE version = 4;");
+    vieja.exec("DROP INDEX ix_invitation_pendiente; ALTER TABLE invitation DROP COLUMN por_administrador; DROP TABLE servidor_parametro; DROP TABLE alta_idempotente; DELETE FROM schema_migration WHERE version >= 4;");
     vieja.close();
     const respaldos = join(e.dir, "respaldos");
     mkdirSync(respaldos);
@@ -285,7 +285,7 @@ describe("arrancar", () => {
     expect(tercero.registro.entradas.some((x) => x.evento === "respaldo_premigracion")).toBe(false);
     await tercero.servidor.detener();
     const otra = new Database(join(e.datos, NOMBRE_DE_LA_BASE));
-    otra.exec("DROP INDEX ix_invitation_pendiente; ALTER TABLE invitation DROP COLUMN por_administrador; DROP TABLE servidor_parametro; DELETE FROM schema_migration WHERE version = 4;");
+    otra.exec("DROP INDEX ix_invitation_pendiente; ALTER TABLE invitation DROP COLUMN por_administrador; DROP TABLE servidor_parametro; DROP TABLE alta_idempotente; DELETE FROM schema_migration WHERE version >= 4;");
     otra.close();
     const sinCarpeta = await levantar(e);
     expect(sinCarpeta.registro.entradas.filter((x) => x.evento === "migracion_sin_respaldo").map((x) => x.nivel)).toEqual(["warn"]);
