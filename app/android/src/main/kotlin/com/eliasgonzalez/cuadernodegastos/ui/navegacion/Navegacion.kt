@@ -198,10 +198,19 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
         composable(Rutas.FIJOS) { entrada ->
             val viaje = entrada.arguments?.getString("viaje").orEmpty()
             val s = app.sincronizacion
-            val vm = viewModel { FijosViewModel({ s.lector(viaje) }, s.cambios) }
+            val vm = viewModel { FijosViewModel({ s.lector(viaje) }, s.cambios, ahoraMs = { s.ahora(viaje) }, guardar = { s.guardarPlan(viaje, it) }) }
             val e by vm.estado.collectAsState()
+            val accesibilidadDeFijos = LocalContext.current.getSystemService(AccessibilityManager::class.java)
+            LaunchedEffect(e.aviso) {
+                if (e.aviso != null) {
+                    delay(duracionDelAviso(accesibilidadDeFijos))
+                    vm.alVencerElAviso()
+                }
+            }
             FijosPantalla(
                 e,
+                alPagar = vm::alPagar,
+                alDeshacer = vm::alDeshacer,
                 alVolver = { salirDe(nav, Rutas.FIJOS) },
                 alNuevo = { if (nav.currentDestination?.route == Rutas.FIJOS) nav.navigate(Rutas.fijo(viaje)) },
                 alAbrir = { id -> if (nav.currentDestination?.route == Rutas.FIJOS) nav.navigate(Rutas.fijo(viaje, id)) },
@@ -236,6 +245,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     alCambiarAlias = vm::alCambiarAlias,
                     alCambiarLugar = vm::alCambiarLugar,
                     alCambiarNota = vm::alCambiarNota,
+                    alElegirCategoria = vm::alElegirCategoria,
                     alGuardar = vm::alGuardar,
                     alBorrar = vm::alBorrar,
                 ),

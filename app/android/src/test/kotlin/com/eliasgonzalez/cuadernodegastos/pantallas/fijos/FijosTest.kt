@@ -117,6 +117,71 @@ class FijosTest {
         compose.onNodeWithText("Se quitaron los centavos: esta moneda no los usa.").assertExists()
     }
 
+    private val auto = "018f3a6e-5000-7000-8000-000000000001"
+    private var n = 1
+
+    private fun aplicar(c: CambioDePlan) {
+        n++
+        Ingesta(almacen) { ahora }.procesar(c.operacion("018f3a6e-9000-7000-8000-${n.toString().padStart(12, '0')}", Reloj.formatear(Hlc(ahora - 100 + n, 0, "018f3a6e-0000-7000-8000-000000000001"))))
+    }
+
+    // guarda de verdad: deshacer mira lo que quedó
+    private fun lista(momento: () -> Long = { ahora }): FijosViewModel {
+        aplicar(CambioDePlan("fixed.create", "fixed_cost", auto, Json.parseToJsonElement("""{"nombre":"Auto","moneda":"BRL","monto_unitario_minor":100,"cantidad":2}""").jsonObject))
+        return FijosViewModel({ LectorDelViaje(almacen) }, kotlinx.coroutines.flow.MutableStateFlow(0L), hilo, momento, { c -> guardados += c; if (bien) c.forEach(::aplicar); bien })
+    }
+
+    private fun pagadoEn() = LectorDelViaje(almacen).gastosFijos().single().pagadoEn
+
+    @Test
+    fun pagarDesdeLaListaYDeshacer() {
+        val v = lista()
+        v.alPagar(auto)
+        assertEquals(ahora, pagadoEn())
+        assertEquals(R.string.fijo_marcado_pagado to true, v.estado.value.aviso!!.let { it.texto to it.seDeshace })
+        v.alDeshacer()
+        assertEquals(null, pagadoEn())
+        assertEquals(R.string.fijo_marcado_pendiente to false, v.estado.value.aviso!!.let { it.texto to it.seDeshace })
+    }
+
+    @Test
+    fun noSeDeshaceElPagoDeOtro() {
+        val v = lista()
+        // ya lo pagó otro: se dice, sin ofrecer deshacer
+        aplicar(CambioDePlan("fixed.update", "fixed_cost", auto, Json.parseToJsonElement("""{"pagado_en":5}""").jsonObject))
+        v.alPagar(auto)
+        assertTrue(guardados.isEmpty())
+        assertEquals(R.string.fijo_ya_estaba_pagado to false, v.estado.value.aviso!!.let { it.texto to it.seDeshace })
+        // pagado por este toque y después cambiado por otro: deshacer no lo pisa
+        aplicar(CambioDePlan("fixed.update", "fixed_cost", auto, Json.parseToJsonElement("""{"pagado_en":null}""").jsonObject))
+        v.alPagar(auto)
+        aplicar(CambioDePlan("fixed.update", "fixed_cost", auto, Json.parseToJsonElement("""{"pagado_en":7}""").jsonObject))
+        v.alDeshacer()
+        assertEquals(7L, pagadoEn())
+    }
+
+    @Test
+    fun dosFallosSegurosSonDosAvisos() {
+        bien = false
+        val v = lista()
+        v.alPagar(auto)
+        val primero = v.estado.value.aviso!!
+        v.alPagar(auto)
+        assertEquals(R.string.fijo_no_se_pudo_marcar, v.estado.value.aviso!!.texto)
+        assertTrue(primero != v.estado.value.aviso)
+        v.alVencerElAviso()
+        assertEquals(null, v.estado.value.aviso)
+    }
+
+    @Test
+    fun soloLoPendienteOfrecePagar() {
+        var pagado = ""
+        compose.setContent { TemaCuaderno { FijosPantalla(lista, {}, {}, {}, alPagar = { pagado = it }) } }
+        compose.onNodeWithContentDescription("Marcar Hotel Cataratas como pagado").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Marcar Auto como pagado").performClick()
+        assertEquals("b", pagado)
+    }
+
     private val lista = ArmadoDeFijos.armar(
         listOf(
             GastoFijo("a", "Hotel Cataratas", "BRL", 28_000, 10, "CREDITO", 1, "noches", "Visa", "Foz", null),

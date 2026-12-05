@@ -1,6 +1,12 @@
 // La lista de gastos fijos: el total por moneda (pagado y pendiente) y cada uno con su cuenta.
 package com.eliasgonzalez.cuadernodegastos.pantallas.fijos
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.colorDe
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.AvisoBreve
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.IconoRedondo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.background
@@ -35,7 +41,7 @@ import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.Tarjeta
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 
 @Composable
-fun FijosPantalla(estado: FijosEstado, alVolver: () -> Unit, alNuevo: () -> Unit, alAbrir: (String) -> Unit, soloLectura: Boolean = false) {
+fun FijosPantalla(estado: FijosEstado, alVolver: () -> Unit, alNuevo: () -> Unit, alAbrir: (String) -> Unit, soloLectura: Boolean = false, alPagar: (String) -> Unit = {}, alDeshacer: () -> Unit = {}) {
     Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
         BarraSuperior(stringResource(R.string.fijos_titulo), icono = IconoDeBarra.VOLVER, alTocarIcono = alVolver)
         Column(
@@ -65,7 +71,8 @@ fun FijosPantalla(estado: FijosEstado, alVolver: () -> Unit, alNuevo: () -> Unit
                                     .semantics(mergeDescendants = true) {}.padding(Tema.espacios.s),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                              Column(Modifier.weight(1f)) {
+                              IconoRedondo(f.emoji, colorDe(f.fondo))
+                              Column(Modifier.weight(1f).padding(start = Tema.espacios.m)) {
                                 Text(f.nombre, style = Tema.texto.fuerte, color = Tema.colores.tinta)
                                 Text(f.total, style = Tema.texto.monto, color = Tema.colores.tinta)
                                 Text(stringResource(if (f.pagado) R.string.fijo_pagado else R.string.fijo_pendiente), style = Tema.texto.etiqueta, color = if (f.pagado) Tema.colores.bien else Tema.colores.aviso)
@@ -75,10 +82,22 @@ fun FijosPantalla(estado: FijosEstado, alVolver: () -> Unit, alNuevo: () -> Unit
                               // se puede tocar para editar
                               if (!soloLectura) Text("›", style = Tema.texto.grande, color = Tema.colores.apagado, modifier = Modifier.clearAndSetSemantics {})
                             }
+                            // aparte de la fila: pagar es un toque, sin abrir el formulario
+                            if (!soloLectura && !f.pagado) {
+                                val descripcion = stringResource(R.string.fijo_marcar_pagado_de, f.nombre)
+                                TextButton({ alPagar(f.id) }, Modifier.heightIn(min = 48.dp).semantics { contentDescription = descripcion }) {
+                                    Text(stringResource(R.string.fijo_marcar_pagado), style = Tema.texto.fuerte, color = Tema.colores.principal)
+                                }
+                            }
                             if (i < estado.fijos.lastIndex) HorizontalDivider(color = Tema.colores.linea)
                         }
                     }
                 }
+            }
+        }
+        estado.aviso?.let { a ->
+            Box(Modifier.fillMaxWidth().padding(horizontal = Tema.espacios.l)) {
+                AvisoBreve(stringResource(a.texto, a.nombre), accion = if (a.seDeshace) stringResource(R.string.hoy_deshacer) else null, alTocarAccion = alDeshacer, salioMal = a.texto == R.string.fijo_no_se_pudo_marcar || a.texto == R.string.fijo_ya_no_esta)
             }
         }
         if (!soloLectura && !estado.cargando && !estado.noSePudoLeer) {
