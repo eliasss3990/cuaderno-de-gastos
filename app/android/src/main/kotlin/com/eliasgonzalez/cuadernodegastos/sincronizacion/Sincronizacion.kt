@@ -3,6 +3,7 @@
 // bloquean: el trabajo pasa a un hilo propio (la base y el Keystore no se tocan desde el hilo principal).
 package com.eliasgonzalez.cuadernodegastos.sincronizacion
 
+import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CambioDePlan
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Ids
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeGastos
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.LecturaDeUbicacion
@@ -222,6 +223,29 @@ class Sincronizacion(
     fun fijarUbicacion(viaje: String, gasto: String, punto: Pair<Double, Double>?): Resultado = registrar(viaje) { sinc ->
         if (punto == null) CargaDeGastos.quitarUbicacion(gasto, Ids.nuevo(), sinc.nuevaMarca())
         else CargaDeGastos.ubicarAMano(gasto, punto.first, punto.second, Ids.nuevo(), sinc.nuevaMarca())
+    }
+
+    private class PlanRechazado : RuntimeException()
+
+    /**
+     * Registra los cambios del plan, todos o ninguno: false si alguno se rechaza o si, juntados con lo que cambió otro
+     * celular, las fechas quedan al revés. Bloquea.
+     */
+    fun guardarPlan(viaje: String, cambios: List<CambioDePlan>): Boolean = try {
+        cambiar(viaje) { sinc ->
+            // un gasto que haya llegado mientras se editaba también impide sacar su moneda
+            val conGastos = lector(viaje).let { l -> l.gastos().filter { !it.eliminado }.map { it.moneda } + l.gastosFijos().map { it.moneda } }.toSet()
+            if (cambios.any { it.tipo == "currency.disable" && it.entidadId in conGastos }) throw PlanRechazado()
+            for (c in cambios) {
+                val r = sinc.registrar(c.operacion(Ids.nuevo(), sinc.nuevaMarca()))
+                if (r !is Resultado.Aceptada && r != Resultado.Duplicada) throw PlanRechazado()
+            }
+            val v = lector(viaje).viaje()
+            if (v?.fechaInicio != null && v.fechaFin != null && v.fechaFin!! < v.fechaInicio!!) throw PlanRechazado()
+        }
+        true
+    } catch (_: PlanRechazado) {
+        false
     }
 
     /** Como [registrar], para restaurar o eliminar desde la papelera. */

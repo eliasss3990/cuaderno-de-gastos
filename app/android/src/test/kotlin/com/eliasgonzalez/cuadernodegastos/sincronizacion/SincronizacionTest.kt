@@ -1,5 +1,6 @@
 package com.eliasgonzalez.cuadernodegastos.sincronizacion
 
+import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CambioDePlan
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeGastos
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.LecturaDeUbicacion
 import android.content.Context
@@ -292,6 +293,24 @@ class SincronizacionTest {
         s.fijarUbicacion(viaje, gasto, -25.0 to -54.0)
         assertEquals(-25.0, s.lector(viaje).gastos().single().coordenadas!!.lat, 0.0)
         assertEquals(3, AlmacenSqlite(base, viaje).opsDeEntidad("expense", gasto).count { it.op.tipo == "expense.update" })
+    }
+
+    @Test
+    fun elPlanSeGuardaEnteroONada() {
+        vinculado()
+        s.registrar(viaje) { alta(it, "018f3a6e-9000-7000-8000-000000000031") }
+        fun cambio(tipo: String, entidad: String, id: String, json: String) = CambioDePlan(tipo, entidad, id, Json.parseToJsonElement(json).jsonObject)
+        val bien = cambio("trip.update", "trip", viaje, """{"nombre":"Otro","fecha_inicio":"2027-02-15"}""")
+        val mal = cambio("currency.update", "trip_currency", "PYG", """{"tope_minor":-1}""")
+        assertEquals(false, s.guardarPlan(viaje, listOf(bien, mal)))
+        assertEquals("V", s.lector(viaje).viaje()!!.nombre)
+        assertEquals(true, s.guardarPlan(viaje, listOf(bien)))
+        // con un gasto en esa moneda no se la saca, aunque la pantalla no lo haya visto
+        s.registrar(viaje) { Operacion("018f3a6e-9000-7000-8000-000000000032", "expense.create", "expense", "018f3a6e-2000-7000-8000-0000000000f1", it.nuevaMarca(), Json.parseToJsonElement("""{"monto_minor":1,"moneda":"PYG","categoria_id":"otro","cuando_ocurrio":1802969280000,"dia_imputado":"2027-02-18"}""").jsonObject, 1) }
+        assertEquals(false, s.guardarPlan(viaje, listOf(cambio("currency.disable", "trip_currency", "PYG", """{"habilitada":0}"""))))
+        // una fecha que, junto a la que ya hay, queda al revés
+        assertEquals(false, s.guardarPlan(viaje, listOf(cambio("trip.update", "trip", viaje, """{"fecha_fin":"2027-02-01"}"""))))
+        assertEquals(null, s.lector(viaje).viaje()!!.fechaFin)
     }
 
     private fun alta(sinc: Sincronizador, id: String) =

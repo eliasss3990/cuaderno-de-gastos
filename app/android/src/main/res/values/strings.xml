@@ -353,4 +353,25 @@
     <string name="ubicacion_probar">Probar de nuevo</string>
     <string name="ubicacion_acercar_mas">Acercá el mapa hasta ver las calles.</string>
     <string name="ubicacion_mover_primero">Mové el mapa hasta el lugar de este gasto.</string>
+    <string name="plan_editar">Editar el plan</string>
+    <string name="plan_guardar">Guardar cambios</string>
+    <string name="plan_guardando">Guardando…</string>
+    <string name="plan_no_se_guardo">No se guardó ningún cambio. Si el viaje ya terminó, primero cambiá la fecha de regreso.</string>
+    <string name="plan_salir_titulo">¿Salir sin guardar?</string>
+    <string name="plan_salir_texto">Los cambios del plan se pierden.</string>
+    <string name="plan_horario">Los días del viaje siguen el horario de %s.</string>
+    <string name="plan_no_se_pudo_abrir">No se pudo abrir el plan.</string>
+    <string name="plan_moneda_con_gastos">Esa moneda ya tiene gastos: no se puede sacar.</string>
+    <string name="plan_monto_mal">Revisá los montos: hay uno que no se entiende.</string>
+    <string name="plan_seguir">Seguir editando</string>
+    <string name="plan_salir">Salir sin guardar</string>
+    <string name="plan_cierra_titulo">¿Dar el viaje por terminado?</string>
+    <string name="plan_cierra_texto">Con esa fecha de regreso el viaje queda cerrado para toda la familia.</string>
+    <string name="plan_cierra_guardar">Guardar igual</string>
+    <string name="plan_aviso_cierra">Con esa fecha de regreso, el viaje queda terminado.</string>
+    <string name="plan_aviso_sin_salida">Sin fecha de salida, lo que anoten cuenta como gasto de antes del viaje.</string>
+    <string name="plan_aviso_falta">El viaje empieza el %s.</string>
+    <string name="plan_tope_opcional">Dejalo vacío si no querés un tope.</string>
+    <string name="plan_efectivo_titulo">Efectivo con el que empezaron</string>
+    <string name="plan_guardado">Cambios guardados</string>
 </resources>
