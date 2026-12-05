@@ -285,8 +285,13 @@ class SincronizacionTest {
         assertEquals(0, AlmacenSqlite(base, viaje).opsDeEntidad("expense", deshecho).count { it.op.tipo == "expense.update" })
         s.ubicar(viaje, gasto, LecturaDeUbicacion(-25.0, -54.0, 5.0, 1))
         s.ubicar(viaje, gasto, LecturaDeUbicacion(-10.0, -10.0, 3.0, 2))
+        // quitada a mano, una toma que llegue tarde no la repone
+        s.fijarUbicacion(viaje, gasto, null)
+        s.ubicar(viaje, gasto, LecturaDeUbicacion(-10.0, -10.0, 3.0, 3))
+        assertEquals(null, s.lector(viaje).gastos().single().coordenadas)
+        s.fijarUbicacion(viaje, gasto, -25.0 to -54.0)
         assertEquals(-25.0, s.lector(viaje).gastos().single().coordenadas!!.lat, 0.0)
-        assertEquals(1, AlmacenSqlite(base, viaje).opsDeEntidad("expense", gasto).count { it.op.tipo == "expense.update" })
+        assertEquals(3, AlmacenSqlite(base, viaje).opsDeEntidad("expense", gasto).count { it.op.tipo == "expense.update" })
     }
 
     private fun alta(sinc: Sincronizador, id: String) =

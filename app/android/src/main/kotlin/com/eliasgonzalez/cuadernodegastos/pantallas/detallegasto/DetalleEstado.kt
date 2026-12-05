@@ -24,5 +24,5 @@ data class DetalleEstado(
     val ubicacion: UbicacionEnPantalla? = null,
 )
 
-/** [detalle]: "Precisión ± 12 m"; [enElMapa]: "lat,lon". */
+/** [detalle]: "Tomada por el celular (± 12 m)", o null si se marcó a mano; [enElMapa]: "lat,lon". */
 data class UbicacionEnPantalla(val detalle: String?, val enElMapa: String)
