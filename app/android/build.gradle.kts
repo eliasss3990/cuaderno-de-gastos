@@ -50,6 +50,9 @@ android {
         }
     }
 
+    // las bibliotecas nativas comprimidas: cada actualización que se baja pesa bastante menos
+    packaging { jniLibs { useLegacyPackaging = true } }
+
     buildTypes {
         // la de desarrollo convive con la publicada en el mismo celular (otro id, otros datos)
         debug {
@@ -66,6 +69,8 @@ android {
             buildConfigField("long", "CIERRE_EN_SEGUNDO_PLANO_MS", "30000L")
             buildConfigField("long", "CONSULTA_DE_RESPALDO_MS", "60000L")
             isMinifyEnabled = false
+            // el mapa trae código nativo: la publicada lleva solo el de los celulares
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
@@ -128,6 +133,8 @@ dependencies {
     implementation("com.google.zxing:core:3.5.4")
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     implementation("com.google.android.gms:play-services-location:21.3.0")
+    // la variante OpenGL: la de por defecto exige Vulkan, que celulares viejos no tienen
+    implementation("org.maplibre.gl:android-sdk-opengl:13.8.0")
     implementation(project(":dominio"))
     implementation(project(":datos"))
     implementation(project(":red"))

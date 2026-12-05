@@ -208,12 +208,20 @@ class Sincronizacion(
     fun ubicar(viaje: String, gasto: String, lectura: LecturaDeUbicacion) {
         // mirar y escribir en la misma transacción: no se cuela un deshacer ni otra ubicación en el medio
         cambiar(viaje) { sinc ->
-            if (lector(viaje).gastos().any { it.id == gasto && it.coordenadas == null }) {
+            // si alguien ya la puso o la quitó a mano, la automática no vuelve a escribir
+            val tocada = AlmacenSqlite(base, viaje).leerCampo("expense", gasto, "lat") != null
+            if (!tocada && lector(viaje).gastos().any { it.id == gasto }) {
                 // la hora de la toma, corregida como la del resto del gasto
                 val corregida = lectura.copy(tomadaEn = lectura.tomadaEn + ahora(viaje) - System.currentTimeMillis())
                 sinc.registrar(CargaDeGastos.ubicar(gasto, corregida, Ids.nuevo(), sinc.nuevaMarca()))
             }
         }
+    }
+
+    /** Pone la ubicación elegida a mano, o la quita si [punto] es null. Bloquea. */
+    fun fijarUbicacion(viaje: String, gasto: String, punto: Pair<Double, Double>?): Resultado = registrar(viaje) { sinc ->
+        if (punto == null) CargaDeGastos.quitarUbicacion(gasto, Ids.nuevo(), sinc.nuevaMarca())
+        else CargaDeGastos.ubicarAMano(gasto, punto.first, punto.second, Ids.nuevo(), sinc.nuevaMarca())
     }
 
     /** Como [registrar], para restaurar o eliminar desde la papelera. */

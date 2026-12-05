@@ -333,4 +333,24 @@
     <string name="detalle_ubicacion">Ubicación</string>
     <string name="ubicacion_canal">Ubicación del gasto</string>
     <string name="ubicacion_tomando">Tomando la ubicación del gasto</string>
+    <string name="ubicacion_elegir">Elegir ubicación</string>
+    <string name="ubicacion_cargando">Cargando el mapa…</string>
+    <string name="ubicacion_sin_mapa">No se pudo cargar el mapa. Revisá tu conexión a internet.</string>
+    <string name="ubicacion_mover">Mové el mapa hasta que la punta roja quede sobre el lugar.</string>
+    <string name="ubicacion_usar">Usar este punto</string>
+    <string name="ubicacion_no_se_pudo">No se pudo guardar la ubicación.</string>
+    <string name="ubicacion_sin">Sin ubicación</string>
+    <string name="ubicacion_a_mano">Marcada en el mapa</string>
+    <string name="ubicacion_agregar">Agregar ubicación</string>
+    <string name="ubicacion_cambiar">Cambiar</string>
+    <string name="ubicacion_quitar">Quitar</string>
+    <string name="ubicacion_quitar_titulo">¿Quitar la ubicación?</string>
+    <string name="ubicacion_quitar_texto">El gasto queda sin ubicación. Después podés marcarla en el mapa.</string>
+    <string name="ubicacion_conservar">Conservar</string>
+    <string name="ubicacion_acercar">Acercar</string>
+    <string name="ubicacion_alejar">Alejar</string>
+    <string name="ubicacion_credito">OpenFreeMap © OpenMapTiles · Datos de OpenStreetMap</string>
+    <string name="ubicacion_probar">Probar de nuevo</string>
+    <string name="ubicacion_acercar_mas">Acercá el mapa hasta ver las calles.</string>
+    <string name="ubicacion_mover_primero">Mové el mapa hasta el lugar de este gasto.</string>
 </resources>

@@ -1,6 +1,19 @@
 // El grafo de navegación: solo conecta rutas con pantallas y les da sus dependencias; cada pantalla vive en su carpeta.
 package com.eliasgonzalez.cuadernodegastos.ui.navegacion
 
+import androidx.compose.runtime.key
+import com.eliasgonzalez.cuadernodegastos.pantallas.ubicacion.Vista
+import com.eliasgonzalez.cuadernodegastos.pantallas.ubicacion.Eleccion
+import com.eliasgonzalez.cuadernodegastos.pantallas.ubicacion.AccionesDelMapa
+import androidx.compose.runtime.produceState
+import com.eliasgonzalez.cuadernodegastos.sincronizacion.Sincronizacion
+import com.eliasgonzalez.cuadernodegastos.dominio.operaciones.Resultado
+import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.PuntoDeArranque
+import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Coordenadas
+import com.eliasgonzalez.cuadernodegastos.pantallas.ubicacion.MapaLibre
+import com.eliasgonzalez.cuadernodegastos.pantallas.ubicacion.ControlDelMapa
+import com.eliasgonzalez.cuadernodegastos.pantallas.ubicacion.EstadoDelMapa
+import com.eliasgonzalez.cuadernodegastos.pantallas.ubicacion.ElegirUbicacionPantalla
 import com.eliasgonzalez.cuadernodegastos.ubicacion.RegistroDeUbicacion
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -497,10 +510,13 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                 }
             }
             val contextoDelMapa = LocalContext.current
+            val alcanceDelDetalle = rememberCoroutineScope()
             BackHandler(enabled = enviando) {}
             DetallePantalla(
                 e,
                 AccionesDeDetalle(
+                    alCambiarUbicacion = { if (nav.currentDestination?.route == Rutas.DETALLE && !enviando) nav.navigate(Rutas.ubicacion(viaje, gasto)) },
+                    alQuitarUbicacion = { alcanceDelDetalle.launch { guardarUbicacion(contextoDelMapa, s, viaje, gasto, null) } },
                     alVerEnElMapa = { que -> if (!abrirEnMapa(contextoDelMapa, que)) Toast.makeText(contextoDelMapa, R.string.lugares_sin_mapa, Toast.LENGTH_LONG).show() },
                     // mientras se manda a la papelera no se sale (si no, se perdería el aviso con deshacer)
                     alVolver = { if (!enviando) salirDe(nav, Rutas.DETALLE) },
@@ -511,6 +527,63 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                 accion = accion, fallo = fallo,
                 aviso = if (cambios) stringResource(R.string.detalle_cambios_guardados) else null, soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
             )
+        }
+        composable(Rutas.UBICACION) { entrada ->
+            val viaje = entrada.arguments?.getString("viaje").orEmpty()
+            val gasto = entrada.arguments?.getString("gasto").orEmpty()
+            val s = app.sincronizacion
+            val contexto = LocalContext.current
+            val alcance = rememberCoroutineScope()
+            // null mientras se busca dónde abrir el mapa
+            // (leído, dónde abrir, si ese punto es del propio gasto)
+            val inicio by produceState<Triple<Boolean, Coordenadas?, Boolean>?>(null) {
+                value = withContext(Dispatchers.IO) {
+                    val l = s.lector(viaje)
+                    val propio = runCatching { l.gastos().any { it.id == gasto && it.coordenadas != null } }.getOrDefault(false)
+                    Triple(true, runCatching { PuntoDeArranque.para(l, gasto) }.getOrNull(), propio)
+                }
+            }
+            var mapa by remember { mutableStateOf(EstadoDelMapa.CARGANDO) }
+            var intento by remember { mutableIntStateOf(0) }
+            // lo movido sobrevive a girar el celular
+            var quedo by rememberSaveable { mutableStateOf<List<Double>?>(null) }
+            val vista = quedo?.let { Vista(it[0], it[1], it[2]) }
+            val control = remember(intento) { ControlDelMapa() }
+            var guardando by remember { mutableStateOf(false) }
+            val punto = inicio?.second
+            val delGasto = inicio?.third == true
+            ElegirUbicacionPantalla(
+                mapa,
+                Eleccion.falta(vista, punto, delGasto),
+                AccionesDelMapa(
+                    alVolver = { salirDe(nav, Rutas.UBICACION) },
+                    alAcercar = { control.acercar() },
+                    alAlejar = { control.alejar() },
+                    alProbarDeNuevo = {
+                        mapa = EstadoDelMapa.CARGANDO
+                        intento++
+                    },
+                    alUsar = {
+                        // lo que está bajo el pin ahora, no donde frenó la última vez
+                        val vista = control.vista()
+                        if (vista != null && !guardando && Eleccion.falta(vista, punto, delGasto) == null) {
+                            // sin mover la que ya tenía, no se cambia nada (no pasa a "marcada a mano")
+                            if (delGasto && !Eleccion.movido(vista, punto, true)) {
+                                salirDe(nav, Rutas.UBICACION)
+                            } else {
+                                guardando = true
+                                alcance.launch {
+                                    if (guardarUbicacion(contexto, s, viaje, gasto, vista.lat to vista.lon)) salirDe(nav, Rutas.UBICACION) else guardando = false
+                                }
+                            }
+                        }
+                    },
+                ),
+            ) { m ->
+                inicio?.let {
+                    key(intento) { MapaLibre(it.second, vista, control, { e -> mapa = e }, { v -> quedo = listOf(v.lat, v.lon, v.zoom) }, m) }
+                }
+            }
         }
         composable(Rutas.CARGAR_GASTO) { entrada ->
             val viaje = entrada.arguments?.getString("viaje").orEmpty()
@@ -557,6 +630,14 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
             }
         }
     }
+}
+
+/** Guarda la ubicación elegida (o la quita); si no se puede, lo dice. */
+private suspend fun guardarUbicacion(contexto: Context, s: Sincronizacion, viaje: String, gasto: String, punto: Pair<Double, Double>?): Boolean {
+    val r = withContext(Dispatchers.IO) { runCatching { s.fijarUbicacion(viaje, gasto, punto) }.getOrNull() }
+    val bien = r is Resultado.Aceptada || r == Resultado.Duplicada
+    if (!bien) Toast.makeText(contexto, R.string.ubicacion_no_se_pudo, Toast.LENGTH_LONG).show()
+    return bien
 }
 
 /** El permiso de ubicación se pide la primera vez que se carga un gasto; no se muestra nada más. */
