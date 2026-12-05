@@ -51,7 +51,7 @@ fun FilaDeGasto(g: GastoEnPantalla, ultima: Boolean, alTocar: (() -> Unit)? = nu
                 if (g.pendiente) {
                     Row(Modifier.background(Tema.colores.avisoSuave, RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("⏳", style = Tema.texto.etiqueta, modifier = Modifier.padding(end = 4.dp).clearAndSetSemantics {})
-                        Text(stringResource(R.string.hoy_sin_enviar), style = Tema.texto.etiqueta, color = Tema.colores.aviso, softWrap = false)
+                        Text(stringResource(if (LocalSoloLectura.current) R.string.copia_no_subido else R.string.hoy_sin_enviar), style = Tema.texto.etiqueta, color = Tema.colores.aviso, softWrap = false)
                     }
                 }
             }

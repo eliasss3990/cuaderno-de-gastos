@@ -1,6 +1,8 @@
 // La raíz de la interfaz: el tema y la navegación. El viaje con el que abrir se lee fuera del hilo principal.
 package com.eliasgonzalez.cuadernodegastos.ui
 
+import com.eliasgonzalez.cuadernodegastos.ui.navegacion.leerAcceso
+import com.eliasgonzalez.cuadernodegastos.pantallas.revocado.Acceso
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,13 +19,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** Con qué viaje abrir (null: ninguno, va a la bienvenida). */
-private class Inicio(val viaje: String?)
+private class Inicio(val viaje: String?, val acceso: Acceso?)
 
 @Composable
 fun CuadernoDeGastos() = TemaCuaderno {
     val app = LocalContext.current.applicationContext as CuadernoApp
     // abrir la base puede tardar (migraciones): mientras tanto, solo el fondo
-    val inicio by produceState<Inicio?>(null) { value = withContext(Dispatchers.IO) { Inicio(app.sincronizacion.viajes().lastOrNull()) } }
+    val inicio by produceState<Inicio?>(null) { value = withContext(Dispatchers.IO) {
+        val viaje = app.sincronizacion.viajes().lastOrNull()
+        // con qué se puede hacer ya sabido, la primera pantalla sale bien de entrada
+        Inicio(viaje, viaje?.let { runCatching { leerAcceso(app, it) }.getOrNull() })
+    } }
     val listo = inicio
-    if (listo == null) Box(Modifier.fillMaxSize().background(Tema.colores.fondo)) else Navegacion(listo.viaje)
+    if (listo == null) Box(Modifier.fillMaxSize().background(Tema.colores.fondo)) else Navegacion(listo.viaje, accesoInicial = listo.acceso)
 }

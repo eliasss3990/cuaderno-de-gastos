@@ -44,7 +44,15 @@ class UnirseViewModel(
         // el color sale del emoji, como al crear el viaje
         val perfil = Perfil(nombreDelCelular, e.apodo.trim(), Perfiles.colores[e.emoji % Perfiles.colores.size], Perfiles.emojis[e.emoji].emoji)
         viewModelScope.launch {
-            val r = withContext(hilo) { unirse(e.codigo, perfil) }
+            val r = try {
+                withContext(hilo) { unirse(e.codigo, perfil) }
+            } catch (x: kotlinx.coroutines.CancellationException) {
+                throw x
+            } catch (_: Exception) {
+                // guardar en el celular falló: se dice, sin cerrar la app
+                _estado.update { it.copy(enviando = false, mensaje = R.string.unirse_no_se_guardo) }
+                return@launch
+            }
             when (r) {
                 is AltaDeViaje.Lista -> _estado.update { it.copy(entrarA = r.viaje) }
                 // ya estaba en el celular: se entra sin más (un aviso acá no se llegaría a leer)

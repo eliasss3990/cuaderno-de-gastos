@@ -35,11 +35,14 @@ class HoyViewModelTest {
         val cambios = MutableStateFlow(0L)
         val vm = HoyViewModel({ lecturas++; if (falla) error("base bloqueada") else null }, { 0 }, cambios, flowOf(null), hilo, reloj = flowOf(Unit))
         val junta = launch { vm.estado.collect {} }
-        // falló: queda como cargando, sin romper
-        assertEquals(HoyEstado(), vm.estado.value)
+        // falló: lo dice, sin romper
+        assertEquals(HoyEstado(cargando = false, noSePudoLeer = true), vm.estado.value)
         falla = false
         cambios.value = 1
         assertEquals(2, lecturas)
+        // leído pero sin viaje: se está bajando
+        assertEquals(true, vm.estado.value.descargando)
+        assertEquals(false, vm.estado.value.cargando)
         junta.cancel()
     }
 

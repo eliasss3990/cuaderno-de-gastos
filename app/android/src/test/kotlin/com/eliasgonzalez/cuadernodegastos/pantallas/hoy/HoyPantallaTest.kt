@@ -1,5 +1,6 @@
 package com.eliasgonzalez.cuadernodegastos.pantallas.hoy
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.Espera
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performTouchInput
@@ -140,5 +141,63 @@ class HoyPantallaTest {
         compose.onNodeWithContentDescription("Papelera, 2 gastos").assertWidthIsAtLeast(48.dp)
         compose.onNodeWithContentDescription("Papelera, 2 gastos").performTouchInput { click(center) }
         assertEquals(1, papelera)
+    }
+
+    @Test
+    fun bajandoElViajeLoDiceYNoOfreceCargar() {
+        compose.setContent { TemaCuaderno { HoyPantalla(HoyEstado(cargando = false, descargando = true, sincronizacion = "Sin conexión"), AccionesDeHoy()) } }
+        compose.onNodeWithText("Bajando el viaje", substring = true).assertExists()
+        compose.onNodeWithText("Cargar gasto", substring = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Papelera").assertDoesNotExist()
+    }
+
+    @Test
+    fun avisaSiElPlanTodaviaNoSeGuardo() {
+        compose.setContent { TemaCuaderno { HoyPantalla(dia.copy(planPendiente = true), AccionesDeHoy()) } }
+        compose.onNodeWithText("Falta guardar parte del plan", substring = true).assertExists()
+    }
+
+    @Test
+    fun enSoloLecturaNoSeCargaPeroLaPapeleraSeMira() {
+        compose.setContent { TemaCuaderno { HoyPantalla(dia, AccionesDeHoy(), soloLectura = true) } }
+        compose.onNodeWithText("Cargar gasto", substring = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Papelera").assertExists()
+    }
+
+    @Test
+    fun enLaCopiaLosTextosNoPrometenNadaYSePuedeVolverAUnirse() {
+        var salidas = 0
+        compose.setContent { TemaCuaderno { HoyPantalla(dia.copy(gastos = emptyList(), planPendiente = true), AccionesDeHoy(alSalirDeLaCopia = { salidas++ }), soloLectura = true) } }
+        compose.onNodeWithText("No hay gastos de hoy en tu copia.").assertExists()
+        compose.onNodeWithText("Cargar gasto", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Se guarda", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Volver a unirme").performClick()
+        assertEquals(1, salidas)
+    }
+
+    @Test
+    fun sinElViajeDiceElMotivoYDejaProbar() {
+        var pruebas = 0
+        compose.setContent { TemaCuaderno { HoyPantalla(HoyEstado(cargando = false, descargando = true, espera = Espera.SIN_CONEXION), AccionesDeHoy(alProbarAhora = { pruebas++ })) } }
+        compose.onNodeWithText("Todavía falta bajar el viaje", substring = true).assertExists()
+        compose.onNodeWithText("Tu viaje").assertExists()
+        compose.onNodeWithText("Probar ahora").performClick()
+        assertEquals(1, pruebas)
+    }
+
+    @Test
+    fun loRechazadoDelPlanSeAvisaYSeDescarta() {
+        var vistos = 0
+        compose.setContent { TemaCuaderno { HoyPantalla(dia.copy(planRechazado = true), AccionesDeHoy(alDescartarPlan = { vistos++ })) } }
+        compose.onNodeWithText("no se pudo guardar", substring = true).assertExists()
+        compose.onNodeWithText("Entendido").performClick()
+        assertEquals(1, vistos)
+    }
+
+    @Test
+    fun conLaAppViejaNoPrometeSeguirProbando() {
+        compose.setContent { TemaCuaderno { HoyPantalla(HoyEstado(cargando = false, descargando = true, espera = Espera.APP_VIEJA), AccionesDeHoy()) } }
+        compose.onNodeWithText("hay que actualizar la app", substring = true).assertExists()
+        compose.onNodeWithText("Probar ahora").assertDoesNotExist()
     }
 }

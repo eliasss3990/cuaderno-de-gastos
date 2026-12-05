@@ -106,4 +106,13 @@ class DetallePantallaTest {
         compose.setContent { TemaCuaderno { DetallePantalla(gasto, AccionesDeDetalle(), accion = com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.EstadoDeAccion.EN_CURSO) } }
         compose.onNodeWithText("Editar").assertIsNotEnabled()
     }
+
+    @Test
+    fun enSoloLecturaNoSeEditaNiSeBorraNiSeRestaura() {
+        compose.setContent { TemaCuaderno { DetallePantalla(DetalleEstado(cargando = false, monto = "R$ 8,00"), AccionesDeDetalle(), soloLectura = true) } }
+        compose.onNodeWithText("R$ 8,00").assertExists()
+        compose.onNodeWithText("Editar", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("papelera", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Restaurar").assertDoesNotExist()
+    }
 }

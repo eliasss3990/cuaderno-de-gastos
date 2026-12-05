@@ -49,6 +49,14 @@ private class Puertos : PuertosDeViajes {
 
     override fun vinculado(viaje: String) = viaje in vinculados
 
+    override fun bajado(viaje: String) = LectorDelViaje(almacen).viaje() != null
+
+    override fun tieneValor(viaje: String, entidad: String, id: String, campo: String) =
+        almacen.leerCampo(entidad, id, campo).let { it != null && it != kotlinx.serialization.json.JsonNull }
+
+    /** Tipos de operación que el viaje no acepta. */
+    var rechaza = emptySet<String>()
+
     override fun vincular(c: Credenciales) {
         vinculados += c.viaje
         almacen.guardarViajeLocal(ViajeLocal(c.dispositivo, c.integrante))
@@ -72,10 +80,8 @@ private class Puertos : PuertosDeViajes {
         return fin
     }
 
-    var rechazarRegistros = false
-
     override fun registrar(viaje: String, op: (Sincronizador) -> Operacion): ResultadoDelMotor =
-        if (rechazarRegistros) ResultadoDelMotor.Rechazada(com.eliasgonzalez.cuadernodegastos.dominio.operaciones.Razon.FORMATO) else sinc.registrar(op(sinc))
+        op(sinc).let { o -> if (o.tipo in rechaza) ResultadoDelMotor.Rechazada(com.eliasgonzalez.cuadernodegastos.dominio.operaciones.Razon.VIAJE_CERRADO) else sinc.registrar(o) }
 }
 
 class ServicioDeViajesTest {
@@ -106,12 +112,6 @@ class ServicioDeViajesTest {
         assertEquals("Conocer las Cataratas", lector.viaje()!!.objetivos)
         // dos monedas con algo y los objetivos: tres operaciones propias esperando subir
         assertEquals(3, p.almacen.enEstado(EstadoOp.PENDIENTE).size)
-    }
-
-    @Test
-    fun unPlanQueNoSePuedeGuardarEsUnErrorDeProgramacionYSeAvisa() {
-        p.rechazarRegistros = true
-        org.junit.Assert.assertThrows(IllegalStateException::class.java) { s.crear(plan, yo) }
     }
 
     @Test
@@ -192,6 +192,73 @@ class ServicioDeViajesTest {
         assertEquals(AltaDeViaje.Lista(q.viaje, alDia = false), ServicioDeViajes(q).unirse("X", yo))
         // otra vez el mismo viaje: ya estaba, y no se vincula de nuevo
         assertEquals(AltaDeViaje.YaEstaba(p.viaje), s.unirse("otro-codigo", yo))
+        assertEquals(listOf(p.viaje), p.vinculados)
+    }
+
+    @Test
+    fun elPlanQueNoSePudoGuardarQuedaAnotadoYSeAplicaCuandoElViajeBaja() {
+        val guardados = PlanesEnMemoria()
+        val q = Puertos().also { it.finesDeBajar.addAll(List(3) { FinDelCiclo.Reintentar(1) }) }
+        val sq = ServicioDeViajes(q, { 1_802_000_000_000 }, guardados) { }
+        assertEquals(AltaDeViaje.SinPlan(q.viaje, plan), sq.crear(plan, yo))
+        assertTrue(sq.planSinGuardar(q.viaje) == PlanSinGuardar.PENDIENTE)
+        // sin el viaje bajado no se registra nada
+        sq.aplicarPendiente(q.viaje)
+        assertTrue(sq.planSinGuardar(q.viaje) == PlanSinGuardar.PENDIENTE && q.almacen.enEstado(EstadoOp.PENDIENTE).isEmpty())
+        // otro servicio (la app se cerró y volvió) con lo anotado
+        q.sincronizar(q.viaje)
+        val otro = ServicioDeViajes(q, { 1_802_000_000_000 }, guardados) { }
+        otro.aplicarPendiente(q.viaje)
+        otro.aplicarPendiente(q.viaje)
+        assertEquals(3, q.almacen.enEstado(EstadoOp.PENDIENTE).size)
+        assertEquals("Conocer las Cataratas", LectorDelViaje(q.almacen).viaje()!!.objetivos)
+        assertTrue(otro.planSinGuardar(q.viaje) == PlanSinGuardar.NO)
+    }
+
+
+    @Test
+    fun unRechazoNoArrastraAlRestoYQuedaDicho() {
+        p.rechaza = setOf("currency.update")
+        assertEquals(AltaDeViaje.Lista(p.viaje), s.crear(plan, yo))
+        assertEquals("Conocer las Cataratas", LectorDelViaje(p.almacen).viaje()!!.objetivos)
+        assertEquals(PlanSinGuardar.RECHAZADO, s.planSinGuardar(p.viaje))
+        // no se reintenta para siempre
+        p.rechaza = emptySet()
+        s.aplicarPendiente(p.viaje)
+        assertEquals(1, p.almacen.enEstado(EstadoOp.PENDIENTE).size)
+        s.descartarPlan(p.viaje)
+        assertEquals(PlanSinGuardar.NO, s.planSinGuardar(p.viaje))
+    }
+
+    @Test
+    fun alAplicarTardeNoSePisaLoQueAlguienYaCargo() {
+        val guardados = PlanesEnMemoria()
+        assertEquals(AltaDeViaje.Lista(p.viaje), s.crear(plan.copy(topes = mapOf("PYG" to 7L), efectivoInicial = emptyMap(), objetivos = "los de otro"), yo))
+        guardados.guardar(p.viaje, PlanPendiente(mapOf("PYG" to 99L, "BRL" to 5L), emptyMap(), "los míos"))
+        ServicioDeViajes(p, { 1_802_000_000_000 }, guardados) { }.aplicarPendiente(p.viaje)
+        val lector = LectorDelViaje(p.almacen)
+        assertEquals(listOf(7L, 5L), listOf("PYG", "BRL").map { c -> lector.monedas().single { it.moneda.codigo == c }.topeMinor })
+        assertEquals("los de otro", lector.viaje()!!.objetivos)
+        assertEquals(null, guardados.leer(p.viaje))
+    }
+
+    @Test
+    fun alVolverAUnirseElPlanViejoSeDescartaYSinVinculoNoSeAplica() {
+        val guardados = PlanesEnMemoria()
+        val sq = ServicioDeViajes(p, { 1_802_000_000_000 }, guardados) { }
+        guardados.guardar(p.viaje, PlanPendiente(mapOf("PYG" to 99L), emptyMap(), null))
+        sq.aplicarPendiente(p.viaje)
+        assertTrue(p.almacen.enEstado(EstadoOp.PENDIENTE).isEmpty() && guardados.leer(p.viaje) != null)
+        sq.unirse("codigo", yo)
+        assertEquals(null, guardados.leer(p.viaje))
+    }
+
+    @Test
+    fun siGuardarElPlanFallaDespuesDeCrearSeEntraIgual() {
+        val roto = object : PlanesPendientes by PlanesEnMemoria() {
+            override fun guardar(viaje: String, plan: PlanPendiente) = error("disco lleno")
+        }
+        assertEquals(AltaDeViaje.SinPlan(p.viaje, plan), ServicioDeViajes(p, { 1_802_000_000_000 }, roto) { }.crear(plan, yo))
         assertEquals(listOf(p.viaje), p.vinculados)
     }
 }

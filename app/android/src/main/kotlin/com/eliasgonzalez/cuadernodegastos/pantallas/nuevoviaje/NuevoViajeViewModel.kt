@@ -121,7 +121,15 @@ class NuevoViajeViewModel(
         val perfil = Perfil(nombreDelCelular, e.apodo.trim(), Perfiles.colores[e.emoji % Perfiles.colores.size], emoji.emoji)
         _estado.value = e.copy(enviando = true, mensaje = null, problema = null)
         viewModelScope.launch {
-            val r = withContext(hilo) { crear(plan, perfil) }
+            val r = try {
+                withContext(hilo) { crear(plan, perfil) }
+            } catch (x: kotlinx.coroutines.CancellationException) {
+                throw x
+            } catch (_: Exception) {
+                // guardar en el celular falló: se dice, sin cerrar la app (reintentar podría crear otro viaje)
+                _estado.value = _estado.value.copy(enviando = false, mensaje = R.string.alta_no_se_guardo)
+                return@launch
+            }
             when (r) {
                 is AltaDeViaje.Lista -> entrar(r.viaje)
                 // el viaje existe: se entra igual y el plan se completa desde el viaje

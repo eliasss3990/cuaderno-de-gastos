@@ -23,6 +23,13 @@ class AlmacenSqlite(private val base: BaseSql, private val tripId: String) : Col
 
     override fun <T> transaccion(fn: () -> T): T = base.transaccion(fn)
 
+    /** Borra del celular todo lo de este viaje (para volver a vincularlo desde cero). Los otros viajes no se tocan. */
+    fun borrarViaje() = base.transaccion {
+        for (tabla in listOf("entity_field", "entity_tombstone", "entity", "op", "trip_closed_interval", "trip_local")) {
+            base.ejecutar("DELETE FROM $tabla WHERE trip_id = ?", tripId)
+        }
+    }
+
     override fun opConocida(opId: String) = hay("SELECT 1 FROM op WHERE trip_id = ? AND op_id = ?", tripId, opId)
 
     override fun marcaEnUso(hlc: String) = hay("SELECT 1 FROM op WHERE trip_id = ? AND hlc = ?", tripId, hlc)

@@ -63,7 +63,7 @@ data class AccionesDeDetalle(
 )
 
 @Composable
-fun DetallePantalla(estado: DetalleEstado, acciones: AccionesDeDetalle, accion: EstadoDeAccion = EstadoDeAccion.LISTA, fallo: FalloDeDetalle? = null, aviso: String? = null) {
+fun DetallePantalla(estado: DetalleEstado, acciones: AccionesDeDetalle, accion: EstadoDeAccion = EstadoDeAccion.LISTA, fallo: FalloDeDetalle? = null, aviso: String? = null, soloLectura: Boolean = false) {
     // mientras se manda a la papelera o se restaura no se edita (y el botón de la acción queda "…ando")
     val enviando = accion.ocupada
     Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
@@ -102,7 +102,7 @@ fun DetallePantalla(estado: DetalleEstado, acciones: AccionesDeDetalle, accion: 
                     val partes = if (LocalDensity.current.fontScale >= 1.3f) estado.subtitulo.split("\u00A0· ") else listOf(estado.subtitulo)
                     for (p in partes) Text(p, style = Tema.texto.cuerpo, color = Tema.colores.apagado, textAlign = TextAlign.Center)
                 }
-                if (estado.pendiente) Text(stringResource(R.string.detalle_sin_enviar), style = Tema.texto.etiqueta, color = Tema.colores.aviso, modifier = Modifier.padding(top = Tema.espacios.xs))
+                if (estado.pendiente) Text(stringResource(if (soloLectura) R.string.copia_no_subido else R.string.detalle_sin_enviar), style = Tema.texto.etiqueta, color = Tema.colores.aviso, modifier = Modifier.padding(top = Tema.espacios.xs))
             }
             if (estado.enPapelera) {
                 Text(stringResource(R.string.detalle_en_papelera), style = Tema.texto.cuerpo, color = Tema.colores.error, textAlign = TextAlign.Center)
@@ -141,7 +141,7 @@ fun DetallePantalla(estado: DetalleEstado, acciones: AccionesDeDetalle, accion: 
                 }
             }
             // la papelera, lejos de la acción de abajo (así un toque de más no la manda)
-            if (!estado.enPapelera) {
+            if (!estado.enPapelera && !soloLectura) {
                 if (fallo == FalloDeDetalle.PAPELERA) {
                     Text(
                         stringResource(R.string.detalle_no_se_pudo), style = Tema.texto.aviso, color = Tema.colores.error,
@@ -156,13 +156,13 @@ fun DetallePantalla(estado: DetalleEstado, acciones: AccionesDeDetalle, accion: 
             Spacer(Modifier.height(Tema.espacios.l))
         }
         // en la papelera, lo único que se hace es restaurarlo (no se edita)
-        if (estado.enPapelera) {
+        if (estado.enPapelera && !soloLectura) {
             Column(Modifier.padding(horizontal = Tema.espacios.l, vertical = Tema.espacios.s)) {
                 BotonPrincipal(stringResource(R.string.detalle_restaurar), acciones.alRestaurar, Modifier.fillMaxWidth(), accion = accion, textoEnCurso = stringResource(R.string.detalle_restaurando))
             }
         }
         // abajo, la acción frecuente: editar (mientras se manda a la papelera no se edita: el gasto se va)
-        if (!estado.enPapelera) {
+        if (!estado.enPapelera && !soloLectura) {
             Column(Modifier.padding(horizontal = Tema.espacios.l, vertical = Tema.espacios.s), verticalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
                 // el mismo movimiento que el aviso de abajo de Hoy y Gastos
                 var ultimo by remember { mutableStateOf("") }

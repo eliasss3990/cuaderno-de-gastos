@@ -2,6 +2,9 @@
 // programada la tarea periódica (con la app cerrada, como máximo cada 15 min y solo con red).
 package com.eliasgonzalez.cuadernodegastos
 
+import com.eliasgonzalez.cuadernodegastos.dominio.sincronizacion.EstadoDeSincronizacion
+import kotlinx.coroutines.launch
+import com.eliasgonzalez.cuadernodegastos.viajes.PlanesEnPreferencias
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.CoroutineScope
@@ -47,7 +50,11 @@ class CuadernoApp : Application() {
             Tokens(getSharedPreferences(Tokens.ARCHIVO, Context.MODE_PRIVATE), CifradorKeystore()),
             BuildConfig.SERVIDOR,
             versionParaElServidor(BuildConfig.VERSION_NAME),
-            alCambiarEstado = { viaje, e -> if (BuildConfig.DEBUG) Log.i("CuadernoDev", "estado ${viaje.takeLast(4)}: $e") },
+            alCambiarEstado = { viaje, e ->
+                if (BuildConfig.DEBUG) Log.i("CuadernoDev", "estado ${viaje.takeLast(4)}: $e")
+                // con el viaje al día se completa el plan que no se pudo guardar al crearlo
+                if (e == EstadoDeSincronizacion.AlDia) alcance.launch(Dispatchers.IO) { runCatching { viajes.aplicarPendiente(viaje) } }
+            },
             tiempos = TiemposDelCoordinador(BuildConfig.CIERRE_EN_SEGUNDO_PLANO_MS, BuildConfig.CONSULTA_DE_RESPALDO_MS),
         )
     }
@@ -57,7 +64,10 @@ class CuadernoApp : Application() {
 
     /** Crear un viaje y unirse (bloquea: fuera del hilo principal). */
     val viajes: ServicioDeViajes by lazy {
-        ServicioDeViajes(PuertosDeLaApp(ClienteDeIdentidad(BuildConfig.SERVIDOR, versionParaElServidor(BuildConfig.VERSION_NAME)), sincronizacion))
+        ServicioDeViajes(
+            PuertosDeLaApp(ClienteDeIdentidad(BuildConfig.SERVIDOR, versionParaElServidor(BuildConfig.VERSION_NAME)), sincronizacion),
+            pendientes = PlanesEnPreferencias(getSharedPreferences(PlanesEnPreferencias.ARCHIVO, Context.MODE_PRIVATE)),
+        )
     }
 
     override fun onCreate() {

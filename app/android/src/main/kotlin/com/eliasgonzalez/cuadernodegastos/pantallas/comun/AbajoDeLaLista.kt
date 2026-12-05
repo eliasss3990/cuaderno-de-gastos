@@ -46,6 +46,8 @@ fun AbajoDeLaLista(
     alAbrirPapelera: () -> Unit,
     alCargarGasto: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Copia de un viaje revocado: queda la papelera para mirar, sin cargar. */
+    soloLectura: Boolean = false,
 ) {
     // el aviso va arriba de los botones, midan lo que midan (no los tapa); en pantallas anchas, junto a la lista
     Column(
@@ -55,7 +57,7 @@ fun AbajoDeLaLista(
         AvisoDeAbajo(aviso, alDeshacer, Modifier.fillMaxWidth())
         PapeleraYCargar(
             { BotonDePapelera(enPapelera, alAbrirPapelera) },
-            { BotonFlotante(stringResource(R.string.hoy_cargar), alCargarGasto) },
+            { if (!soloLectura) BotonFlotante(stringResource(R.string.hoy_cargar), alCargarGasto) },
         )
     }
 }
@@ -68,14 +70,15 @@ private fun PapeleraYCargar(papelera: @Composable () -> Unit, cargar: @Composabl
         val p = unos.first().measure(libre)
         val separacion = 4.dp.roundToPx()
         val ancho = limites.maxWidth
-        val natural = otros.first().maxIntrinsicWidth(limites.maxHeight)
+        val natural = otros.firstOrNull()?.maxIntrinsicWidth(limites.maxHeight) ?: 0
         val centrado = (ancho - natural) / 2 >= p.width + separacion
-        val resto = ancho - p.width - separacion * 2
-        val b = otros.first().measure(if (centrado) libre else libre.copy(minWidth = resto, maxWidth = resto))
-        val alto = maxOf(p.height, b.height)
+        // sin lugar (una medición con ancho cero, al girar) queda en cero, nunca negativo
+        val resto = (ancho - p.width - separacion * 2).coerceAtLeast(0)
+        val b = otros.firstOrNull()?.measure(if (centrado) libre else libre.copy(minWidth = resto, maxWidth = resto))
+        val alto = maxOf(p.height, b?.height ?: 0)
         layout(ancho, alto) {
             p.placeRelative(0, (alto - p.height) / 2)
-            b.placeRelative(if (centrado) (ancho - b.width) / 2 else ancho - b.width, (alto - b.height) / 2)
+            b?.placeRelative(if (centrado) (ancho - b.width) / 2 else ancho - b.width, (alto - b.height) / 2)
         }
     }
 }

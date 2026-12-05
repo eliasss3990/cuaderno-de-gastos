@@ -19,7 +19,11 @@ class PuertosDeLaApp(private val identidad: ClienteDeIdentidad, private val sinc
 
     override fun vincular(c: Credenciales) = sincronizacion.vincular(c)
 
-    override fun vinculado(viaje: String): Boolean = viaje in sincronizacion.viajes()
+    override fun vinculado(viaje: String): Boolean = viaje in sincronizacion.viajes() && sincronizacion.revocacion(viaje) == null
+
+    override fun tieneValor(viaje: String, entidad: String, id: String, campo: String) = sincronizacion.tieneValor(viaje, entidad, id, campo)
+
+    override fun bajado(viaje: String): Boolean = sincronizacion.lector(viaje).viaje() != null
 
     override fun sincronizar(viaje: String): FinDelCiclo = sincronizacion.cicloDe(viaje)
 

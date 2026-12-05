@@ -55,7 +55,7 @@
     <string name="nuevo_falta_moneda">Elegí al menos una moneda.</string>
     <string name="nuevo_falta_apodo">Poné tu apodo en este viaje.</string>
     <string name="nuevo_fechas_al_reves">El viaje no puede terminar antes de empezar.</string>
-    <string name="nuevo_sin_plan">El viaje quedó creado, pero no se pudo guardar el tope ni el efectivo: cargalos desde el plan del viaje.</string>
+    <string name="nuevo_sin_plan">El viaje quedó creado. El tope y el efectivo se guardan solos cuando haya internet.</string>
     <string name="nuevo_agregar_moneda">Agregar moneda</string>
     <string name="hoy_vacio_titulo">Todavía no hay gastos de hoy</string>
     <string name="hoy_vacio_texto">Cuando pagues algo, tocá «Cargar gasto». Se guarda al instante, aunque no haya señal.</string>
@@ -106,7 +106,7 @@
     <string name="gasto_fuera_del_viaje">Ese día es después del fin del viaje. Elegí otro día en «Más datos» o alargá el viaje.</string>
     <string name="gasto_viaje_cerrado">El viaje está cerrado. Para cargar, reabrilo o cambiá la fecha de fin.</string>
     <string name="gasto_no_se_pudo">No se pudo guardar el gasto. Probá de nuevo.</string>
-    <string name="gasto_sin_viaje">Este celular ya no está en el viaje: no se puede cargar.</string>
+    <string name="gasto_sin_viaje">Este celular ya no está en el viaje: no se puede cargar. Cerrá esta pantalla para ver cómo volver a unirte.</string>
     <string name="gasto_moneda_quitada">Esa moneda ya no está en el viaje. Elegí otra y guardá de nuevo.</string>
     <string name="gasto_categoria_quitada">Esa categoría ya no está en el viaje. Elegí otra y guardá de nuevo.</string>
     <string name="hoy_gasto_guardado">Gasto guardado: %1$s</string>
@@ -192,4 +192,43 @@
         <item quantity="one">No se pudo eliminar %1$d gasto. Probá de nuevo.</item>
         <item quantity="other">No se pudieron eliminar %1$d gastos. Probá de nuevo.</item>
     </plurals>
+    <string name="hoy_descargando">Bajando el viaje… Aparece solo apenas haya conexión.</string>
+    <string name="hoy_plan_pendiente">Falta guardar parte del plan del viaje. Se guarda solo cuando haya internet.</string>
+    <string name="revocado_titulo">Este celular ya no está en el viaje</string>
+    <string name="revocado_texto">El organizador lo sacó. Podés seguir mirando lo que quedó guardado acá.</string>
+    <string name="revocado_ultima_sync">última sincronización %1$s</string>
+    <string name="revocado_solo_lectura">Solo lectura</string>
+    <string name="revocado_ver_copia">Ver mi copia</string>
+    <string name="revocado_unirme">Unirme con un código nuevo</string>
+    <string name="revocado_pie">Si fue un error, pedile al organizador que te invite de nuevo.</string>
+    <string name="revocado_perder_titulo">¿Unirte de nuevo?</string>
+    <string name="revocado_perder_si">Unirme igual</string>
+    <plurals name="revocado_gastos">
+        <item quantity="one">%1$d gasto guardado</item>
+        <item quantity="other">%1$d gastos guardados</item>
+    </plurals>
+    <plurals name="revocado_perder_texto">
+        <item quantity="one">Hay %1$d cambio que los demás no recibieron. Si te volvés a unir a este viaje, se borra.</item>
+        <item quantity="other">Hay %1$d cambios que los demás no recibieron. Si te volvés a unir a este viaje, se borran.</item>
+    </plurals>
+    <string name="hoy_plan_rechazado">Parte del plan del viaje no se pudo guardar.</string>
+    <string name="entendido">Entendido</string>
+    <string name="hoy_espera_sin_conexion">Todavía falta bajar el viaje. Aparece solo cuando haya internet.</string>
+    <string name="hoy_espera_con_error">No pudimos bajar el viaje. Seguimos probando.</string>
+    <string name="probar_ahora">Probar ahora</string>
+    <string name="tu_viaje">Tu viaje</string>
+    <string name="copia_franja">Solo para mirar.</string>
+    <string name="copia_hoy_vacio">No hay gastos de hoy en tu copia.</string>
+    <string name="copia_lista_vacia">No hay gastos guardados en tu copia.</string>
+    <string name="copia_papelera">Esto es lo que estaba en la papelera. Solo se puede mirar.</string>
+    <string name="copia_no_subido">No se subió</string>
+    <string name="revocado_sin_token">No pudimos leer el acceso guardado en este celular. Probá de nuevo; si sigue igual, pedí un código nuevo.</string>
+    <string name="probar_de_nuevo">Probar de nuevo</string>
+    <string name="copia_sin_bajar">Este viaje no llegó a bajarse a este celular.</string>
+    <string name="copia_volver_a_unirme">Volver a unirme</string>
+    <string name="alta_no_se_guardo">El viaje pudo haberse creado, pero no se guardó en este celular. No lo vuelvas a crear sin avisarle a quien administra.</string>
+    <string name="unirse_no_se_guardo">No se pudo guardar en este celular. Pedí un código nuevo y probá otra vez.</string>
+    <string name="revocado_titulo_sin_token">No pudimos entrar al viaje</string>
+    <string name="revocado_sin_copia">El organizador sacó este celular antes de que el viaje llegara a bajarse.</string>
+    <string name="hoy_espera_app_vieja">Para bajar el viaje hay que actualizar la app.</string>
 </resources>

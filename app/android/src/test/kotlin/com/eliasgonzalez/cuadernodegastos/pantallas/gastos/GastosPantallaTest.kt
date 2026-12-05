@@ -129,4 +129,16 @@ class GastosPantallaTest {
         compose.onNodeWithContentDescription("Papelera, 12 gastos").performTouchInput { click(center) }
         assertEquals(1, papelera)
     }
+
+    @Test
+    fun sinElViajeBajadoNingunaPestanaAfirmaNadaYSePuedeProbar() {
+        var pruebas = 0
+        val sinViaje = GastosEstado(cargando = false, descargando = true, espera = com.eliasgonzalez.cuadernodegastos.pantallas.comun.Espera.SIN_CONEXION)
+        compose.setContent { TemaCuaderno { GastosPantalla(sinViaje, 1, AccionesDeGastos(alProbarAhora = { pruebas++ })) } }
+        compose.onNodeWithText("fecha de salida", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Todavía falta bajar el viaje", substring = true).assertExists()
+        compose.onNodeWithText("Cargar gasto", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Probar ahora").performClick()
+        assertEquals(1, pruebas)
+    }
 }
