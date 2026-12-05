@@ -1,6 +1,7 @@
-// El aviso breve de abajo de Hoy y de Gastos: un gasto guardado o enviado a la papelera, con deshacer, y cómo terminó.
+// El aviso breve de abajo de Hoy, Gastos y la papelera: qué se hizo con un gasto (con deshacer si se puede) y cómo salió.
 package com.eliasgonzalez.cuadernodegastos.pantallas.comun
 
+import androidx.compose.ui.res.pluralStringResource
 import kotlinx.coroutines.Dispatchers
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.ViewModel
@@ -37,9 +38,30 @@ sealed interface AvisoDeGastos {
 
     data class EnPapelera(val gastoId: String, val monto: String) : AvisoDeGastos
 
-    data class Restaurado(val monto: String) : AvisoDeGastos
+    data class Restaurado(val monto: String, val titulo: String? = null) : AvisoDeGastos
 
     data object NoSePudoRestaurar : AvisoDeGastos
+
+    data class Eliminado(val monto: String, val titulo: String) : AvisoDeGastos
+
+    data object YaEliminado : AvisoDeGastos
+
+    data class LoRestauraron(val titulo: String) : AvisoDeGastos
+
+    data object ViajeCerrado : AvisoDeGastos
+
+    /** Al vaciar, [restaurados] gastos no se eliminaron porque alguien los había restaurado. */
+    data class VaciadaSalvoRestaurados(val eliminados: Int, val restaurados: Int) : AvisoDeGastos
+
+    data object NoSePudoEliminar : AvisoDeGastos
+
+    data class PapeleraVaciada(val cuantos: Int) : AvisoDeGastos
+
+    /** Al vaciar, [quedaron] gastos no se pudieron eliminar. */
+    data class NoSeVacio(val quedaron: Int) : AvisoDeGastos
+
+    /** Salió mal: se dibuja en el tono de error. */
+    val salioMal: Boolean get() = this == YaEliminado || this is LoRestauraron || this is VaciadaSalvoRestaurados || this == ViajeCerrado || this == NoSePudoDeshacer || this == NoSePudoRestaurar || this == NoSePudoEliminar || this is NoSeVacio
 }
 
 /** Lleva el aviso de una pantalla: lo muestra un rato y, si tiene deshacer, lo deshace fuera del hilo principal. */
@@ -106,7 +128,7 @@ class ControlDeAvisos(
 
 /**
  * El aviso de toda la app (uno solo, por encima de las pantallas): lo pone quien guarda o manda a la papelera, y lo
- * muestran Hoy y Gastos. Así no se pierde al pasar de una a otra.
+ * muestran Hoy, Gastos y la papelera. Así no se pierde al pasar de una a otra.
  */
 class AvisosViewModel(
     /** Deshace el alta de un gasto del viaje (bloquea); null si no se pudo. */
@@ -137,8 +159,17 @@ fun AvisoDeAbajo(aviso: AvisoDeGastos?, alDeshacer: () -> Unit, modifier: Modifi
         is AvisoDeGastos.Deshecho -> stringResource(R.string.hoy_gasto_deshecho, aviso.monto)
         AvisoDeGastos.NoSePudoDeshacer -> stringResource(R.string.hoy_no_se_pudo_deshacer)
         is AvisoDeGastos.EnPapelera -> stringResource(R.string.gastos_en_papelera, aviso.monto)
-        is AvisoDeGastos.Restaurado -> stringResource(R.string.gastos_restaurado, aviso.monto)
+        is AvisoDeGastos.Restaurado -> aviso.titulo?.let { stringResource(R.string.papelera_restaurado, it.acortado(), aviso.monto.sinCorte()) }
+            ?: stringResource(R.string.gastos_restaurado, aviso.monto.sinCorte())
         AvisoDeGastos.NoSePudoRestaurar -> stringResource(R.string.gastos_no_se_pudo_restaurar)
+        is AvisoDeGastos.Eliminado -> stringResource(R.string.papelera_eliminado, aviso.titulo.acortado(), aviso.monto.sinCorte())
+        AvisoDeGastos.YaEliminado -> stringResource(R.string.papelera_ya_eliminado)
+        is AvisoDeGastos.LoRestauraron -> stringResource(R.string.papelera_lo_restauraron, aviso.titulo.acortado())
+        AvisoDeGastos.ViajeCerrado -> stringResource(R.string.papelera_viaje_cerrado)
+        is AvisoDeGastos.VaciadaSalvoRestaurados -> stringResource(R.string.papelera_vaciada_salvo, aviso.eliminados, aviso.restaurados)
+        AvisoDeGastos.NoSePudoEliminar -> stringResource(R.string.papelera_no_se_pudo_eliminar)
+        is AvisoDeGastos.PapeleraVaciada -> pluralStringResource(R.plurals.papelera_vaciada, aviso.cuantos, aviso.cuantos)
+        is AvisoDeGastos.NoSeVacio -> pluralStringResource(R.plurals.papelera_no_se_vacio, aviso.quedaron, aviso.quedaron)
         null -> null
     }
     var ultimoTexto by remember { mutableStateOf<String?>(null) }
@@ -152,7 +183,7 @@ fun AvisoDeAbajo(aviso: AvisoDeGastos?, alDeshacer: () -> Unit, modifier: Modifi
             val conDeshacer = ultimo is AvisoDeGastos.Guardado || ultimo is AvisoDeGastos.EnPapelera
             AvisoBreve(
                 it, accion = if (conDeshacer) stringResource(R.string.hoy_deshacer) else null, alTocarAccion = alDeshacer,
-                salioMal = ultimo == AvisoDeGastos.NoSePudoDeshacer || ultimo == AvisoDeGastos.NoSePudoRestaurar,
+                salioMal = ultimo?.salioMal == true,
             )
         }
     }
@@ -161,3 +192,11 @@ fun AvisoDeAbajo(aviso: AvisoDeGastos?, alDeshacer: () -> Unit, modifier: Modifi
 /** "jueves 26 de febrero" (puede ser un pago previo, de otro mes). */
 fun diaParaLeer(dia: String): String =
     java.time.LocalDate.parse(dia).dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.forLanguageTag("es")) + " " + Formatos.fechaLarga(dia)
+
+/** El símbolo y el número de un monto bajan juntos de renglón. */
+fun String.sinCorte(): String = replace(' ', '\u00A0')
+
+/** Un nombre largo no puede hacer que el aviso tape media pantalla. */
+fun String.acortado(maximo: Int = 30): String =
+    // sin dejar medio emoji (los dos caracteres que lo forman van juntos)
+    if (length <= maximo) this else take(maximo - 1).dropLastWhile { it.isHighSurrogate() }.trimEnd() + "…"

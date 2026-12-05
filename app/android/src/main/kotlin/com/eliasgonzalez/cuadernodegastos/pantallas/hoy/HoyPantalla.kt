@@ -2,7 +2,9 @@
 // cómo empezar). Las partes viven en `partes/`.
 package com.eliasgonzalez.cuadernodegastos.pantallas.hoy
 
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.AvisoDeAbajo
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.BarraDelViaje
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.espacioBajoLosBotones
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.AbajoDeLaLista
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.AvisoDeGastos
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -30,10 +32,7 @@ import androidx.compose.ui.unit.sp
 import com.eliasgonzalez.cuadernodegastos.R
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.FilaDeGasto
 import com.eliasgonzalez.cuadernodegastos.pantallas.hoy.partes.TarjetaDelDia
-import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.BarraInferior
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.BarraSuperior
-import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.Pestana
-import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.BotonFlotante
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.IndicadorDeSincronizacion
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 import com.eliasgonzalez.cuadernodegastos.ui.tema.TemaCuaderno
@@ -45,15 +44,10 @@ data class AccionesDeHoy(
     val alIrA: (Int) -> Unit = {},
     val alDeshacerGasto: () -> Unit = {},
     val alAbrirGasto: (String) -> Unit = {},
+    val alAbrirPapelera: () -> Unit = {},
 )
 
 private val margenDelVacio = 32.dp
-
-/** Lo que queda libre al final de la lista para que el botón de cargar no tape el último gasto. */
-private val espacioBajoLaLista = 96.dp
-
-/** Lo que ocupa el botón de cargar desde abajo (alto, margen y un respiro): el aviso va más arriba. */
-private val arribaDelBoton = 96.dp
 
 
 @Composable
@@ -76,7 +70,7 @@ fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos
                             Text(stringResource(R.string.hoy_vacio_texto), style = Tema.texto.cuerpo, color = Tema.colores.apagado, textAlign = TextAlign.Center)
                         }
                     }
-                    item { Spacer(Modifier.height(espacioBajoLaLista)) }
+                    item { Spacer(Modifier.height(espacioBajoLosBotones())) }
                 } else {
                     item {
                         Text(
@@ -86,21 +80,12 @@ fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos
                     }
                     itemsIndexed(estado.gastos, key = { _, g -> g.id }) { i, g -> FilaDeGasto(g, ultima = i == estado.gastos.lastIndex) { acciones.alAbrirGasto(g.id) } }
                     // que el último gasto no quede tapado por el botón de cargar
-                    item { Spacer(Modifier.height(espacioBajoLaLista)) }
+                    item { Spacer(Modifier.height(espacioBajoLosBotones())) }
                 }
             }
-            BotonFlotante(stringResource(R.string.hoy_cargar), acciones.alCargarGasto, Modifier.align(Alignment.BottomCenter).padding(bottom = Tema.espacios.l))
-            // abajo, justo arriba del botón de cargar (sin taparlo)
-            AvisoDeAbajo(aviso, acciones.alDeshacerGasto, Modifier.align(Alignment.BottomCenter).padding(horizontal = Tema.espacios.l).padding(bottom = arribaDelBoton))
+            AbajoDeLaLista(aviso, acciones.alDeshacerGasto, estado.enPapelera, acciones.alAbrirPapelera, acciones.alCargarGasto, Modifier.align(Alignment.BottomCenter))
             }
-            BarraInferior(
-                listOf(
-                    Pestana("🏠", stringResource(R.string.pestana_hoy), true) { acciones.alIrA(0) },
-                    Pestana("📒", stringResource(R.string.pestana_gastos), false) { acciones.alIrA(1) },
-                    Pestana("📊", stringResource(R.string.pestana_resumen), false) { acciones.alIrA(2) },
-                    Pestana("🧳", stringResource(R.string.pestana_viaje), false) { acciones.alIrA(3) },
-                ),
-            )
+            BarraDelViaje(0, acciones.alIrA)
     }
 }
 

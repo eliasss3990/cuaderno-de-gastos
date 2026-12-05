@@ -111,6 +111,6 @@ fun BotonFlotante(texto: String, alTocar: () -> Unit, modifier: Modifier = Modif
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 30.dp),
     ) {
-        Text("＋  $texto", style = Tema.texto.botonFlotante)
+        Text("＋  $texto", style = Tema.texto.botonFlotante, textAlign = TextAlign.Center)
     }
 }

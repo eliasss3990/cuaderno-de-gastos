@@ -3,6 +3,7 @@
 // bloquean: el trabajo pasa a un hilo propio (la base y el Keystore no se tocan desde el hilo principal).
 package com.eliasgonzalez.cuadernodegastos.sincronizacion
 
+import com.eliasgonzalez.cuadernodegastos.dominio.sincronizacion.ResultadoDePapelera
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Reloj
 import com.eliasgonzalez.cuadernodegastos.datos.AlmacenSqlite
 import com.eliasgonzalez.cuadernodegastos.datos.BaseSql
@@ -167,9 +168,14 @@ class Sincronizacion(
      * lanza: la pantalla no deja cargar en ese caso. Desde cualquier hilo: `delViaje`
      * se sincroniza sobre `porViaje`.
      */
-    fun registrar(viaje: String, op: (Sincronizador) -> Operacion): Resultado {
+    fun registrar(viaje: String, op: (Sincronizador) -> Operacion): Resultado = cambiar(viaje) { it.registrar(op(it)) }
+
+    /** Como [registrar], para restaurar o eliminar desde la papelera. */
+    fun registrarEnPapelera(viaje: String, op: (Sincronizador) -> Operacion): ResultadoDePapelera = cambiar(viaje) { it.registrarEnPapelera(op(it)) }
+
+    private fun <T> cambiar(viaje: String, hacer: (Sincronizador) -> T): T {
         val d = delViaje(viaje) ?: throw ViajeNoVinculado()
-        val r = d.sinc.registrar(op(d.sinc))
+        val r = hacer(d.sinc)
         _cambios.update { it + 1 }
         alCambioLocal(viaje)
         return r

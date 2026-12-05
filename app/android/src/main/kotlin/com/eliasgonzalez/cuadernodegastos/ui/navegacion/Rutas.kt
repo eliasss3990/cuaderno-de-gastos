@@ -10,12 +10,15 @@ object Rutas {
     const val GASTOS = "gastos/{viaje}"
     const val DETALLE = "detalle/{viaje}/{gasto}"
     const val EDITAR = "editar/{viaje}/{gasto}"
+    const val PAPELERA = "papelera/{viaje}"
 
     fun hoy(viaje: String) = "hoy/$viaje"
 
     fun cargarGasto(viaje: String) = "gasto/$viaje"
 
     fun gastos(viaje: String) = "gastos/$viaje"
+
+    fun papelera(viaje: String) = "papelera/$viaje"
 
     fun detalle(viaje: String, gasto: String) = "detalle/$viaje/$gasto"
 

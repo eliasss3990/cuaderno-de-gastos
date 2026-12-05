@@ -38,6 +38,7 @@ object ArmadoDeGastos {
             cargando = false, delViaje = g.delViaje.map(::dia), preparacion = g.preparacion.map(::dia), sincronizacion = texto, tono = tono,
             antesDe = g.viaje.fechaInicio?.let { LocalDate.parse(it).let { d -> "${d.dayOfMonth} ${meses[d.monthValue - 1].lowercase()}" } },
             totalPreparacion = prep.takeIf { it.isNotEmpty() }?.let(::montos),
+            enPapelera = g.enPapelera,
         )
     }
 }

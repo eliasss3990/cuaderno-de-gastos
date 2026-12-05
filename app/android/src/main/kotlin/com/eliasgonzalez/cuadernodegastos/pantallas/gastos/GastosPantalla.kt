@@ -1,6 +1,8 @@
 // Gastos: los del viaje (o los de la preparación) día por día, con lo gastado cada día; tocar uno abre su detalle.
 package com.eliasgonzalez.cuadernodegastos.pantallas.gastos
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.BarraDelViaje
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.espacioBajoLosBotones
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -37,14 +39,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.eliasgonzalez.cuadernodegastos.R
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.AvisoDeAbajo
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.AbajoDeLaLista
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.AvisoDeGastos
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.FilaDeGasto
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.GastoEnPantalla
-import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.BarraInferior
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.BarraSuperior
-import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.Pestana
-import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.BotonFlotante
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.ChipDeOpcion
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.IndicadorDeSincronizacion
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
@@ -56,10 +55,8 @@ data class AccionesDeGastos(
     val alCargarGasto: () -> Unit = {},
     val alIrA: (Int) -> Unit = {},
     val alDeshacer: () -> Unit = {},
+    val alAbrirPapelera: () -> Unit = {},
 )
-
-/** Lo que queda libre al final para que el botón de cargar no tape el último gasto, y dónde va el aviso. */
-private val espacioBajoLaLista = 96.dp
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
@@ -136,22 +133,14 @@ fun GastosPantalla(estado: GastosEstado, pestana: Int, acciones: AccionesDeGasto
                         Column(Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)) { FilaDeGasto(g, ultima = i == d.gastos.lastIndex) { acciones.alAbrirGasto(g.id) } }
                     }
                 }
-                item { Spacer(Modifier.height(espacioBajoLaLista)) }
+                item { Spacer(Modifier.height(espacioBajoLosBotones())) }
             }
             // al desplazar, una línea (encima de todo, también del día fijo) marca dónde la lista pasa por debajo de las pestañas
             if (desplazamiento.canScrollBackward) HorizontalDivider(color = Tema.colores.linea)
             }
-            BotonFlotante(stringResource(R.string.hoy_cargar), acciones.alCargarGasto, Modifier.align(Alignment.BottomCenter).padding(bottom = Tema.espacios.l))
-            AvisoDeAbajo(aviso, acciones.alDeshacer, Modifier.align(Alignment.BottomCenter).padding(horizontal = Tema.espacios.l).padding(bottom = espacioBajoLaLista))
+            AbajoDeLaLista(aviso, acciones.alDeshacer, estado.enPapelera, acciones.alAbrirPapelera, acciones.alCargarGasto, Modifier.align(Alignment.BottomCenter))
         }
-        BarraInferior(
-            listOf(
-                Pestana("🏠", stringResource(R.string.pestana_hoy), false) { acciones.alIrA(0) },
-                Pestana("📒", stringResource(R.string.pestana_gastos), true) { acciones.alIrA(1) },
-                Pestana("📊", stringResource(R.string.pestana_resumen), false) { acciones.alIrA(2) },
-                Pestana("🧳", stringResource(R.string.pestana_viaje), false) { acciones.alIrA(3) },
-            ),
-        )
+        BarraDelViaje(1, acciones.alIrA)
     }
 }
 

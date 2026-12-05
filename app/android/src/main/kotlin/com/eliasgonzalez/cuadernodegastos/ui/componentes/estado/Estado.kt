@@ -1,6 +1,7 @@
 // Piezas chicas de estado: el chip, el indicador de sincronización y el ícono redondo.
 package com.eliasgonzalez.cuadernodegastos.ui.componentes.estado
 
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.BorderStroke
@@ -143,14 +144,14 @@ fun ChipDeOpcion(
 
 /** Una acción con forma de chip (por ejemplo, completar un campo con algo ya usado): se anuncia como botón. */
 @Composable
-fun ChipDeAccion(texto: String, alTocar: () -> Unit, modifier: Modifier = Modifier) {
+fun ChipDeAccion(texto: String, alTocar: () -> Unit, modifier: Modifier = Modifier, habilitado: Boolean = true) {
     val forma = Tema.formas.chip
     val fuente = remember { MutableInteractionSource() }
-    Box(modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).clickable(role = Role.Button, interactionSource = fuente, indication = null, onClick = alTocar), contentAlignment = Alignment.Center) {
+    Box(modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).clickable(enabled = habilitado, role = Role.Button, interactionSource = fuente, indication = null, onClick = alTocar), contentAlignment = Alignment.Center) {
         Text(
-            texto, style = Tema.texto.cuerpo, color = Tema.colores.principal, maxLines = 1, textAlign = TextAlign.Center,
+            texto, style = Tema.texto.cuerpo, color = if (habilitado) Tema.colores.principal else Tema.colores.apagado, maxLines = 1, textAlign = TextAlign.Center,
             modifier = Modifier.heightIn(min = 40.dp).clip(forma).indication(fuente, ripple()).background(Tema.colores.superficie, forma)
-                .border(BorderStroke(1.dp, Tema.colores.bordeDeCampo), forma).padding(horizontal = 14.dp, vertical = 9.dp),
+                .border(BorderStroke(1.dp, if (habilitado) Tema.colores.bordeDeCampo else Tema.colores.linea), forma).wrapContentHeight(Alignment.CenterVertically).padding(horizontal = 14.dp, vertical = 9.dp),
         )
     }
 }

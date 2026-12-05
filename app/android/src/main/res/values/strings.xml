@@ -158,4 +158,38 @@
     <string name="detalle_restaurando">Restaurando…</string>
     <string name="detalle_no_se_pudo_restaurar">No se pudo restaurar. Probá de nuevo.</string>
     <string name="gastos_sin_inicio">El viaje todavía no tiene fecha de salida: por ahora todo cuenta como del viaje.</string>
+    <string name="papelera_titulo">Papelera</string>
+    <string name="papelera_explica">Es una sola para todos. Cualquiera puede restaurar o eliminar para siempre. Lo último que se borró aparece primero.</string>
+    <string name="papelera_vacia">La papelera está vacía.</string>
+    <string name="papelera_borrado_por">Borrado por %1$s</string>
+    <string name="papelera_eliminar">Eliminar para siempre</string>
+    <string name="papelera_eliminar_titulo">¿Eliminar para siempre?</string>
+    <string name="papelera_eliminar_texto">%1$s · %2$s. No se puede deshacer.</string>
+    <string name="papelera_vaciar">Vaciar la papelera…</string>
+    <string name="papelera_vaciar_titulo">¿Vaciar la papelera?</string>
+    <string name="papelera_vaciar_si">Vaciar la papelera</string>
+    <string name="papelera_vaciando">Vaciando…</string>
+    <string name="papelera_eliminado">Eliminado para siempre: %1$s · %2$s</string>
+    <string name="papelera_restaurado">Restaurado: %1$s · %2$s</string>
+    <string name="papelera_ya_eliminado">Ese gasto ya se había eliminado.</string>
+    <string name="papelera_lo_restauraron">No se eliminó %1$s: ya lo restauraron.</string>
+    <string name="papelera_vaciada_salvo">Eliminados: %1$d. Sin eliminar porque ya los restauraron: %2$d.</string>
+    <string name="papelera_viaje_cerrado">El viaje ya terminó: la papelera no se puede cambiar.</string>
+    <string name="papelera_no_se_pudo_eliminar">No se pudo eliminar. Probá de nuevo.</string>
+    <plurals name="papelera_con_gastos">
+        <item quantity="one">Papelera, %1$d gasto</item>
+        <item quantity="other">Papelera, %1$d gastos</item>
+    </plurals>
+    <plurals name="papelera_vaciar_texto">
+        <item quantity="one">Se elimina para siempre el gasto de la papelera. No se puede deshacer.</item>
+        <item quantity="other">Se eliminan para siempre los %1$d gastos de la papelera. No se puede deshacer.</item>
+    </plurals>
+    <plurals name="papelera_vaciada">
+        <item quantity="one">Se eliminó %1$d gasto</item>
+        <item quantity="other">Se eliminaron %1$d gastos</item>
+    </plurals>
+    <plurals name="papelera_no_se_vacio">
+        <item quantity="one">No se pudo eliminar %1$d gasto. Probá de nuevo.</item>
+        <item quantity="other">No se pudieron eliminar %1$d gastos. Probá de nuevo.</item>
+    </plurals>
 </resources>
