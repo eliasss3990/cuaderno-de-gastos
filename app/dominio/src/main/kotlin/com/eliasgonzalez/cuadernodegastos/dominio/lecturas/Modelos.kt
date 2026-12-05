@@ -62,6 +62,10 @@ data class GastoFijo(
     val metodoPago: String?,
     /** Cuándo se marcó pagado (ms epoch UTC); null si está pendiente. */
     val pagadoEn: Long?,
+    val unidad: String? = null,
+    val aliasTarjeta: String? = null,
+    val lugar: String? = null,
+    val nota: String? = null,
 ) {
     /** No desborda: la validación rechaza un fijo cuyo total no entra. */
     val totalMinor: Long get() = montoUnitarioMinor * cantidad
