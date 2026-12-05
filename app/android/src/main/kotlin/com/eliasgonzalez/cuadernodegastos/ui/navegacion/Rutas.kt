@@ -12,6 +12,7 @@ object Rutas {
     const val EDITAR = "editar/{viaje}/{gasto}"
     const val PAPELERA = "papelera/{viaje}"
     const val VIAJE = "viaje/{viaje}"
+    const val ACTUALIZAR = "actualizar"
     const val INVITAR = "invitar/{viaje}?reemplaza={reemplaza}"
 
     fun hoy(viaje: String) = "hoy/$viaje"
