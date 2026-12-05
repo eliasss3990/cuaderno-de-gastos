@@ -1,5 +1,10 @@
 package com.eliasgonzalez.cuadernodegastos.pantallas.hoy
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.GastoEnPantalla
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.AvisoDeGastos
 import androidx.compose.runtime.getValue
@@ -125,5 +130,15 @@ class HoyPantallaTest {
         compose.setContent { TemaCuaderno { HoyPantalla(dia, AccionesDeHoy(alAbrirGasto = { abierto = it })) } }
         compose.onNodeWithText("Peaje", useUnmergedTree = true).performClick()
         assertEquals("2", abierto)
+    }
+
+    @Test
+    fun laPapeleraEstaJuntoAlBotonConSuCantidad() {
+        var papelera = 0
+        compose.setContent { TemaCuaderno { HoyPantalla(dia.copy(enPapelera = 2), AccionesDeHoy(alAbrirPapelera = { papelera++ })) } }
+        compose.onRoot().captureRoboImage("build/capturas/hoy-con-papelera.png")
+        compose.onNodeWithContentDescription("Papelera, 2 gastos").assertWidthIsAtLeast(48.dp)
+        compose.onNodeWithContentDescription("Papelera, 2 gastos").performTouchInput { click(center) }
+        assertEquals(1, papelera)
     }
 }

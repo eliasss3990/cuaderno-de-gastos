@@ -2,6 +2,9 @@
 // programada la tarea periódica (con la app cerrada, como máximo cada 15 min y solo con red).
 package com.eliasgonzalez.cuadernodegastos
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CoroutineScope
 import android.net.Network
 import android.net.ConnectivityManager
 import android.app.Application
@@ -48,6 +51,9 @@ class CuadernoApp : Application() {
             tiempos = TiemposDelCoordinador(BuildConfig.CIERRE_EN_SEGUNDO_PLANO_MS, BuildConfig.CONSULTA_DE_RESPALDO_MS),
         )
     }
+
+    /** Para lo que tiene que terminar y avisar aunque se salga de la pantalla. */
+    val alcance: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     /** Crear un viaje y unirse (bloquea: fuera del hilo principal). */
     val viajes: ServicioDeViajes by lazy {

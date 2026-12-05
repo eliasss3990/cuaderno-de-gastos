@@ -17,6 +17,7 @@ data class GastosEstado(
     val antesDe: String? = null,
     /** Lo que suma la preparación por moneda ("₲ 2.140.000 · R$ 50,00"), o null si no hay. */
     val totalPreparacion: String? = null,
+    val enPapelera: Int = 0,
     val sincronizacion: String = "",
     val tono: Tono = Tono.BIEN,
 )

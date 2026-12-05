@@ -1,5 +1,7 @@
 package com.eliasgonzalez.cuadernodegastos.dominio.sincronizacion
 
+import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.LectorDelViaje
+import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeGastos
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Hlc
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Reloj
 import com.eliasgonzalez.cuadernodegastos.dominio.operaciones.AlmacenMemoria
@@ -540,5 +542,59 @@ class SincronizadorTest {
         s.aplicarBajada(listOf(delServidor("expense.create", "expense", gasto, """{"monto_minor":5,"moneda":"PYG","categoria_id":"otro","cuando_ocurrio":1,"dia_imputado":"2027-02-18"}""", marca(t0 + 60_000, otro, 4))), t0)
         val m = Reloj.parsear(s.nuevaMarca())!!
         assertTrue(m.ms > t0 + 60_000 || (m.ms == t0 + 60_000 && m.contador > 4))
+    }
+
+    private fun bajar(s: Sincronizador, tipo: String, payload: String?, ms: Long, autor: String? = null, id: String = gasto) =
+        s.aplicarBajada(listOf(delServidor(tipo, "expense", id, payload, marca(ms, otro)).copy(autor = autor)), hora)
+
+    private fun purga(s: Sincronizador) = CargaDeGastos.eliminarParaSiempre(gasto, opId(), s.nuevaMarca())
+
+    private fun restauracion(s: Sincronizador) = CargaDeGastos.restaurar(gasto, opId(), s.nuevaMarca())
+
+    @Test
+    fun desdeLaPapeleraNoSePurgaLoQueOtroRestauro() {
+        val (c, s) = celular()
+        s.registrar(alta(s))
+        bajar(s, "expense.delete", """{"eliminado":1}""", hora + 1)
+        bajar(s, "expense.restore", """{"eliminado":0}""", hora + 2)
+        assertEquals(ResultadoDePapelera.RESTAURADO, s.registrarEnPapelera(purga(s)))
+        assertEquals(1, LectorDelViaje(c).gastos().size)
+        // restaurar algo ya restaurado: está como se quería
+        assertEquals(ResultadoDePapelera.HECHO, s.registrarEnPapelera(restauracion(s)))
+    }
+
+    @Test
+    fun desdeLaPapeleraSeRestauraSeEliminaYSeSabeSiYaNoEstaba() {
+        val (c, s) = celular()
+        s.registrar(alta(s))
+        bajar(s, "expense.delete", """{"eliminado":1}""", hora + 1)
+        hora += 10
+        assertEquals(ResultadoDePapelera.HECHO, s.registrarEnPapelera(restauracion(s)))
+        bajar(s, "expense.delete", """{"eliminado":1}""", hora + 100)
+        hora += 200
+        assertEquals(ResultadoDePapelera.HECHO, s.registrarEnPapelera(purga(s)))
+        assertEquals(0, LectorDelViaje(c).gastos().size)
+        assertEquals(ResultadoDePapelera.YA_ELIMINADO, s.registrarEnPapelera(purga(s)))
+        assertEquals(ResultadoDePapelera.YA_ELIMINADO, s.registrarEnPapelera(restauracion(s)))
+    }
+
+    @Test
+    fun quienBorroEsElDeLaMarcaQueGanoNoElQueLlegoUltimo() {
+        val (c, s) = celular()
+        s.registrar(alta(s))
+        bajar(s, "expense.delete", """{"eliminado":1}""", hora + 20, "nuevo")
+        bajar(s, "expense.delete", """{"eliminado":1}""", hora + 10, "viejo")
+        assertEquals("nuevo", LectorDelViaje(c).borrados("expense", listOf(gasto)).getValue(gasto).autor)
+    }
+
+    @Test
+    fun conElViajeCerradoLaPapeleraDiceEseMotivo() {
+        val (_, s) = celular()
+        s.registrar(alta(s))
+        bajar(s, "expense.delete", """{"eliminado":1}""", hora + 1)
+        s.aplicarBajada(listOf(delServidor("trip.update", "trip", viaje, """{"estado_manual":"CERRADO"}""", marca(hora + 2, otro))), hora + 2)
+        hora += 10
+        assertEquals(ResultadoDePapelera.VIAJE_CERRADO, s.registrarEnPapelera(restauracion(s)))
+        assertEquals(ResultadoDePapelera.VIAJE_CERRADO, s.registrarEnPapelera(purga(s)))
     }
 }

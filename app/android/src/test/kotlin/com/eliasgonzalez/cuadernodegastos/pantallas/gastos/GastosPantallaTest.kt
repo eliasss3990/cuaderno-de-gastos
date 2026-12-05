@@ -1,5 +1,7 @@
 package com.eliasgonzalez.cuadernodegastos.pantallas.gastos
 
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.AvisoDeGastos
@@ -107,5 +109,24 @@ class GastosPantallaTest {
         compose.onNodeWithText("El viaje todavía no tiene fecha de salida", substring = true).assertExists()
         estado = GastosEstado(cargando = false, noSePudoLeer = true)
         compose.onNodeWithText("No se pudieron leer los gastos.").assertExists()
+    }
+
+    @Test
+    fun laPapeleraVaciaEstaIgualJuntoAlBoton() {
+        var papelera = 0
+        compose.setContent { TemaCuaderno { GastosPantalla(lista, 0, AccionesDeGastos(alAbrirPapelera = { papelera++ })) } }
+        compose.onNodeWithContentDescription("Papelera").performTouchInput { click(center) }
+        assertEquals(1, papelera)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp-xxhdpi")
+    fun conLetraAlDobleLaPapeleraNoQuedaTapada() {
+        org.robolectric.RuntimeEnvironment.setFontScale(2f)
+        var papelera = 0
+        compose.setContent { TemaCuaderno { GastosPantalla(lista.copy(enPapelera = 12), 0, AccionesDeGastos(alAbrirPapelera = { papelera++ })) } }
+        compose.onRoot().captureRoboImage("build/capturas/gastos-papelera-letra-200.png")
+        compose.onNodeWithContentDescription("Papelera, 12 gastos").performTouchInput { click(center) }
+        assertEquals(1, papelera)
     }
 }

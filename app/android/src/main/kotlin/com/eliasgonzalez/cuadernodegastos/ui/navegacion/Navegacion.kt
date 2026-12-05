@@ -1,6 +1,9 @@
 // El grafo de navegación: solo conecta rutas con pantallas y les da sus dependencias; cada pantalla vive en su carpeta.
 package com.eliasgonzalez.cuadernodegastos.ui.navegacion
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.papelera.PapeleraViewModel
+import com.eliasgonzalez.cuadernodegastos.pantallas.papelera.PapeleraPantalla
+import com.eliasgonzalez.cuadernodegastos.pantallas.papelera.AccionesDePapelera
 import com.eliasgonzalez.cuadernodegastos.pantallas.gastos.GastosEstado
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -64,7 +67,7 @@ fun Navegacion(viajeInicial: String?) {
     val app = LocalContext.current.applicationContext as CuadernoApp
     val celular = android.os.Build.MODEL
     val accesibilidad = LocalContext.current.getSystemService(AccessibilityManager::class.java)
-    // un solo aviso para toda la app: lo ven Hoy y Gastos (no se pierde al pasar de una a otra)
+    // un solo aviso para toda la app: lo ven Hoy, Gastos y la papelera (no se pierde al pasar de una a otra)
     val avisos = viewModel {
         AvisosViewModel(
             deshacerAlta = { viaje, id -> app.sincronizacion.registrar(viaje) { sinc -> CargaDeGastos.deshacerAlta(id, Ids.nuevo(), sinc.nuevaMarca()) } },
@@ -137,6 +140,7 @@ fun Navegacion(viajeInicial: String?) {
                 AccionesDeHoy(
                     alCargarGasto = { if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.cargarGasto(viaje)) },
                     alDeshacerGasto = avisos::alDeshacer,
+                    alAbrirPapelera = { if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.papelera(viaje)) },
                     alAbrirGasto = { id -> if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.detalle(viaje, id)) },
                     alIrA = { p -> if (p == 1 && nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.gastos(viaje)) { launchSingleTop = true } },
                 ),
@@ -165,8 +169,45 @@ fun Navegacion(viajeInicial: String?) {
                     // Hoy queda siempre debajo: volver a Hoy es sacar Gastos
                     alIrA = { p -> if (p == 0) salirDe(nav, Rutas.GASTOS) },
                     alDeshacer = avisos::alDeshacer,
+                    alAbrirPapelera = { if (nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.papelera(viaje)) },
                 ),
                 aviso,
+            )
+        }
+        composable(Rutas.PAPELERA) { entrada ->
+            val viaje = entrada.arguments?.getString("viaje").orEmpty()
+            val s = app.sincronizacion
+            val vm = viewModel {
+                PapeleraViewModel(
+                    { s.lector(viaje) }, { s.pendientes(viaje) }, s.cambios, s.estados.map { it[viaje] },
+                    restaurar = { id -> s.registrarEnPapelera(viaje) { sinc -> CargaDeGastos.restaurar(id, Ids.nuevo(), sinc.nuevaMarca()) } },
+                    eliminar = { id -> s.registrarEnPapelera(viaje) { sinc -> CargaDeGastos.eliminarParaSiempre(id, Ids.nuevo(), sinc.nuevaMarca()) } },
+                    avisar = { avisos.mostrar(viaje, it) },
+                    alcance = app.alcance,
+                )
+            }
+            val e by vm.estado.collectAsState()
+            val enCurso by vm.enCurso.collectAsState()
+            val vaciando by vm.vaciando.collectAsState()
+            val desde = remember(entrada) { if (nav.previousBackStackEntry?.destination?.route == Rutas.GASTOS) 1 else 0 }
+            PapeleraPantalla(
+                e,
+                AccionesDePapelera(
+                    alVolver = { salirDe(nav, Rutas.PAPELERA) },
+                    alAbrirGasto = { id -> if (nav.currentDestination?.route == Rutas.PAPELERA) nav.navigate(Rutas.detalle(viaje, id)) },
+                    alRestaurar = vm::alRestaurar,
+                    alEliminar = vm::alEliminar,
+                    alVaciar = vm::alVaciar,
+                    alDeshacer = avisos::alDeshacer,
+                    alIrA = { p ->
+                        if (p == desde) salirDe(nav, Rutas.PAPELERA)
+                        else if (nav.currentDestination?.route == Rutas.PAPELERA) {
+                            if (p == 0) nav.popBackStack(Rutas.HOY, inclusive = false)
+                            else if (p == 1) nav.navigate(Rutas.gastos(viaje)) { popUpTo(Rutas.HOY) }
+                        }
+                    },
+                ),
+                enCurso = enCurso, vaciando = vaciando, aviso = aviso, desde = desde,
             )
         }
         composable(Rutas.DETALLE) { entrada ->

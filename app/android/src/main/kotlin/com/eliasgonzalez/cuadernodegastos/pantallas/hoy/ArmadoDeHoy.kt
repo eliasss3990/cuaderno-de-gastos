@@ -58,6 +58,7 @@ object ArmadoDeHoy {
             },
             gastos = r.ultimos.map { filaDe(it, monedas.mapValues { m -> m.value.moneda }, zona) },
             sincronizacion = texto,
+            enPapelera = r.enPapelera,
             tono = tono,
         )
     }

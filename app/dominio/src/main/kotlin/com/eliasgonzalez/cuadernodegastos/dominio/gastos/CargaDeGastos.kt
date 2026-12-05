@@ -138,9 +138,12 @@ object CargaDeGastos {
     fun restaurar(gastoId: String, opId: String, marca: String): Operacion =
         Operacion(opId, "expense.restore", "expense", gastoId, marca, JsonObject(mapOf("eliminado" to JsonPrimitive(0))), 1)
 
-    /** Deshacer un alta recién hecha: el gasto se elimina del todo (no va a la papelera, que es para lo que se borra a mano). */
-    fun deshacerAlta(gastoId: String, opId: String, marca: String): Operacion =
+    /** Elimina el gasto para siempre (desde la papelera): no se puede recuperar. */
+    fun eliminarParaSiempre(gastoId: String, opId: String, marca: String): Operacion =
         Operacion(opId, "expense.purge", "expense", gastoId, marca, JsonObject(emptyMap()), 1)
+
+    /** Deshacer un alta recién hecha: el gasto se elimina del todo (no va a la papelera, que es para lo que se borra a mano). */
+    fun deshacerAlta(gastoId: String, opId: String, marca: String): Operacion = eliminarParaSiempre(gastoId, opId, marca)
 
     /** Hasta `cuantos` valores distintos ya usados de un campo (lugar, concepto, alias), del más reciente al más viejo. */
     fun sugerencias(gastos: List<Gasto>, campo: (Gasto) -> String?, cuantos: Int = 5): List<String> =

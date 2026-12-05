@@ -90,4 +90,38 @@ class ListaDeGastosTest {
         assertTrue(l.delViaje.single { it.dia == "2027-02-15" }.gastos.any { it.gasto.id == "018f3a6e-2000-7000-8000-0000000009fe" })
         assertTrue(l.preparacion.none { it.dia == "2027-02-15" })
     }
+
+    private var n = 0x9a0
+
+    private fun aplicar(tipo: String, id: String, payload: String, quien: String? = null) {
+        n++
+        val op = Operacion(
+            "018f3a6e-9000-7000-8000-000000000${n.toString(16)}", tipo, "expense", id,
+            Reloj.formatear(Hlc(ViajeDeEjemplo.HOY_MS + n, 0, "018f3a6e-0000-7000-8000-0000000000ff")),
+            kotlinx.serialization.json.Json.parseToJsonElement(payload).jsonObject, 1,
+        )
+        assertTrue(Ingesta(ej.almacen) { ViajeDeEjemplo.HOY_MS + 10_000 }.procesar(op) is Resultado.Aceptada)
+        if (quien != null) ej.almacen.fijarAutor(op.opId, ej.integrantes.getValue(quien))
+    }
+
+    @Test
+    fun laPapeleraVaDeLoEnviadoMasRecienteALoMasViejoYSeCuenta() {
+        val antes = ListaDeGastos.papelera(lector)!!
+        val vivos = lector.gastos().filter { !it.eliminado }.take(2)
+        aplicar("expense.delete", vivos[0].id, """{"eliminado":1}""", "mama")
+        aplicar("expense.delete", vivos[1].id, """{"eliminado":1}""")
+        val p = ListaDeGastos.papelera(lector)!!
+        assertEquals(listOf(vivos[1].id, vivos[0].id), p.take(2).map { it.gasto.gasto.id })
+        assertEquals(antes.size + 2, p.size)
+        assertEquals(p.size, ListaDeGastos.armar(lector)!!.enPapelera)
+        assertEquals(p.size, Hoy.resumen(lector, ViajeDeEjemplo.HOY_MS)!!.enPapelera)
+        assertTrue(p.all { it.gasto.gasto.eliminado })
+        // quién lo mandó (no quién lo cargó); si no se sabe, null
+        assertEquals(ej.integrantes.getValue("mama"), p[1].borradoPor?.id)
+        assertNull(p[0].borradoPor)
+        // restaurado, sale de la papelera
+        aplicar("expense.restore", vivos[1].id, """{"eliminado":0}""")
+        assertTrue(ListaDeGastos.papelera(lector)!!.none { it.gasto.gasto.id == vivos[1].id })
+        assertNull(ListaDeGastos.papelera(LectorDelViaje(AlmacenMemoria())))
+    }
 }

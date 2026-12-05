@@ -1,5 +1,5 @@
 // La lista de gastos por día: los del viaje (desde el inicio) y los de la preparación (antes), cada día con su total
-// por moneda. Lo de la papelera no aparece.
+// por moneda. Lo de la papelera no aparece ahí: tiene su propia lista.
 package com.eliasgonzalez.cuadernodegastos.dominio.lecturas
 
 data class DiaDeGastos(
@@ -16,7 +16,12 @@ data class GastosDelViaje(
     /** Del día más nuevo al más viejo. */
     val delViaje: List<DiaDeGastos>,
     val preparacion: List<DiaDeGastos>,
+    /** Cuántos gastos hay en la papelera. */
+    val enPapelera: Int = 0,
 )
+
+/** Un gasto de la papelera, con quién lo mandó ahí (null si no se sabe). */
+data class GastoBorrado(val gasto: GastoDeHoy, val borradoPor: Integrante?)
 
 object ListaDeGastos {
     /** Null si el viaje todavía no está. */
@@ -24,7 +29,7 @@ object ListaDeGastos {
         val viaje = lector.viaje() ?: return null
         val categorias = lector.categorias().associateBy { it.id }
         val integrantes = lector.integrantes().associateBy { it.id }
-        val vivos = lector.gastos().filter { !it.eliminado }
+        val (borrados, vivos) = lector.gastos().partition { it.eliminado }
         // sin fecha de inicio todavía no hay preparación: todo es del viaje
         val (antes, durante) = vivos.partition { viaje.fechaInicio != null && it.diaImputado < viaje.fechaInicio }
         fun porDia(l: List<Gasto>) = l.groupBy { it.diaImputado }.toSortedMap(reverseOrder()).map { (dia, deEseDia) ->
@@ -35,7 +40,22 @@ object ListaDeGastos {
                     .map { GastoDeHoy(it, categorias[it.categoriaId], it.autor?.let(integrantes::get)) },
             )
         }
-        return GastosDelViaje(viaje, porDia(durante), porDia(antes))
+        return GastosDelViaje(viaje, porDia(durante), porDia(antes), borrados.size)
+    }
+
+    /** La papelera, de lo enviado más recientemente a lo más viejo; null si el viaje todavía no está. */
+    fun papelera(lector: LectorDelViaje): List<GastoBorrado>? {
+        lector.viaje() ?: return null
+        val categorias = lector.categorias().associateBy { it.id }
+        val integrantes = lector.integrantes().associateBy { it.id }
+        val gastos = lector.gastos().filter { it.eliminado }
+        val borrados = lector.borrados("expense", gastos.map { it.id })
+        return gastos.sortedWith(compareByDescending<Gasto> { borrados[it.id]?.marca.orEmpty() }.thenBy { it.id }).map { g ->
+            GastoBorrado(
+                GastoDeHoy(g, categorias[g.categoriaId], g.autor?.let(integrantes::get)),
+                borrados[g.id]?.autor?.let(integrantes::get),
+            )
+        }
     }
 
     /** Un gasto con su categoría y quién lo cargó, también si está en la papelera; null si no existe. */

@@ -24,4 +24,5 @@ data class HoyEstado(
     val gastos: List<GastoEnPantalla> = emptyList(),
     val sincronizacion: String = "",
     val tono: Tono = Tono.BIEN,
+    val enPapelera: Int = 0,
 )
