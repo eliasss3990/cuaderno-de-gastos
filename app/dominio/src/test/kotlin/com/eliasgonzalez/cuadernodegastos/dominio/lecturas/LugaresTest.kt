@@ -41,6 +41,23 @@ class LugaresTest {
     }
 
     @Test
+    fun alLugarLoUbicaPrimeroLoElegidoAManoYNoLoAnotadoOtroDia() {
+        a.crearEntidad("trip", "t1")
+        for ((k, v) in mapOf("nombre" to "V", "zona_horaria" to "UTC")) a.escribirCampo("trip", "t1", k, JsonPrimitive(v), marca)
+        val dia = 1_799_150_000_000L // 2027-01-05 en UTC
+        fun g(id: String, cuando: Long, lat: Double, precision: Double?) {
+            a.crearEntidad("expense", id)
+            val c = mapOf("monto_minor" to 1, "moneda" to "PYG", "categoria_id" to "x", "cuando_ocurrio" to cuando, "dia_imputado" to "2027-01-05", "lugar" to "P", "lat" to lat, "lon" to 1.0, "precision_m" to precision)
+            for ((k, v) in c) if (v != null) a.escribirCampo("expense", id, k, if (v is String) JsonPrimitive(v) else JsonPrimitive(v as Number), marca)
+        }
+        g("mismoDia", dia, 10.0, 8.0)
+        g("anotadoDespues", dia + 3 * 86_400_000L, 20.0, 5.0)
+        assertEquals(10.0, lugares().single().coordenadas!!.lat, 0.0)
+        g("aMano", dia - 1000, 30.0, null)
+        assertEquals(30.0, lugares().single().coordenadas!!.lat, 0.0)
+    }
+
+    @Test
     fun lasCoordenadasSonLasDelGastoMasRecienteQueLasTengaYValidas() {
         gasto("a", 1, "P", extra = mapOf("lat" to -25.5, "lon" to -54.5))
         gasto("b", 2, "P")

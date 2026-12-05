@@ -108,7 +108,7 @@ class LectorDelViaje(private val cola: Cola) {
                 autor = autores[id],
                 sinConfirmar = ("expense" to id) in sinConfirmar,
                 enCuarentena = ("expense" to id) in enCuarentena,
-                coordenadas = decimal(c, "lat", 90.0)?.let { lat -> decimal(c, "lon", 180.0)?.let { lon -> Coordenadas(lat, lon) } },
+                coordenadas = decimal(c, "lat", 90.0)?.let { lat -> decimal(c, "lon", 180.0)?.let { lon -> Coordenadas(lat, lon, decimal(c, "precision_m", 100_000.0)) } },
             )
         }.sortedWith(compareByDescending<Gasto> { it.cuandoOcurrio }.thenBy { it.id })
     }
