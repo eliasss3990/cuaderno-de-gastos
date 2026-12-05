@@ -64,6 +64,7 @@ data class AccionesDeViaje(
     val alActualizar: () -> Unit = {},
     val alSalirDeLaCopia: () -> Unit = {},
     val alEditarPlan: () -> Unit = {},
+    val alVerFijos: () -> Unit = {},
 )
 
 @Composable
@@ -134,6 +135,7 @@ fun ViajePantalla(estado: ViajeEstado, acciones: AccionesDeViaje, sacado: Sacado
                         }
                     }
                 }
+                BotonSecundario(stringResource(R.string.fijos_titulo), acciones.alVerFijos, Modifier.fillMaxWidth())
                 // el plan lo puede corregir cualquiera de la familia
                 if (!soloLectura) BotonSecundario(stringResource(R.string.plan_editar), acciones.alEditarPlan, Modifier.fillMaxWidth())
                 when {
