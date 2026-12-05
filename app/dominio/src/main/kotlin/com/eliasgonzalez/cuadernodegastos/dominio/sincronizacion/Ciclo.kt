@@ -113,9 +113,13 @@ class Ciclo(
         return FinDelCiclo.AlDia
     }
 
+    /** El dispositivo para el que se armó este ciclo. */
+    private val dispositivo = cola.viajeLocal()?.dispositivo
+
     private fun falla(f: Falla, reintentarEnMs: Long?): FinDelCiclo = when (f) {
         Falla.REVOCADO -> {
-            cola.transaccion { cola.viajeLocal()?.let { cola.guardarViajeLocal(it.copy(revocado = true)) } }
+            // solo si el viaje sigue vinculado con el mismo dispositivo: un ciclo viejo no revoca un vínculo nuevo
+            cola.transaccion { cola.viajeLocal()?.takeIf { it.dispositivo == dispositivo }?.let { cola.guardarViajeLocal(it.copy(revocado = true)) } }
             FinDelCiclo.Revocado
         }
         Falla.APP_DESACTUALIZADA -> FinDelCiclo.AppDesactualizada

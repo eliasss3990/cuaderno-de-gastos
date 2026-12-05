@@ -309,4 +309,16 @@ class CicloTest {
         assertEquals(FinDelCiclo.AlDia, ciclo.correr())
         assertEquals(listOf(2), servidor.lotes)
     }
+
+    @Test
+    fun unCicloViejoNoRevocaUnVinculoNuevo() {
+        val (servidor, c, par) = armar()
+        val ciclo = par.second
+        ciclo.correr()
+        // se volvió a vincular con otro dispositivo; el ciclo viejo recibe recién ahora el rechazo de su token
+        c.guardarViajeLocal(c.viajeLocal()!!.copy(dispositivo = "018f3a6e-0000-7000-8000-00000000000f"))
+        servidor.fallasDeBajada.add(RespuestaDeBajada.Error(Falla.REVOCADO))
+        assertEquals(FinDelCiclo.Revocado, ciclo.correr())
+        assertEquals(false, c.viajeLocal()!!.revocado)
+    }
 }
