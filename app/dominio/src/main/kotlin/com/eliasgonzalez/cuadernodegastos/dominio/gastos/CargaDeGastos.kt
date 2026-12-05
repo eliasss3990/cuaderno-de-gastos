@@ -148,6 +148,17 @@ object CargaDeGastos {
         JsonObject(mapOf("lat" to JsonPrimitive(l.lat), "lon" to JsonPrimitive(l.lon), "precision_m" to JsonPrimitive(l.precisionM), "ubicacion_tomada_en" to JsonPrimitive(l.tomadaEn))), 1,
     )
 
+    /** La ubicación elegida en el mapa: sin precisión ni hora de toma (así se reconoce que se eligió a mano). */
+    fun ubicarAMano(gastoId: String, lat: Double, lon: Double, opId: String, marca: String): Operacion =
+        cambiarUbicacion(gastoId, JsonPrimitive(lat), JsonPrimitive(lon), opId, marca)
+
+    fun quitarUbicacion(gastoId: String, opId: String, marca: String): Operacion = cambiarUbicacion(gastoId, JsonNull, JsonNull, opId, marca)
+
+    private fun cambiarUbicacion(gastoId: String, lat: JsonElement, lon: JsonElement, opId: String, marca: String) = Operacion(
+        opId, "expense.update", "expense", gastoId, marca,
+        JsonObject(mapOf("lat" to lat, "lon" to lon, "precision_m" to JsonNull, "ubicacion_tomada_en" to JsonNull)), 1,
+    )
+
     /** Deshacer un alta recién hecha: el gasto se elimina del todo (no va a la papelera, que es para lo que se borra a mano). */
     fun deshacerAlta(gastoId: String, opId: String, marca: String): Operacion = eliminarParaSiempre(gastoId, opId, marca)
 
