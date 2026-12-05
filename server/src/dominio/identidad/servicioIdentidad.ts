@@ -3,8 +3,8 @@
 // traduce a su respuesta. Todo lo que escribe va en una sola transacción del repositorio de identidad (los almacenes de los
 // viajes comparten su conexión), así que cada operación queda toda o ninguna.
 
-import { aleatorioDelSistema, generarCodigo, generarToken, huellaDeCodigo, huellaDeIp, huellaDeToken, normalizarCodigo, uuidV7, type Aleatorio } from "./credenciales.js";
-import { ViajeCompletoError, type Dispositivo, type RepositorioDeIdentidad } from "./identidad.js";
+import { aleatorioDelSistema, esClaveDeAlta, generarCodigo, generarToken, huellaDeClaveDeAlta, huellaDeCodigo, huellaDeCuerpoDeAlta, huellaDeIp, huellaDeToken, normalizarCodigo, tokenDeAlta, uuidV7, type Aleatorio } from "./credenciales.js";
+import { ViajeCompletoError, type Dispositivo, type RepositorioDeIdentidad, type RutaDeAlta } from "./identidad.js";
 import { MotorOperaciones, type Almacen, type Campos, type Json, type Operacion } from "../operaciones/operaciones.js";
 import { formatearHlc } from "../base/reloj.js";
 import { validarOperacion, validarTextoDeUnaLinea, VERSION_DE_FORMATO } from "../operaciones/validacion.js";
@@ -18,7 +18,8 @@ export type CodigoDeError =
   | "codigo_invalido"
   | "viaje_completo"
   | "demasiadas_invitaciones"
-  | "demasiados_intentos";
+  | "demasiados_intentos"
+  | "clave_reutilizada";
 
 /** Un error esperado del servicio, con el código que la API convierte en su respuesta. */
 export class ErrorDeServicio extends Error {
@@ -41,6 +42,8 @@ export const MAX_INVITACIONES_PENDIENTES = 5;
 /** Cuántos dispositivos revocados muestra la lista de la familia (los más recientes; los activos, todos). */
 export const MAX_REVOCADOS_EN_LA_FAMILIA = 10;
 export const VENTANA_DE_INTENTOS_MS = 15 * 60 * 1000;
+/** Cuánto se puede repetir un alta con su clave de idempotencia. */
+export const VIGENCIA_DEL_ALTA_MS = 24 * 60 * 60 * 1000;
 /** Las IP que no se pueden leer comparten un solo grupo (0.0.0.0 no puede ser la IP de un cliente real). */
 const IP_ILEGIBLE = "0.0.0.0";
 /** Una IP (con su zona IPv6) tiene muy pocos caracteres; más que esto no es una IP y ni se analiza. */
@@ -59,6 +62,8 @@ export interface DatosCrearViaje {
   readonly apodo: string;
   readonly color: string;
   readonly emoji: string;
+  /** Clave de idempotencia (opcional): repetir el pedido con la misma devuelve la misma alta. */
+  readonly claveDeAlta?: unknown;
 }
 
 /** Lo que llega al unirse con un código. Apodo, color y emoji van los tres juntos (un integrante nuevo) o ninguno (un reemplazo). */
@@ -71,6 +76,7 @@ export interface DatosUnirse {
   readonly apodo?: string;
   readonly color?: string;
   readonly emoji?: string;
+  readonly claveDeAlta?: unknown;
 }
 
 /** Una invitación recién emitida: el código se entrega una sola vez, nunca se guarda. */
@@ -146,6 +152,13 @@ function nombreDeDispositivo(valor: unknown): string {
   return texto;
 }
 
+interface ClaveDeAlta {
+  readonly ruta: RutaDeAlta;
+  readonly claveHash: string;
+  readonly cuerpoHash: string;
+  readonly token: string;
+}
+
 export class ServicioDeIdentidad {
   private readonly aleatorio: Aleatorio;
 
@@ -166,7 +179,12 @@ export class ServicioDeIdentidad {
     const tripId = uuidV7(ahora, this.aleatorio);
     const memberId = uuidV7(ahora, this.aleatorio);
     const deviceId = uuidV7(ahora, this.aleatorio);
-    const token = generarToken(this.aleatorio);
+    const clave = this.claveDeAlta(datos.claveDeAlta, "crear", () => [
+      datos.nombre, datos.zonaHoraria, datos.fechaInicio ?? null, datos.fechaFin ?? null,
+      Array.isArray(datos.monedas) ? datos.monedas.map((m) => [m?.codigo, m?.decimales, m?.simbolo]) : null,
+      datos.nombreDispositivo, datos.apodo, datos.color, datos.emoji,
+    ]);
+    const token = clave?.token ?? generarToken(this.aleatorio);
 
     const payloadViaje: { [campo: string]: Json } = { nombre: datos.nombre, zona_horaria: datos.zonaHoraria, monedas: datos.monedas as unknown as Json };
     if (datos.fechaInicio !== undefined) payloadViaje.fecha_inicio = datos.fechaInicio;
@@ -197,14 +215,52 @@ export class ServicioDeIdentidad {
     }
 
     return this.dep.identidad.transaccion(() => {
+      const repetida = clave === null ? null : this.altaRepetida(clave, ahora);
+      if (repetida !== null) return repetida;
       const motor = new MotorOperaciones(this.dep.almacenDe(tripId));
       for (const op of operaciones) {
         const r = motor.aplicar(op, { deviceId, memberId, aceptadaEn: ahora });
         if (r.estado !== "accepted") throw new Error(`la operación propia ${op.tipo} no se aceptó: ${JSON.stringify(r)}`);
       }
       this.dep.identidad.crearDispositivo({ deviceId, tripId, memberId, nombre, tokenHash: huellaDeToken(token), creadoEn: ahora }, MAX_DISPOSITIVOS_ACTIVOS);
+      if (clave !== null) this.anotarAlta(clave, tripId, deviceId, ahora);
       return { tripId, deviceId, memberId, token };
     });
+  }
+
+  /** Lo que se deriva de la clave de idempotencia, o null si el pedido no la trae. */
+  private claveDeAlta(valor: unknown, ruta: RutaDeAlta, cuerpo: () => unknown[]): ClaveDeAlta | null {
+    if (valor === undefined) return null;
+    if (!esClaveDeAlta(valor)) throw new ErrorDeServicio("formato_invalido", "la clave de idempotencia no tiene la forma esperada");
+    return {
+      ruta,
+      claveHash: huellaDeClaveDeAlta(valor, this.dep.pepper),
+      cuerpoHash: huellaDeCuerpoDeAlta(JSON.stringify(cuerpo()), this.dep.pepper),
+      token: tokenDeAlta(valor, ruta, this.dep.pepper),
+    };
+  }
+
+  /**
+   * El alta que ya se hizo con esta clave, o null si no hay (o venció, o su viaje se borró). La clave solo sirve para el
+   * mismo pedido; si el dispositivo fue revocado no se vuelve a entregar su token.
+   */
+  private altaRepetida(clave: ClaveDeAlta, ahora: number): Alta | null {
+    this.dep.identidad.limpiarAltas(ahora - VIGENCIA_DEL_ALTA_MS);
+    const previa = this.dep.identidad.altaPorClave(clave.claveHash);
+    if (previa === null) {
+      // vencida: el token que saldría de esta clave ya es de un dispositivo, así que no sirve para un alta nueva
+      if (this.dep.identidad.dispositivoPorToken(huellaDeToken(clave.token)) !== null) throw new ErrorDeServicio("clave_reutilizada", "la clave ya venció: usá una nueva");
+      return null;
+    }
+    if (previa.ruta !== clave.ruta || previa.cuerpoHash !== clave.cuerpoHash) throw new ErrorDeServicio("clave_reutilizada", "la clave ya se usó con otro pedido");
+    const d = this.dep.identidad.dispositivo(previa.deviceId);
+    if (d === null) throw new Error(`hay un alta guardada de un dispositivo que no existe: ${previa.deviceId}`);
+    if (d.revocadoEn !== null) throw new ErrorDeServicio("dispositivo_revocado", "el dispositivo fue revocado");
+    return { tripId: d.tripId, deviceId: d.deviceId, memberId: d.memberId, token: clave.token, revocados: [] };
+  }
+
+  private anotarAlta(clave: ClaveDeAlta, tripId: string, deviceId: string, ahora: number): void {
+    this.dep.identidad.guardarAlta({ claveHash: clave.claveHash, tripId, ruta: clave.ruta, cuerpoHash: clave.cuerpoHash, deviceId, creadaEn: ahora });
   }
 
   /**
@@ -244,8 +300,14 @@ export class ServicioDeIdentidad {
     const nombre = nombreDeDispositivo(datos.nombreDispositivo);
     const memberId = uuidV7(ahora, this.aleatorio);
     const deviceId = uuidV7(ahora, this.aleatorio);
-    const token = generarToken(this.aleatorio);
+    const clave = this.claveDeAlta(datos.claveDeAlta, "unirse", () => [
+      normalizarCodigo(datos.codigo), datos.nombreDispositivo, datos.apodo ?? null, datos.color ?? null, datos.emoji ?? null,
+    ]);
+    const token = clave?.token ?? generarToken(this.aleatorio);
     const miembro = this.miembroNuevo(datos, memberId, deviceId, ahora);
+    // antes del límite de intentos y de mirar el código (que ya está usado): repetir un alta hecha no es un intento
+    const repetida = clave === null ? null : this.dep.identidad.transaccion(() => this.altaRepetida(clave, ahora));
+    if (repetida !== null) return repetida;
 
     const huellaDeLaRed = this.huellaDeLaRed(datos.ip);
     if (this.dep.identidad.intentosFallidos(huellaDeLaRed, ahora - VENTANA_DE_INTENTOS_MS) >= MAX_INTENTOS_FALLIDOS) {
@@ -287,6 +349,7 @@ export class ServicioDeIdentidad {
         }
         if (!this.dep.identidad.marcarUsada(invitacion.invitationId, ahora, deviceId)) throw codigoInvalido();
         this.dep.identidad.registrarIntento(huellaDeLaRed, ahora, true);
+        if (clave !== null) this.anotarAlta(clave, tripId, deviceId, ahora);
         return { tripId, deviceId, memberId: integrante, token, revocados };
       });
     } catch (e) {
@@ -377,8 +440,9 @@ export class ServicioDeIdentidad {
     };
   }
 
-  /** Mantenimiento periódico: borra los intentos de unirse que ya salieron de la ventana. Devuelve cuántos. */
+  /** Mantenimiento periódico: borra las altas con clave vencidas y los intentos de unirse que salieron de la ventana (devuelve cuántos intentos). */
   mantenimiento(): number {
+    this.dep.identidad.limpiarAltas(this.dep.ahora() - VIGENCIA_DEL_ALTA_MS);
     return this.dep.identidad.limpiarIntentos(this.dep.ahora() - VENTANA_DE_INTENTOS_MS);
   }
 

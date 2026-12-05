@@ -32,6 +32,27 @@ export function generarToken(aleatorio: Aleatorio = aleatorioDelSistema): string
   return Buffer.from(bytesDe(aleatorio, BYTES_DEL_TOKEN)).toString("base64url");
 }
 
+/** La clave de idempotencia de un alta: 256 bits en base64url, los genera el celular. */
+export function esClaveDeAlta(clave: unknown): clave is string {
+  return typeof clave === "string" && /^[A-Za-z0-9_-]{43}$/.test(clave);
+}
+
+export function huellaDeClaveDeAlta(clave: string, pepper: Uint8Array): string {
+  return hmac(pepper, "clave-alta", clave);
+}
+
+export function huellaDeCuerpoDeAlta(cuerpo: string, pepper: Uint8Array): string {
+  return hmac(pepper, "cuerpo-alta", cuerpo);
+}
+
+/**
+ * El token de un alta con clave: siempre el mismo para la misma clave y ruta, así se puede volver a entregar sin
+ * guardarlo. Sin el pepper no se puede calcular; mientras el alta esté vigente, la clave vale tanto como el token.
+ */
+export function tokenDeAlta(clave: string, ruta: string, pepper: Uint8Array): string {
+  return Buffer.from(hmac(pepper, "token-alta", `${ruta}:${clave}`), "hex").toString("base64url");
+}
+
 /** Huella del token (SHA-256 del texto, en hexadecimal minúscula): es lo único que se guarda. */
 export function huellaDeToken(token: string): string {
   if (typeof token !== "string" || token === "") throw new RangeError("el token debe ser un texto no vacío");

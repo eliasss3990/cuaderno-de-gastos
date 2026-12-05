@@ -12,7 +12,7 @@ export const PREFIJOS_BORRABLES = ["humo-", "ejemplo-"] as const;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** Tablas con datos de un viaje (las de entidades primero: los campos caen en cascada). */
-const TABLAS = ["entity_field", "entity", "entity_tombstone", "op", "trip_closed_interval", "invitation", "device"] as const;
+const TABLAS = ["entity_field", "entity", "entity_tombstone", "op", "trip_closed_interval", "invitation", "alta_idempotente", "device"] as const;
 
 export function nombreDelViaje(db: Database, tripId: string): string | null {
   const nombre = new AlmacenSqlite(db, tripId).leerCampo("trip", tripId, "nombre");

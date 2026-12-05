@@ -45,6 +45,18 @@ export interface NuevaInvitacion {
   readonly porAdministrador: boolean;
 }
 
+export type RutaDeAlta = "crear" | "unirse";
+
+/** Un alta pedida con clave de idempotencia (solo huellas de la clave y del cuerpo). */
+export interface AltaIdempotente {
+  readonly claveHash: string;
+  readonly tripId: string;
+  readonly ruta: RutaDeAlta;
+  readonly cuerpoHash: string;
+  readonly deviceId: string;
+  readonly creadaEn: number;
+}
+
 /** El viaje ya tiene el máximo de dispositivos activos. */
 export class ViajeCompletoError extends Error {
   override name = "ViajeCompletoError";
@@ -111,4 +123,10 @@ export interface RepositorioDeIdentidad {
   intentosFallidos(ipHash: string, desdeMs: number): number;
   /** Borra los intentos anteriores a `antesDeMs` y devuelve cuántos. */
   limpiarIntentos(antesDeMs: number): number;
+
+  altaPorClave(claveHash: string): AltaIdempotente | null;
+  /** Falla si la clave ya está guardada. */
+  guardarAlta(a: AltaIdempotente): void;
+  /** Borra las altas creadas en `hastaMs` o antes y devuelve cuántas. */
+  limpiarAltas(hastaMs: number): number;
 }

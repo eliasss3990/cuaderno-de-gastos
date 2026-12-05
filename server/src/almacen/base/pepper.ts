@@ -33,6 +33,8 @@ export function comprobarElPepper(db: Database, pepper: Uint8Array, aceptarNuevo
     if (!aceptarNuevo) return { estado: "distinto" };
     const invitacionesBorradas = db.prepare("DELETE FROM invitation WHERE usada_en IS NULL").run().changes;
     const intentosBorrados = db.prepare("DELETE FROM join_attempt").run().changes;
+    // con otro pepper el token ya no se puede volver a calcular
+    db.prepare("DELETE FROM alta_idempotente").run();
     db.prepare("UPDATE servidor_parametro SET valor = ? WHERE clave = ?").run(huella, CLAVE);
     return { estado: "reemplazado", invitacionesBorradas, intentosBorrados };
   }).immediate();

@@ -158,6 +158,22 @@ export const MIGRACIONES: readonly Migracion[] = [
       CREATE INDEX ix_invitation_pendiente ON invitation(trip_id, vence_en) WHERE usada_en IS NULL AND por_administrador = 0;
     `,
   },
+  {
+    version: 5,
+    sql: `
+      -- Altas pedidas con clave de idempotencia: permiten repetir crear o unirse si se perdió la respuesta. Ni la clave ni
+      -- el token se guardan: de la clave y del cuerpo, solo huellas; el token se vuelve a calcular a partir de la clave.
+      CREATE TABLE alta_idempotente (
+        clave_hash   TEXT    PRIMARY KEY CHECK (length(clave_hash) = 64 AND length(CAST(clave_hash AS BLOB)) = 64 AND clave_hash NOT GLOB '*[^0-9a-f]*'),
+        trip_id      TEXT    NOT NULL,
+        ruta         TEXT    NOT NULL CHECK (ruta IN ('crear','unirse')),
+        cuerpo_hash  TEXT    NOT NULL CHECK (length(cuerpo_hash) = 64 AND length(CAST(cuerpo_hash AS BLOB)) = 64 AND cuerpo_hash NOT GLOB '*[^0-9a-f]*'),
+        device_id    TEXT    NOT NULL,
+        creada_en    INTEGER NOT NULL
+      ) STRICT;
+      CREATE INDEX ix_alta_hora ON alta_idempotente(creada_en);
+    `,
+  },
 ];
 
 export const VERSION_ACTUAL = MIGRACIONES[MIGRACIONES.length - 1]?.version ?? 0;
