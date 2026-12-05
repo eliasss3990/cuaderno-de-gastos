@@ -60,6 +60,7 @@ data class AccionesDeDetalle(
     val alEditar: () -> Unit = {},
     val alEnviarAPapelera: () -> Unit = {},
     val alRestaurar: () -> Unit = {},
+    val alVerEnElMapa: (String) -> Unit = {},
 )
 
 @Composable
@@ -137,6 +138,17 @@ fun DetallePantalla(estado: DetalleEstado, acciones: AccionesDeDetalle, accion: 
                     Column(Modifier.fillMaxWidth().padding(vertical = Tema.espacios.s).semantics(mergeDescendants = true) {}) {
                         Text(stringResource(R.string.gasto_nota), style = Tema.texto.cuerpo, color = Tema.colores.etiqueta, modifier = Modifier.padding(bottom = Tema.espacios.xs))
                         Text(it, style = Tema.texto.cuerpo, color = Tema.colores.tinta)
+                    }
+                }
+            }
+            estado.ubicacion?.let { u ->
+                Tarjeta {
+                    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+                        Text(stringResource(R.string.detalle_ubicacion), style = Tema.texto.cuerpo, color = Tema.colores.etiqueta)
+                        u.detalle?.let { Text(it, style = Tema.texto.aviso, color = Tema.colores.apagado) }
+                    }
+                    androidx.compose.material3.TextButton({ acciones.alVerEnElMapa(u.enElMapa) }, Modifier.heightIn(min = 48.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues()) {
+                        Text(stringResource(R.string.lugares_mapa), style = Tema.texto.fuerte, color = Tema.colores.principal)
                     }
                 }
             }

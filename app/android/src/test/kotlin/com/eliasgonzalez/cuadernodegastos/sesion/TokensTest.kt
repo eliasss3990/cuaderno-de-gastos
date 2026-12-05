@@ -59,7 +59,7 @@ class TokensTest {
             }
         }
         // en la nube y en la transferencia entre celulares
-        assertEquals(List(2) { listOf("sharedpref" to "tokens.xml", "sharedpref" to "claves_de_alta.xml") }.flatten(), excluidos)
+        assertEquals(List(2) { listOf("sharedpref" to "tokens.xml", "sharedpref" to "claves_de_alta.xml", "sharedpref" to "ubicacion.xml") }.flatten(), excluidos)
     }
 
     @Test

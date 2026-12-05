@@ -142,6 +142,12 @@ object CargaDeGastos {
     fun eliminarParaSiempre(gastoId: String, opId: String, marca: String): Operacion =
         Operacion(opId, "expense.purge", "expense", gastoId, marca, JsonObject(emptyMap()), 1)
 
+    /** Le pone al gasto dónde se anotó. */
+    fun ubicar(gastoId: String, l: LecturaDeUbicacion, opId: String, marca: String): Operacion = Operacion(
+        opId, "expense.update", "expense", gastoId, marca,
+        JsonObject(mapOf("lat" to JsonPrimitive(l.lat), "lon" to JsonPrimitive(l.lon), "precision_m" to JsonPrimitive(l.precisionM), "ubicacion_tomada_en" to JsonPrimitive(l.tomadaEn))), 1,
+    )
+
     /** Deshacer un alta recién hecha: el gasto se elimina del todo (no va a la papelera, que es para lo que se borra a mano). */
     fun deshacerAlta(gastoId: String, opId: String, marca: String): Operacion = eliminarParaSiempre(gastoId, opId, marca)
 

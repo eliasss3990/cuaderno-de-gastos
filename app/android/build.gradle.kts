@@ -127,6 +127,7 @@ dependencies {
     // el código de invitación en QR: dibujarlo (zxing, solo Java) y leerlo con el lector de Google (sin permiso de cámara)
     implementation("com.google.zxing:core:3.5.4")
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+    implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation(project(":dominio"))
     implementation(project(":datos"))
     implementation(project(":red"))

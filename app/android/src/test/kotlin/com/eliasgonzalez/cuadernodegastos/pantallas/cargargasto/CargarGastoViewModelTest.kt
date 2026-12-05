@@ -118,6 +118,19 @@ class CargarGastoViewModelTest {
     }
 
     @Test
+    fun soloUnGastoNuevoYBienGuardadoRecibeLaUbicacion() {
+        val confirmados = mutableListOf<String>()
+        val v = CargarGastoViewModel({ LectorDelViaje(almacen) }, { "yo" }, { _, _, _, _ -> respuesta }, hilo = hilo, nuevoId = { "nuevo" }, ahoraMs = { ahora }, alConfirmarNuevo = { confirmados += it })
+        respuesta = Resultado.Rechazada(Razon.FORMATO)
+        v.alTocarTecla('5')
+        v.alGuardar()
+        assertTrue(confirmados.isEmpty())
+        respuesta = Resultado.Aceptada(1)
+        v.alGuardar()
+        assertEquals(listOf("nuevo"), confirmados)
+    }
+
+    @Test
     fun tocarElMetodoElegidoLoQuita() {
         val v = vm()
         v.alElegirMetodo("PIX")

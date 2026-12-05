@@ -2,6 +2,9 @@
 // programada la tarea periódica (con la app cerrada, como máximo cada 15 min y solo con red).
 package com.eliasgonzalez.cuadernodegastos
 
+import com.eliasgonzalez.cuadernodegastos.ubicacion.ServicioDeUbicacion
+import com.eliasgonzalez.cuadernodegastos.ubicacion.RegistroDeUbicacion
+import com.eliasgonzalez.cuadernodegastos.ubicacion.UbicacionDelCelular
 import com.eliasgonzalez.cuadernodegastos.actualizacion.esDeEstaApp
 import com.eliasgonzalez.cuadernodegastos.red.actualizacion.ClienteDeActualizaciones
 import com.eliasgonzalez.cuadernodegastos.actualizacion.Actualizador
@@ -72,6 +75,15 @@ class CuadernoApp : Application() {
 
     val codigos = CodigosVigentes()
 
+    /** La ubicación de los gastos nuevos (solo desde el hilo principal). */
+    val ubicacion: RegistroDeUbicacion by lazy {
+        RegistroDeUbicacion(
+            UbicacionDelCelular(this), alcance, android.os.SystemClock::elapsedRealtime,
+            { viaje, gasto, lectura -> sincronizacion.ubicar(viaje, gasto, lectura) },
+            alQuedarEsperando = { ServicioDeUbicacion.arrancar(this) },
+        )
+    }
+
     /** La actualización de la app; null en la de desarrollo (salvo que se compile para probarla). */
     val actualizador: Actualizador? by lazy {
         BuildConfig.ACTUALIZACIONES.takeIf { it.isNotEmpty() }?.let { repositorio ->
@@ -92,6 +104,12 @@ class CuadernoApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // el GPS acompaña a la app en pantalla
+        ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onStart(owner: LifecycleOwner) = ubicacion.alVerse()
+
+            override fun onStop(owner: LifecycleOwner) = ubicacion.alOcultarse()
+        })
         ProcessLifecycleOwner.get().lifecycle.addObserver(EventosDeLaApp({
             sincronizacion.alPrimerPlano()
             alcance.launch { actualizador?.buscar() }

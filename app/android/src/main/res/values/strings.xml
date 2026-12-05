@@ -330,4 +330,7 @@
     <string name="lugares_ver_de">Ver gastos de %s</string>
     <string name="lugares_ocultar_de">Ocultar gastos de %s</string>
     <string name="lugares_ver_todos">Ver los %d gastos</string>
+    <string name="detalle_ubicacion">Ubicación</string>
+    <string name="ubicacion_canal">Ubicación del gasto</string>
+    <string name="ubicacion_tomando">Tomando la ubicación del gasto</string>
 </resources>

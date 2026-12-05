@@ -1,6 +1,12 @@
 // El grafo de navegación: solo conecta rutas con pantallas y les da sus dependencias; cada pantalla vive en su carpeta.
 package com.eliasgonzalez.cuadernodegastos.ui.navegacion
 
+import com.eliasgonzalez.cuadernodegastos.ubicacion.RegistroDeUbicacion
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import android.content.Context
+import com.eliasgonzalez.cuadernodegastos.ubicacion.tienePermisoDeUbicacion
+import com.eliasgonzalez.cuadernodegastos.ubicacion.PERMISOS_DE_UBICACION
 import android.widget.Toast
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.abrirEnMapa
 import com.eliasgonzalez.cuadernodegastos.pantallas.resumen.ResumenViewModel
@@ -490,10 +496,12 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     cambios = false
                 }
             }
+            val contextoDelMapa = LocalContext.current
             BackHandler(enabled = enviando) {}
             DetallePantalla(
                 e,
                 AccionesDeDetalle(
+                    alVerEnElMapa = { que -> if (!abrirEnMapa(contextoDelMapa, que)) Toast.makeText(contextoDelMapa, R.string.lugares_sin_mapa, Toast.LENGTH_LONG).show() },
                     // mientras se manda a la papelera no se sale (si no, se perdería el aviso con deshacer)
                     alVolver = { if (!enviando) salirDe(nav, Rutas.DETALLE) },
                     alEditar = { if (nav.currentDestination?.route == Rutas.DETALLE) nav.navigate(Rutas.editar(viaje, gasto)) },
@@ -513,9 +521,11 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     yo = { s.credenciales(viaje)?.integrante },
                     registrar = { _, _, _, operacion -> s.registrar(viaje) { sinc -> operacion(sinc.nuevaMarca()) } },
                     ahoraMs = { s.ahora(viaje) },
+                    alConfirmarNuevo = { gasto -> app.ubicacion.alConfirmar(viaje, gasto) },
                 )
             }
             val e by vm.estado.collectAsState()
+            PedirPermisoDeUbicacion(app.ubicacion)
             FormularioDeGasto(e, vm, alCerrar = { salirDe(nav, Rutas.CARGAR_GASTO) }) { g ->
                 // la pantalla de abajo (Hoy o Gastos) muestra el aviso con deshacer; solo si todavía está acá
                 if (nav.currentDestination?.route == Rutas.CARGAR_GASTO) {
@@ -546,6 +556,21 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                 }
             }
         }
+    }
+}
+
+/** El permiso de ubicación se pide la primera vez que se carga un gasto; no se muestra nada más. */
+@Composable
+private fun PedirPermisoDeUbicacion(registro: RegistroDeUbicacion) {
+    val contexto = LocalContext.current
+    val recordado = remember { contexto.getSharedPreferences("ubicacion", Context.MODE_PRIVATE) }
+    val permiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
+        // quien dijo que no, no vuelve a ver el pedido; con «solo esta vez» se vuelve a preguntar cuando Android lo retira
+        if (r.isNotEmpty() && r.values.none { it }) recordado.edit().putBoolean("pedido", true).apply()
+        registro.alDarPermiso()
+    }
+    LaunchedEffect(Unit) {
+        if (!tienePermisoDeUbicacion(contexto) && !recordado.getBoolean("pedido", false)) permiso.launch(PERMISOS_DE_UBICACION)
     }
 }
 

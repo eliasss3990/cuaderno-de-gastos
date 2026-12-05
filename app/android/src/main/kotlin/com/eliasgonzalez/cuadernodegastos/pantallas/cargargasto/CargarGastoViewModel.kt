@@ -53,6 +53,8 @@ class CargarGastoViewModel(
     private val ahoraMs: () -> Long = System::currentTimeMillis,
     /** El gasto a editar, o null para cargar uno nuevo. */
     private val editar: String? = null,
+    /** Se confirmó un gasto nuevo: le falta su ubicación (al editar no se toma). */
+    private val alConfirmarNuevo: ((String) -> Unit)? = null,
 ) : ViewModel() {
     // editando se sabe desde antes de cargar (el teclado del monto arranca cerrado, sin aparecer y irse)
     private val _estado = MutableStateFlow(CargarGastoEstado(inicial = if (editar != null) emptyList() else null))
@@ -251,6 +253,8 @@ class CargarGastoViewModel(
                     Resultado.Rechazada(Razon.FORMATO)
                 }
             }
+            // la ubicación se agrega después, sin demorar el guardado
+            if (editar == null && (r is Resultado.Aceptada || r == Resultado.Duplicada)) alConfirmarNuevo?.invoke(id)
             when {
                 r is Resultado.Aceptada || r == Resultado.Duplicada -> _estado.update {
                     val antes = guardadoAntes

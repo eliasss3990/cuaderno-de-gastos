@@ -21,4 +21,8 @@ data class DetalleEstado(
     val pendiente: Boolean = false,
     /** Está en la papelera: no se edita ni se vuelve a mandar. */
     val enPapelera: Boolean = false,
+    val ubicacion: UbicacionEnPantalla? = null,
 )
+
+/** [detalle]: "Precisión ± 12 m"; [enElMapa]: "lat,lon". */
+data class UbicacionEnPantalla(val detalle: String?, val enElMapa: String)
