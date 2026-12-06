@@ -796,6 +796,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
         composable(Rutas.DETALLE) { entrada ->
             val viaje = entrada.arguments?.getString("viaje").orEmpty()
             val gasto = entrada.arguments?.getString("gasto").orEmpty()
+            val viajeCerrado by cerradoDelViaje(app, viaje)
             val s = app.sincronizacion
             val vm = viewModel {
                 DetalleViewModel(
@@ -865,6 +866,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     // mientras se manda a la papelera no se sale (si no, se perdería el aviso con deshacer)
                     alVolver = { if (!enviando) salirDe(nav, Rutas.DETALLE) },
                     alEditar = { if (nav.currentDestination?.route == Rutas.DETALLE) nav.navigate(Rutas.editar(viaje, gasto)) },
+                    alDuplicar = { if (nav.currentDestination?.route == Rutas.DETALLE && !enviando && !viajeCerrado) nav.navigate(Rutas.cargarGasto(viaje, gasto)) },
                     alEnviarAPapelera = vm::alEnviarAPapelera,
                     alRestaurar = vm::alRestaurar,
                     alVerComprobantes = vm::alVerComprobantes,
@@ -875,7 +877,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     alRomperseLaMiniatura = vm::alRomperseLaMiniatura,
                     alGuardarComoAtajo = vm::alGuardarComoAtajo,
                 ),
-                accion = accion, fallo = fallo, errorDeComprobante = errorDeComprobante, trabajando = trabajando, mensajeDeAtajo = mensajeDeAtajo,
+                accion = accion, fallo = fallo, errorDeComprobante = errorDeComprobante, trabajando = trabajando, mensajeDeAtajo = mensajeDeAtajo, sePuedeDuplicar = !viajeCerrado,
                 aviso = if (cambios) stringResource(R.string.detalle_cambios_guardados) else null, soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
             )
         }
@@ -936,8 +938,9 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                 }
             }
         }
-        composable(Rutas.CARGAR_GASTO) { entrada ->
+        composable(Rutas.CARGAR_GASTO, arguments = listOf(navArgument("duplica") { nullable = true })) { entrada ->
             val viaje = entrada.arguments?.getString("viaje").orEmpty()
+            val duplica = entrada.arguments?.getString("duplica")
             val s = app.sincronizacion
             val vm = viewModel {
                 CargarGastoViewModel(
@@ -945,6 +948,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     yo = { s.credenciales(viaje)?.integrante },
                     registrar = { _, _, _, operacion -> s.registrar(viaje) { sinc -> operacion(sinc.nuevaMarca()) } },
                     ahoraMs = { s.ahora(viaje) },
+                    duplicar = duplica,
                     alConfirmarNuevo = { gasto -> app.ubicacion.alConfirmar(viaje, gasto) },
                     preparar = { uri, id -> PreparadorDeAdjuntos(app.contentResolver, java.io.File(app.cacheDir, "adjuntos-nuevos")).preparar(uri, id) },
                     agregarAdjunto = { adjunto, gasto, p -> s.agregarAdjunto(viaje, "EXPENSE", gasto, p, adjunto) },
@@ -1047,6 +1051,8 @@ private fun FormularioDeGasto(e: CargarGastoEstado, vm: CargarGastoViewModel, al
             alDeshacerQuitar = vm::alDeshacerQuitar,
             alVencerQuitar = vm::alVencerQuitar,
             alGuardar = vm::alGuardar,
+            alGuardarIgual = vm::alGuardarIgual,
+            alRevisarDuplicado = vm::alRevisarDuplicado,
         ),
     )
 }

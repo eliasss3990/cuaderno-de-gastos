@@ -118,6 +118,8 @@ data class AccionesDeCargarGasto(
     val alDeshacerQuitar: () -> Unit = {},
     val alVencerQuitar: () -> Unit = {},
     val alGuardar: () -> Unit = {},
+    val alGuardarIgual: () -> Unit = {},
+    val alRevisarDuplicado: () -> Unit = {},
 )
 
 private val tamanoDelMonto = 44.sp
@@ -138,6 +140,7 @@ fun CargarGastoPantalla(estado: CargarGastoEstado, acciones: AccionesDeCargarGas
             alSeguir = { preguntarSiSale = false }, alSalir = { preguntarSiSale = false; acciones.alCerrar() },
         )
     }
+    estado.posibleDuplicado?.let { DialogoDeDuplicado(it, acciones.alGuardarIgual, acciones.alRevisarDuplicado) }
     val moneda = estado.monedaElegida
     val desplazamiento = rememberScrollState()
     // si falta el monto, se vuelve arriba para que se vea el error

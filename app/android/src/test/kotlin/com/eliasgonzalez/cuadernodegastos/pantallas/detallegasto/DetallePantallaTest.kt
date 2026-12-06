@@ -1,5 +1,7 @@
 package com.eliasgonzalez.cuadernodegastos.pantallas.detallegasto
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -42,6 +44,19 @@ class DetallePantallaTest {
         // el botón queda más abajo (tarjetas de ubicación, comprobantes y atajo): se desplaza hasta él
         compose.onNodeWithText("Enviar a la papelera").performScrollTo().performClick()
         assertEquals(1 to 1, editar to papelera)
+    }
+
+    @Test
+    fun duplicarSeOfreceSalvoConElViajeCerrado() {
+        var duplicar = 0
+        var puede by androidx.compose.runtime.mutableStateOf(true)
+        compose.setContent { TemaCuaderno { DetallePantalla(gasto, AccionesDeDetalle(alDuplicar = { duplicar++ }), sePuedeDuplicar = puede) } }
+        compose.onNodeWithText("Duplicar").performClick()
+        assertEquals(1, duplicar)
+        puede = false
+        compose.onNodeWithText("Duplicar").assertDoesNotExist()
+        // Editar sigue
+        compose.onNodeWithText("Editar").assertExists()
     }
 
     @Test

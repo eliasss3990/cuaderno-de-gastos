@@ -57,6 +57,8 @@ class CargarGastoViewModel(
     private val ahoraMs: () -> Long = System::currentTimeMillis,
     /** El gasto a editar, o null para cargar uno nuevo. */
     private val editar: String? = null,
+    /** Un gasto nuevo que arranca con los datos de este (menos el día y la hora: son de ahora). */
+    private val duplicar: String? = null,
     /** Se confirmó un gasto nuevo: le falta su ubicación (al editar no se toma). */
     private val alConfirmarNuevo: ((String) -> Unit)? = null,
     /** Deja listo un comprobante elegido (bloquea: se usa en `hilo`); null: esta pantalla no ofrece comprobantes. */
@@ -134,7 +136,7 @@ class CargarGastoViewModel(
             topes = l.monedas().mapNotNull { m -> m.topeMinor?.let { m.moneda.codigo to it } }.toMap(),
             gastado = CargaDeGastos.gastadoPorMoneda(gastos),
         )
-        if (g == null) return nuevo
+        if (g == null) return copiaDe(nuevo, gastos, monedas, categorias.map { it.id }.toSet())
         val m = monedas.first { it.codigo == g.moneda } // está: se comprobó arriba
         val conDatos = nuevo.copy(
             moneda = g.moneda, montoTexto = textoDelMonto(g.montoMinor, m), categoria = g.categoriaId, metodo = g.metodoPago,
@@ -147,6 +149,19 @@ class CargarGastoViewModel(
         return conDatos.copy(inicial = conDatos.campos, hayCambios = false)
     }
 
+    /** [nuevo] con los datos del gasto que se duplica, si está y su moneda sigue disponible; si no, queda vacío. */
+    private fun copiaDe(nuevo: CargarGastoEstado, gastos: List<Gasto>, monedas: List<Moneda>, categorias: Set<String>): CargarGastoEstado {
+        val o = duplicar?.let { id -> gastos.find { it.id == id && !it.eliminado } } ?: return nuevo
+        val m = monedas.firstOrNull { it.codigo == o.moneda } ?: return nuevo
+        val conDatos = nuevo.copy(
+            moneda = o.moneda, montoTexto = textoDelMonto(o.montoMinor, m), categoria = o.categoriaId.takeIf { it in categorias } ?: CargaDeGastos.OTRO,
+            metodo = o.metodoPago?.takeIf { p -> METODOS_DE_PAGO.any { it.codigo == p } },
+            lugar = o.lugar.orEmpty(), concepto = o.concepto.orEmpty(), alias = o.aliasTarjeta.orEmpty(), nota = o.nota.orEmpty(),
+        )
+        // sin tocar nada, salir no pregunta: lo precargado no es algo que la persona escribió
+        return conDatos.copy(copia = conDatos.campos)
+    }
+
     /** 13750 en reales → "137,50" (como si se hubiera tecleado). */
     private fun textoDelMonto(minor: Long, m: Moneda): String {
         if (m.decimales == 0) return Dinero.formatearEntrada(minor.toString(), m)
@@ -154,7 +169,15 @@ class CargarGastoViewModel(
         return Dinero.formatearEntrada("${minor / base},${(minor % base).toString().padStart(m.decimales, '0')}", m)
     }
 
-    private fun cambiar(f: (CargarGastoEstado) -> CargarGastoEstado) = _estado.update { f(it).let { n -> n.copy(mensaje = null, hayCambios = hayCambios(n)) } }
+    /** Ya se preguntó por un posible duplicado con lo escrito: no se vuelve a preguntar hasta que cambie algo. */
+    private var avisadoDeDuplicado = false
+
+    private fun cambiar(f: (CargarGastoEstado) -> CargarGastoEstado) {
+        avisadoDeDuplicado = false
+        cambiarSinAvisos(f)
+    }
+
+    private fun cambiarSinAvisos(f: (CargarGastoEstado) -> CargarGastoEstado) = _estado.update { f(it).let { n -> n.copy(mensaje = null, hayCambios = hayCambios(n)) } }
 
     /** Editando: si guardar mandaría algo (lo decide el dominio, igual que al guardar). Cargando uno nuevo: siempre. */
     private fun hayCambios(e: CargarGastoEstado): Boolean {
@@ -211,7 +234,8 @@ class CargarGastoViewModel(
 
     fun alElegirDia(dia: String) = cambiar { it.copy(diaImputado = dia) }
 
-    fun alMostrarMas() = cambiar { it.copy(mostrarMas = !it.mostrarMas) }
+    // mostrar u ocultar «Más datos» no cambia ningún dato: no reinicia el aviso de duplicado
+    fun alMostrarMas() = cambiarSinAvisos { it.copy(mostrarMas = !it.mostrarMas) }
 
     /** Se eligió un comprobante (foto, galería o archivo): se prepara aparte. [temporal]: lo que dejó la cámara, se borra al terminar. */
     fun alElegirComprobante(uri: android.net.Uri, temporal: java.io.File? = null) {
@@ -316,6 +340,7 @@ class CargarGastoViewModel(
         var guardadoAntes: Gasto? = null
         // editando: el gasto se borró o fue a la papelera en otro celular mientras tanto
         var yaNoEsta = false
+        var parecido: Gasto? = null
         viewModelScope.launch {
             val r = withContext(hilo) {
                 // la hora del alta, fuera del hilo principal (lee la base)
@@ -330,6 +355,14 @@ class CargarGastoViewModel(
                     if (previo != null && lector().gastos().none { it.id == id && !it.eliminado }) {
                         yaNoEsta = true
                         return@withContext null
+                    }
+                    // un gasto nuevo igual a uno de hace minutos: se pregunta una vez (no bloquea)
+                    if (previo == null && !avisadoDeDuplicado) {
+                        parecido = CargaDeGastos.posibleDuplicado(lector().gastos(), b.montoMinor, b.moneda, b.cuandoOcurrio, ignorar = id)
+                        if (parecido != null) {
+                            avisadoDeDuplicado = true
+                            return@withContext null
+                        }
                     }
                     registrar(b, id, idDeLaOperacion, operacion).also { res ->
                         // ya estaba guardado (un intento anterior falló después de registrarse): el aviso dice lo que quedó
@@ -369,6 +402,11 @@ class CargarGastoViewModel(
                 }
             }
             when {
+                parecido != null -> _estado.update { e ->
+                    val p = parecido!!
+                    val hace = ((b.cuandoOcurrio.takeIf { it > 0 } ?: ahoraMs()) - p.cuandoOcurrio).let { kotlin.math.abs(it) / 60_000L }.toInt().coerceAtLeast(1)
+                    e.copy(enviando = false, posibleDuplicado = PosibleDuplicado(leido, hace))
+                }
                 r is Resultado.Aceptada || r == Resultado.Duplicada -> _estado.update {
                     val antes = guardadoAntes
                     val texto = antes?.let { g -> it.monedas.find { x -> x.codigo == g.moneda }?.let { x -> Dinero.formatear(g.montoMinor, x) } } ?: leido
@@ -402,6 +440,16 @@ class CargarGastoViewModel(
             }
         }
     }
+
+    /** «Guardar igual» ante el aviso de posible duplicado. */
+    fun alGuardarIgual() {
+        avisadoDeDuplicado = true
+        _estado.update { it.copy(posibleDuplicado = null) }
+        alGuardar()
+    }
+
+    /** «Revisar»: se vuelve al formulario sin guardar. */
+    fun alRevisarDuplicado() = _estado.update { it.copy(posibleDuplicado = null) }
 
     /** Pasa a otra moneda con el monto escrito: a una sin decimales se le quitan los centavos (y se avisa). */
     private fun conMoneda(e: CargarGastoEstado, m: Moneda): CargarGastoEstado {
