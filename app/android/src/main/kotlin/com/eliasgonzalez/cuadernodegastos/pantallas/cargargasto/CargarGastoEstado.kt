@@ -20,6 +20,9 @@ data class OpcionDePago(val codigo: String, val texto: String)
 /** Un comprobante elegido para el gasto que se está cargando. */
 data class Comprobante(val id: String, val esPdf: Boolean = false, val miniatura: String? = null, val preparando: Boolean = true)
 
+/** El gasto igual que ya está cargado, para preguntar si es el mismo: el monto leído y hace cuántos minutos. */
+data class PosibleDuplicado(val monto: String, val minutos: Int)
+
 data class CargarGastoEstado(
     val cargando: Boolean = true,
     val monedas: List<Moneda> = emptyList(),
@@ -58,6 +61,10 @@ data class CargarGastoEstado(
     val listo: Boolean = false,
     /** El gasto guardado, para el aviso con deshacer. */
     val guardado: GastoGuardado? = null,
+    /** Hay un gasto igual cargado hace poco: se pregunta antes de guardar (sin bloquear). */
+    val posibleDuplicado: PosibleDuplicado? = null,
+    /** Duplicando: los campos como se precargaron (si siguen igual, salir no pregunta); null si no se duplica. */
+    val copia: List<Any?>? = null,
     /** Editando un gasto: lo que tenía al abrir (para saber si se cambió algo); null al cargar uno nuevo. */
     val inicial: List<Any?>? = null,
     /** Editando: si cambió algo que valga guardar (si no, "Guardar cambios" queda apagado). */
@@ -92,7 +99,7 @@ data class CargarGastoEstado(
     }
 
     /** Si ya escribió algo que se perdería al salir. */
-    val cargoAlgo: Boolean get() = if (inicial != null) inicial.isNotEmpty() && hayCambios else montoTexto.isNotEmpty() || lugar.isNotBlank() || concepto.isNotBlank() || nota.isNotBlank() || alias.isNotBlank() || diaImputado != diaPropuesto || comprobantes.isNotEmpty()
+    val cargoAlgo: Boolean get() = if (inicial != null) inicial.isNotEmpty() && hayCambios else if (copia != null && campos == copia && comprobantes.isEmpty()) false else montoTexto.isNotEmpty() || lugar.isNotBlank() || concepto.isNotBlank() || nota.isNotBlank() || alias.isNotBlank() || diaImputado != diaPropuesto || comprobantes.isNotEmpty()
 }
 
 /** Lo que Hoy necesita para avisar: el id (para deshacer), el monto para leer ("₲ 150.005") y el día si no es hoy. */

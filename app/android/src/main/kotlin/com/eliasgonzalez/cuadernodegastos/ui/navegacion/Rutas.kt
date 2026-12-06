@@ -6,7 +6,7 @@ object Rutas {
     const val NUEVO_VIAJE = "nuevo-viaje"
     const val UNIRSE = "unirse"
     const val HOY = "hoy/{viaje}"
-    const val CARGAR_GASTO = "gasto/{viaje}"
+    const val CARGAR_GASTO = "gasto/{viaje}?duplica={duplica}"
     const val GASTOS = "gastos/{viaje}"
     const val DETALLE = "detalle/{viaje}/{gasto}"
     const val EDITAR = "editar/{viaje}/{gasto}"
@@ -24,7 +24,7 @@ object Rutas {
 
     fun hoy(viaje: String) = "hoy/$viaje"
 
-    fun cargarGasto(viaje: String) = "gasto/$viaje"
+    fun cargarGasto(viaje: String, duplica: String? = null) = "gasto/$viaje" + (duplica?.let { "?duplica=$it" } ?: "")
 
     fun gastos(viaje: String) = "gastos/$viaje"
 

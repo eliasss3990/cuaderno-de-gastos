@@ -425,6 +425,96 @@ class CargarGastoViewModelTest {
     }
 
     @Test
+    fun duplicarArrancaConLosDatosPeroEsUnGastoNuevoDeAhora() {
+        val origen = "018f3a6e-2000-7000-8000-0000000000e1"
+        aplicar("expense.create", "expense", origen, """{"monto_minor":13750,"moneda":"BRL","categoria_id":"018f3a6e-4000-7000-8000-000000000001","cuando_ocurrio":1802969280000,"dia_imputado":"2027-02-10","lugar":"Do Porto","concepto":"Almuerzo","metodo_pago":"CREDITO","alias_tarjeta":"Visa"}""")
+        val ids = mutableListOf<String>()
+        val v = CargarGastoViewModel({ LectorDelViaje(almacen) }, { "yo" }, { b, id, _, _ -> registrados += b; ids += id; respuesta }, hilo = hilo, ahoraMs = { ahora }, duplicar = origen)
+        val e = v.estado.value
+        assertEquals(listOf("BRL", "137,50", "CREDITO", "Do Porto", "Almuerzo", "Visa"), listOf(e.moneda, e.montoTexto, e.metodo, e.lugar, e.concepto, e.alias))
+        // el día es el de hoy, no el del original, y no es una edición
+        assertEquals(listOf(false, e.hoy), listOf(e.editando, e.diaImputado))
+        // sin tocar nada, salir no pregunta
+        assertEquals(false, e.cargoAlgo)
+        v.alCambiarConcepto("Cena")
+        assertEquals(true, v.estado.value.cargoAlgo)
+        v.alGuardar()
+        assertEquals(false, ids.single() == origen)
+        assertEquals(listOf(13_750L, "Cena"), listOf(registrados.single().montoMinor, registrados.single().concepto))
+        assertEquals(ahora, registrados.single().cuandoOcurrio)
+    }
+
+    @Test
+    fun unGastoIgualDeHaceMinutosPreguntaUnaVezYGuardarIgualLoRegistra() {
+        aplicar("expense.create", "expense", "018f3a6e-2000-7000-8000-0000000000e1", """{"monto_minor":500,"moneda":"PYG","categoria_id":"otro","cuando_ocurrio":${ahora - 3 * 60_000},"dia_imputado":"2027-02-18"}""")
+        val v = vm()
+        for (c in "500") v.alTocarTecla(c)
+        v.alGuardar()
+        assertEquals(PosibleDuplicado("₲ 500", 3), v.estado.value.posibleDuplicado)
+        assertTrue(registrados.isEmpty())
+        assertEquals(false, v.estado.value.enviando)
+        v.alGuardarIgual()
+        assertEquals(null, v.estado.value.posibleDuplicado)
+        assertEquals(1, registrados.size)
+    }
+
+    @Test
+    fun revisarVuelveAlFormularioYCambiarElMontoNoPreguntaDeNuevo() {
+        aplicar("expense.create", "expense", "018f3a6e-2000-7000-8000-0000000000e1", """{"monto_minor":500,"moneda":"PYG","categoria_id":"otro","cuando_ocurrio":${ahora - 60_000},"dia_imputado":"2027-02-18"}""")
+        val v = vm()
+        for (c in "500") v.alTocarTecla(c)
+        v.alGuardar()
+        v.alRevisarDuplicado()
+        assertEquals(null to true, v.estado.value.posibleDuplicado to registrados.isEmpty())
+        v.alTocarTecla('0')
+        v.alGuardar()
+        assertEquals(null, v.estado.value.posibleDuplicado)
+        assertEquals(5_000L, registrados.single().montoMinor)
+    }
+
+    @Test
+    fun mostrarMasDatosNoReiniciaElAvisoDeDuplicado() {
+        aplicar("expense.create", "expense", "018f3a6e-2000-7000-8000-0000000000e1", """{"monto_minor":500,"moneda":"PYG","categoria_id":"otro","cuando_ocurrio":${ahora - 60_000},"dia_imputado":"2027-02-18"}""")
+        val v = vm()
+        for (c in "500") v.alTocarTecla(c)
+        v.alGuardar()
+        v.alRevisarDuplicado()
+        v.alMostrarMas()
+        v.alGuardar()
+        // no volvió a preguntar: se guardó
+        assertEquals(null to 1, v.estado.value.posibleDuplicado to registrados.size)
+    }
+
+    @Test
+    fun alDuplicarConLoPrecargadoCambiadoOConComprobanteSalirPregunta() {
+        val origen = "018f3a6e-2000-7000-8000-0000000000e1"
+        aplicar("expense.create", "expense", origen, """{"monto_minor":500,"moneda":"PYG","categoria_id":"otro","cuando_ocurrio":1802969280000,"dia_imputado":"2027-02-10"}""")
+        val v = CargarGastoViewModel({ LectorDelViaje(almacen) }, { "yo" }, { b, _, _, _ -> registrados += b; respuesta }, hilo = hilo, ahoraMs = { ahora }, duplicar = origen)
+        assertEquals(false, v.estado.value.cargoAlgo)
+        v.alCambiarNota("x")
+        assertEquals(true, v.estado.value.cargoAlgo)
+        v.alCambiarNota("")
+        assertEquals(false, v.estado.value.cargoAlgo)
+    }
+
+    @Test
+    fun sinGastoIgualCercanoNoPregunta() {
+        // mismo monto pero de hace 10 minutos, y otro de la papelera: no cuentan
+        aplicar("expense.create", "expense", "018f3a6e-2000-7000-8000-0000000000e1", """{"monto_minor":500,"moneda":"PYG","categoria_id":"otro","cuando_ocurrio":${ahora - 10 * 60_000},"dia_imputado":"2027-02-18"}""")
+        val v = vm()
+        for (c in "500") v.alTocarTecla(c)
+        v.alGuardar()
+        assertEquals(null, v.estado.value.posibleDuplicado)
+        assertEquals(1, registrados.size)
+    }
+
+    @Test
+    fun duplicarUnoQueYaNoEstaAbreElFormularioVacio() {
+        val v = CargarGastoViewModel({ LectorDelViaje(almacen) }, { "yo" }, { b, _, _, _ -> registrados += b; respuesta }, hilo = hilo, ahoraMs = { ahora }, duplicar = "018f3a6e-2000-7000-8000-0000000000ff")
+        assertEquals("", v.estado.value.montoTexto)
+    }
+
+    @Test
     fun editarConUnCambioLoRegistraConElMismoGasto() {
         aplicar("expense.create", "expense", "018f3a6e-2000-7000-8000-0000000000e1", """{"monto_minor":500,"moneda":"PYG","categoria_id":"018f3a6e-4000-7000-8000-000000000001","cuando_ocurrio":1802969280000,"dia_imputado":"2027-02-18"}""")
         val ids = mutableListOf<String>()

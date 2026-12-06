@@ -26,6 +26,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.BotonPrincipal
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.BotonSecundario
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,6 +67,7 @@ import com.eliasgonzalez.cuadernodegastos.ui.tema.TemaCuaderno
 data class AccionesDeDetalle(
     val alVolver: () -> Unit = {},
     val alEditar: () -> Unit = {},
+    val alDuplicar: () -> Unit = {},
     val alEnviarAPapelera: () -> Unit = {},
     val alRestaurar: () -> Unit = {},
     val alVerEnElMapa: (String) -> Unit = {},
@@ -81,7 +83,7 @@ data class AccionesDeDetalle(
 )
 
 @Composable
-fun DetallePantalla(estado: DetalleEstado, acciones: AccionesDeDetalle, accion: EstadoDeAccion = EstadoDeAccion.LISTA, fallo: FalloDeDetalle? = null, aviso: String? = null, soloLectura: Boolean = false, errorDeComprobante: Int? = null, trabajando: Boolean = false, mensajeDeAtajo: Int? = null) {
+fun DetallePantalla(estado: DetalleEstado, acciones: AccionesDeDetalle, accion: EstadoDeAccion = EstadoDeAccion.LISTA, fallo: FalloDeDetalle? = null, aviso: String? = null, soloLectura: Boolean = false, errorDeComprobante: Int? = null, trabajando: Boolean = false, mensajeDeAtajo: Int? = null, sePuedeDuplicar: Boolean = true) {
     // mientras se manda a la papelera o se restaura no se edita (y el botón de la acción queda "…ando")
     val enviando = accion.ocupada
     Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
@@ -199,6 +201,8 @@ fun DetallePantalla(estado: DetalleEstado, acciones: AccionesDeDetalle, accion: 
                     Box(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) { AvisoBreve(ultimo) }
                 }
                 BotonPrincipal(stringResource(R.string.detalle_editar_boton), { if (!enviando) acciones.alEditar() }, Modifier.fillMaxWidth(), habilitado = !enviando)
+                // con el viaje cerrado no se carga nada nuevo
+                if (sePuedeDuplicar && !enviando) BotonSecundario(stringResource(R.string.detalle_duplicar_boton), acciones.alDuplicar, Modifier.fillMaxWidth())
             }
         }
     }
