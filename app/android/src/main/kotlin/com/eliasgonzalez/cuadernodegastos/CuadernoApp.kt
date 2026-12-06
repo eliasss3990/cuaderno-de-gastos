@@ -63,6 +63,8 @@ class CuadernoApp : Application() {
                 // con el viaje al día se completa el plan que no se pudo guardar al crearlo
                 if (e == EstadoDeSincronizacion.AlDia) alcance.launch(Dispatchers.IO) { runCatching { viajes.aplicarPendiente(viaje) } }
             },
+            // fuera de las copias de seguridad: un comprobante eliminado no puede volver desde la nube
+            carpetaDeAdjuntos = java.io.File(noBackupFilesDir, "adjuntos"),
             tiempos = TiemposDelCoordinador(BuildConfig.CIERRE_EN_SEGUNDO_PLANO_MS, BuildConfig.CONSULTA_DE_RESPALDO_MS),
         )
     }
