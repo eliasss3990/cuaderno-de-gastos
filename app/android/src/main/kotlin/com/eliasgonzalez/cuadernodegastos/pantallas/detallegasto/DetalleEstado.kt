@@ -1,12 +1,10 @@
 // Lo que dibuja el detalle de un gasto, ya con textos decididos.
 package com.eliasgonzalez.cuadernodegastos.pantallas.detallegasto
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.ComprobanteEnDetalle
+
 /** Un dato del gasto: "Quién" → "🦁 Papá". */
 data class DatoDelGasto(val etiqueta: String, val valor: String)
-
-/** Un comprobante del gasto; [miniatura] es el archivo de la miniatura si ya está en el celular. */
-/** [fallo]: la miniatura no se pudo bajar o leer (se muestra un ícono; igual se puede abrir). */
-data class ComprobanteEnDetalle(val id: String, val esPdf: Boolean, val mime: String = "image/jpeg", val tieneMiniatura: Boolean = true, val miniatura: String? = null, val fallo: Boolean = false)
 
 data class DetalleEstado(
     val cargando: Boolean = true,

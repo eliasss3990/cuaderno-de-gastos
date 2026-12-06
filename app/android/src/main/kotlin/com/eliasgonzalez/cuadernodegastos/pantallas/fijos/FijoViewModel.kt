@@ -1,6 +1,7 @@
 // Cargar o editar un gasto fijo. Se guarda contra lo que se vio al abrir, todo o nada.
 package com.eliasgonzalez.cuadernodegastos.pantallas.fijos
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.ComprobantesDelDueno
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Categoria
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -45,7 +46,16 @@ class FijoViewModel(
     /** El que se edita, o null para uno nuevo. */
     private val editar: String? = null,
     private val hilo: CoroutineDispatcher = Dispatchers.IO,
+    /** Arma lo de los comprobantes de este gasto fijo (solo al editar); null: la pantalla no los ofrece. */
+    crearComprobantes: ((kotlinx.coroutines.CoroutineScope) -> ComprobantesDelDueno)? = null,
 ) : ViewModel() {
+    /** Los comprobantes del gasto fijo que se edita (a un fijo nuevo se agregan después de guardarlo). */
+    val comprobantes: ComprobantesDelDueno? = if (editar != null) crearComprobantes?.invoke(viewModelScope) else null
+
+    override fun onCleared() {
+        comprobantes?.alSalir()
+    }
+
     private val _estado = MutableStateFlow(FijoEstado(editando = editar != null))
     val estado: StateFlow<FijoEstado> = _estado
 

@@ -1,5 +1,5 @@
-// Los comprobantes de un gasto en su detalle: miniaturas para tocar y abrir, quitar y agregar.
-package com.eliasgonzalez.cuadernodegastos.pantallas.detallegasto
+// Los comprobantes de un gasto o de un gasto fijo: miniaturas para tocar y abrir, quitar y agregar.
+package com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes
 
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.eliasgonzalez.cuadernodegastos.R
+import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.ComprobanteEnDetalle
 import com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.AltaDeAdjunto
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.ElegirComprobante
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.DialogoDeConfirmar
@@ -48,12 +49,12 @@ import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun TarjetaDeComprobantes(comprobantes: List<ComprobanteEnDetalle>, editable: Boolean, trabajando: Boolean, error: Int?, acciones: AccionesDeDetalle) {
+fun TarjetaDeComprobantes(comprobantes: List<ComprobanteEnDetalle>, editable: Boolean, trabajando: Boolean, error: Int?, acciones: AccionesDeComprobantes) {
     var quitando by rememberSaveable { mutableStateOf<String?>(null) }
     var sinCamara by remember { mutableStateOf(false) }
     // las miniaturas que faltan se bajan al mirar
     val ids = comprobantes.filter { it.miniatura == null && !it.esPdf && it.tieneMiniatura && !it.fallo }.map { it.id }
-    LaunchedEffect(ids) { if (ids.isNotEmpty()) acciones.alVerComprobantes(ids) }
+    LaunchedEffect(ids) { if (ids.isNotEmpty()) acciones.alVer(ids) }
     Tarjeta {
         Text(stringResource(R.string.detalle_comprobantes), style = Tema.texto.cuerpo, color = Tema.colores.etiqueta)
         Text(stringResource(if (comprobantes.isEmpty()) R.string.detalle_sin_comprobantes else R.string.detalle_toca_para_ver), style = Tema.texto.aviso, color = Tema.colores.apagado)
@@ -64,7 +65,7 @@ fun TarjetaDeComprobantes(comprobantes: List<ComprobanteEnDetalle>, editable: Bo
             val cargando = stringResource(R.string.comprobante_cargando)
             Row(Modifier.fillMaxWidth().heightIn(min = 72.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tema.espacios.m)) {
                 Row(
-                    Modifier.weight(1f).heightIn(min = 72.dp).clickable(role = Role.Button, onClickLabel = abrir, enabled = !trabajando) { acciones.alAbrirComprobante(c.id) }.semantics(mergeDescendants = true) { contentDescription = abrir },
+                    Modifier.weight(1f).heightIn(min = 72.dp).clickable(role = Role.Button, onClickLabel = abrir, enabled = !trabajando) { acciones.alAbrir(c.id) }.semantics(mergeDescendants = true) { contentDescription = abrir },
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tema.espacios.m),
                 ) {
                     Box(Modifier.size(64.dp).clip(RoundedCornerShape(8.dp)).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
@@ -94,7 +95,7 @@ fun TarjetaDeComprobantes(comprobantes: List<ComprobanteEnDetalle>, editable: Bo
         if (editable) {
             Spacer(Modifier.height(Tema.espacios.s))
             val lleno = comprobantes.size >= AltaDeAdjunto.MAXIMO_POR_DUENO
-            ElegirComprobante(!lleno && !trabajando, acciones.alAgregarComprobante) { sinCamara = true }
+            ElegirComprobante(!lleno && !trabajando, acciones.alAgregar) { sinCamara = true }
             if (lleno) Text(stringResource(R.string.comprobante_lleno), style = Tema.texto.aviso, color = Tema.colores.apagado)
         }
         val mensaje = error ?: if (sinCamara) R.string.comprobante_sin_camara else null
@@ -111,7 +112,7 @@ fun TarjetaDeComprobantes(comprobantes: List<ComprobanteEnDetalle>, editable: Bo
             alSeguir = { quitando = null },
             alSalir = {
                 quitando = null
-                acciones.alQuitarComprobante(id)
+                acciones.alQuitar(id)
             },
         )
     }
