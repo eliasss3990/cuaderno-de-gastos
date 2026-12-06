@@ -1,6 +1,9 @@
 // El grafo de navegación: solo conecta rutas con pantallas y les da sus dependencias; cada pantalla vive en su carpeta.
 package com.eliasgonzalez.cuadernodegastos.ui.navegacion
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.categorias.AccionesDeCategorias
+import com.eliasgonzalez.cuadernodegastos.pantallas.categorias.CategoriasPantalla
+import com.eliasgonzalez.cuadernodegastos.pantallas.categorias.CategoriasViewModel
 import androidx.navigation.navArgument
 import com.eliasgonzalez.cuadernodegastos.pantallas.fijos.AccionesDeFijo
 import com.eliasgonzalez.cuadernodegastos.pantallas.fijos.FijoPantalla
@@ -193,6 +196,37 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     alCambiarObjetivos = vm::alCambiarObjetivos,
                     alGuardar = vm::alGuardar,
                 ),
+            )
+        }
+        composable(Rutas.CATEGORIAS) { entrada ->
+            val viaje = entrada.arguments?.getString("viaje").orEmpty()
+            val s = app.sincronizacion
+            val vm = viewModel { CategoriasViewModel({ s.lector(viaje) }, s.cambios, { s.guardarPlan(viaje, it) }, { Ids.nuevo() }) }
+            val e by vm.estado.collectAsState()
+            val accesibilidadDeCategorias = LocalContext.current.getSystemService(AccessibilityManager::class.java)
+            LaunchedEffect(e.mensaje) {
+                if (e.mensaje != null) {
+                    delay(duracionDelAviso(accesibilidadDeCategorias))
+                    vm.alVencerElAviso()
+                }
+            }
+            CategoriasPantalla(
+                e,
+                AccionesDeCategorias(
+                    alVolver = { salirDe(nav, Rutas.CATEGORIAS) },
+                    alNueva = vm::alNueva,
+                    alAbrir = vm::alAbrir,
+                    alRecuperar = vm::alRecuperar,
+                    alCambiarNombre = vm::alCambiarNombre,
+                    alElegirEmoji = vm::alElegirEmoji,
+                    alElegirColor = vm::alElegirColor,
+                    alGuardar = vm::alGuardar,
+                    alArchivar = vm::alArchivar,
+                    alCerrarHoja = vm::alCerrarHoja,
+                    alSeguirEditando = vm::alSeguirEditando,
+                    alDescartar = vm::alDescartar,
+                ),
+                soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
             )
         }
         composable(Rutas.FIJOS) { entrada ->
@@ -467,6 +501,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     alInvitar = { if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.invitar(viaje)) },
                     alEditarPlan = { if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.plan(viaje)) },
                     alVerFijos = { if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.fijos(viaje)) },
+                    alVerCategorias = { if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.categorias(viaje)) },
                     alReemplazar = { m -> if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.invitar(viaje, m)) },
                     alSacar = vm::alSacar,
                     alActualizar = vm::actualizar,

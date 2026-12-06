@@ -15,6 +15,7 @@ object Rutas {
     const val RESUMEN = "resumen/{viaje}"
     const val PLAN = "plan/{viaje}"
     const val FIJOS = "fijos/{viaje}"
+    const val CATEGORIAS = "categorias/{viaje}"
     const val FIJO = "fijo/{viaje}?id={id}"
     const val UBICACION = "ubicacion/{viaje}/{gasto}"
     const val ACTUALIZAR = "actualizar"
@@ -35,6 +36,8 @@ object Rutas {
     fun plan(viaje: String) = "plan/$viaje"
 
     fun fijos(viaje: String) = "fijos/$viaje"
+
+    fun categorias(viaje: String) = "categorias/$viaje"
 
     fun fijo(viaje: String, id: String? = null) = "fijo/$viaje" + (id?.let { "?id=$it" } ?: "")
 

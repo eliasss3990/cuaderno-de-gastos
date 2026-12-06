@@ -123,7 +123,8 @@ fun ChipDeOpcion(
                 .indication(fuente, ripple())
                 .background(if (elegido) Tema.colores.principalSuave else Tema.colores.superficie, forma)
                 .border(BorderStroke(if (elegido) 2.dp else 1.dp, if (elegido) Tema.colores.principal else Tema.colores.bordeDeCampo), forma)
-                .padding(horizontal = 14.dp),
+                // con dos renglones el texto no toca el borde
+                .padding(horizontal = 14.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
@@ -136,8 +137,8 @@ fun ChipDeOpcion(
                 }
             }
             Text(texto, style = Tema.texto.cuerpo.copy(fontWeight = if (elegido) FontWeight.SemiBold else FontWeight.Normal), color = if (elegido) Tema.colores.principal else Tema.colores.dato,
-                // llenando un ancho fijo, con letra grande pasa a dos renglones en vez de cortarse
-                maxLines = if (llenar) 2 else 1, textAlign = if (llenar) TextAlign.Center else null)
+                // un nombre largo pasa a dos renglones y, si no entra, se ve que sigue
+                maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = if (llenar) TextAlign.Center else null)
         }
     }
 }
@@ -207,6 +208,7 @@ fun IconoRedondo(emoji: String, fondo: Color, tamano: Dp = 42.dp, apagado: Boole
             .let { if (descripcion != null) it.semantics { contentDescription = descripcion; selected = marcado } else it.clearAndSetSemantics {} },
         contentAlignment = Alignment.Center,
     ) {
-        Text(emoji, fontSize = (tamano.value / 2).sp)
+        // es un ícono: no crece con la letra (se saldría del círculo)
+        Text(emoji, fontSize = with(androidx.compose.ui.platform.LocalDensity.current) { (tamano / 2).toSp() })
     }
 }
