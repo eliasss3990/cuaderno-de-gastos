@@ -21,7 +21,7 @@ fun recordarViaje(contexto: Context, viaje: String) {
 
 fun ultimoViaje(contexto: Context): String? = contexto.getSharedPreferences(PREFERENCIAS, Context.MODE_PRIVATE).getString(ULTIMO, null)
 
-/** Con qué viaje abrir la app (D15), o null sin viajes. */
+/** Con qué viaje abrir la app, o null sin viajes. */
 fun viajeParaAbrir(app: CuadernoApp): String? {
     val ids = app.sincronizacion.viajes()
     // el último que se eligió, aunque todavía no haya bajado su alta (se abre «descargando») y sin leer todos los gastos al arrancar
