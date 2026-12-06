@@ -2,6 +2,7 @@
 // últimos gastos de hoy de toda la familia, con su categoría y quién los cargó.
 package com.eliasgonzalez.cuadernodegastos.dominio.lecturas
 
+import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CambioDeEstado
 import com.eliasgonzalez.cuadernodegastos.dominio.base.EstadoDelViaje
 import com.eliasgonzalez.cuadernodegastos.dominio.base.EstadoViaje
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Moneda
@@ -31,7 +32,24 @@ data class ResumenDeHoy(
     val ultimos: List<GastoDeHoy>,
     /** Cuántos gastos hay en la papelera (de cualquier día). */
     val enPapelera: Int = 0,
+    /** Solo mientras falta para la fecha de salida (y nadie lo empezó ni lo cerró). */
+    val antes: AntesDeSalir? = null,
 )
+
+data class PlanDeMoneda(val moneda: Moneda, val presupuesto: PresupuestoDeMoneda)
+
+data class AntesDeSalir(
+    val inicio: String,
+    val faltanDias: Long,
+    /** Las monedas con algo que contar: fijos, preparación o tope. */
+    val plan: List<PlanDeMoneda>,
+    /** Los gastos de preparación más recientes. */
+    val preparacion: List<GastoDeHoy>,
+    /** Todas las del viaje: un gasto puede estar en una que ya no se ofrece. */
+    val monedas: List<Moneda> = emptyList(),
+)
+
+private const val DE_PREPARACION = 10
 
 object Hoy {
     /** Null si el viaje todavía no está (el celular no bajó su alta). */
@@ -54,14 +72,30 @@ object Hoy {
         val dia = viaje.fechaInicio?.let { EstadoDelViaje.diasContandoAmbos(it, hoy) }?.takeIf { it >= 1 && (dias == null || it <= dias || abiertoAMano) }
         val categorias = lector.categorias().associateBy { it.id }
         val integrantes = lector.integrantes().associateBy { it.id }
+        fun conQuien(g: Gasto) = GastoDeHoy(g, categorias[g.categoriaId], g.autor?.let(integrantes::get))
+        val salida = viaje.fechaInicio?.takeIf { hoy < it && EstadoDelViaje.estado(CambioDeEstado.plan(viaje), ahoraMs) == EstadoViaje.PLANIFICADO }
+        val antes = salida?.let { inicio ->
+            AntesDeSalir(
+                inicio = inicio,
+                faltanDias = EstadoDelViaje.diasContandoAmbos(hoy, inicio) - 1,
+                // también la deshabilitada que tenga algo cargado
+                plan = lector.monedas()
+                    .map { PlanDeMoneda(it.moneda, Presupuesto.calcular(viaje, it, gastos, fijos, hoy)) }
+                    .filter { p -> p.presupuesto.comprometidoMinor > 0 || (p.presupuesto.topeMinor != null && lector.monedas().any { it.moneda == p.moneda && it.habilitada }) },
+                // por el día que se muestra; dentro del día, el orden del lector (lo más reciente primero)
+                preparacion = gastos.filter { !it.eliminado && it.diaImputado < inicio }.sortedByDescending { it.diaImputado }.take(DE_PREPARACION).map(::conQuien),
+                monedas = lector.monedas().map { it.moneda },
+            )
+        }
         return ResumenDeHoy(
             viaje = viaje,
+            antes = antes,
             hoy = hoy,
             diaDelViaje = dia,
             diasDelViaje = dias,
             totales = totales,
             // el lector ya los da del más reciente al más viejo
-            ultimos = deHoy.map { GastoDeHoy(it, categorias[it.categoriaId], it.autor?.let(integrantes::get)) },
+            ultimos = deHoy.map(::conQuien),
             enPapelera = gastos.count { it.eliminado },
         )
     }

@@ -1,6 +1,7 @@
 // Arma lo que muestra Hoy a partir del resumen del día (textos, montos con formato, colores): todo probado aparte.
 package com.eliasgonzalez.cuadernodegastos.pantallas.hoy
 
+import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.AntesDeSalir
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeGastos
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Moneda
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.GastoDeHoy
@@ -60,6 +61,39 @@ object ArmadoDeHoy {
             sincronizacion = texto,
             enPapelera = r.enPapelera,
             tono = tono,
+            antes = r.antes?.let { antesDeSalir(it, it.monedas.associateBy { m -> m.codigo }, zona) },
+        )
+    }
+
+    private fun junto(monto: String) = monto.replace(' ', '\u00a0')
+
+    private fun antesDeSalir(a: AntesDeSalir, monedas: Map<String, Moneda>, zona: ZoneId): AntesEnPantalla {
+        val inicio = LocalDate.parse(a.inicio)
+        return AntesEnPantalla(
+            faltan = if (a.faltanDias == 1L) "Falta 1 día" else "Faltan ${a.faltanDias} días",
+            empieza = "Empieza el ${dias[inicio.dayOfWeek.value - 1]} ${inicio.dayOfMonth} de ${meses[inicio.monthValue - 1]}",
+            plan = a.plan.map { (m, p) ->
+                val tope = p.topeMinor
+                PlanEnPantalla(
+                    codigo = m.codigo,
+                    renglones = listOfNotNull(
+                        p.fijosMinor.takeIf { it > 0 }?.let { RenglonDelPlan("Gastos fijos", Dinero.formatear(it, m)) },
+                        p.preparacionMinor.takeIf { it > 0 }?.let { RenglonDelPlan("Preparación", Dinero.formatear(it, m)) },
+                        // anotado antes de salir con fecha de un día del viaje: suma al tope y se dice
+                        p.variableMinor.takeIf { it > 0 }?.let { RenglonDelPlan("Ya anotado para el viaje", Dinero.formatear(it, m)) },
+                    ),
+                    // el símbolo no se separa de su número al cortar el renglón
+                    comprometido = tope?.let { "Comprometido ${junto(Dinero.formatear(p.comprometidoMinor, m))} de ${junto(Dinero.formatear(it, m))}" }
+                        ?: "${plural(m.codigo)} sin tope",
+                    porcentaje = p.usoDelTope?.porcentaje,
+                    nivel = p.usoDelTope?.nivel,
+                )
+            },
+            preparacion = a.preparacion.map { g ->
+                val dia = LocalDate.parse(g.gasto.diaImputado)
+                // acá se mezclan días: va la fecha en lugar de la hora
+                filaDe(g, monedas, zona).copy(quien = listOfNotNull(g.autor?.let { "${it.emoji} ${it.apodo}" }, "${dia.dayOfMonth} de ${meses[dia.monthValue - 1]}").joinToString(" · "))
+            },
         )
     }
 
