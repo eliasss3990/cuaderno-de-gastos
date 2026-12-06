@@ -152,7 +152,7 @@ fun ChipDeAccion(texto: String, alTocar: () -> Unit, modifier: Modifier = Modifi
         Text(
             texto, style = Tema.texto.cuerpo, color = if (habilitado) Tema.colores.principal else Tema.colores.apagado, maxLines = 1, textAlign = TextAlign.Center,
             modifier = Modifier.heightIn(min = 40.dp).clip(forma).indication(fuente, ripple()).background(Tema.colores.superficie, forma)
-                .border(BorderStroke(1.dp, if (habilitado) Tema.colores.bordeDeCampo else Tema.colores.linea), forma).wrapContentHeight(Alignment.CenterVertically).padding(horizontal = 14.dp, vertical = 9.dp),
+                .border(BorderStroke(1.dp, Tema.colores.bordeDeCampo), forma).wrapContentHeight(Alignment.CenterVertically).padding(horizontal = 14.dp, vertical = 9.dp),
         )
     }
 }

@@ -2,6 +2,7 @@
 // Las partes viven en `partes/`.
 package com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto.partes.Comprobantes
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
@@ -112,6 +113,10 @@ data class AccionesDeCargarGasto(
     val alCambiarNota: (String) -> Unit = {},
     val alElegirDia: (String) -> Unit = {},
     val alMostrarMas: () -> Unit = {},
+    val alElegirComprobante: (android.net.Uri, java.io.File?) -> Unit = { _, _ -> },
+    val alQuitarComprobante: (String) -> Unit = {},
+    val alDeshacerQuitar: () -> Unit = {},
+    val alVencerQuitar: () -> Unit = {},
     val alGuardar: () -> Unit = {},
 )
 
@@ -218,6 +223,8 @@ fun CargarGastoPantalla(estado: CargarGastoEstado, acciones: AccionesDeCargarGas
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) { for (s in sugeridos) ChipDeAccion(s, { acciones.alCambiarLugar(s); foco.clearFocus() }) }
                 }
             }
+            // a la vista (no escondido en «Más datos»): la familia tiene que encontrarlo
+            if (!estado.editando) Comprobantes(estado, acciones)
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = { montoActivo = estado.mostrarMas && montoActivo; acciones.alMostrarMas() })
                     .padding(horizontal = Tema.espacios.s),
@@ -245,7 +252,7 @@ fun CargarGastoPantalla(estado: CargarGastoEstado, acciones: AccionesDeCargarGas
             BotonPrincipal(
                 stringResource(if (estado.editando) R.string.gasto_guardar_cambios else R.string.gasto_guardar), { teclado?.hide(); foco.clearFocus(); acciones.alGuardar() },
                 // editando sin cambios queda apagado (no hay nada que guardar)
-                habilitado = !estado.editando || estado.hayCambios, accion = estado.accion, textoEnCurso = stringResource(R.string.gasto_guardando),
+                habilitado = (!estado.editando || estado.hayCambios) && estado.comprobantes.none { it.preparando }, accion = estado.accion, textoEnCurso = stringResource(R.string.gasto_guardando),
             )
         }
         // con el teclado del sistema abierto (lugar, nota) el del monto se esconde

@@ -512,4 +512,25 @@
     <string name="antes_pasado">⚠ Ya se pasó del tope</string>
     <string name="antes_sin_preparacion_copia">No hay gastos de preparación.</string>
     <string name="alerta_ver">Ver el resumen</string>
+    <string name="comprobante_titulo">Comprobante (opcional)</string>
+    <string name="comprobante_foto">Sacar foto</string>
+    <string name="comprobante_galeria">Galería</string>
+    <string name="comprobante_archivo">PDF</string>
+    <string name="comprobante_ayuda">Hasta 3 fotos o PDF. La ubicación de la foto no se guarda.</string>
+    <string name="comprobante_quitar">Quitar</string>
+    <string name="comprobante_preparando">Preparando…</string>
+    <string name="comprobante_pdf">Archivo PDF</string>
+    <string name="comprobante_foto_elegida">Foto</string>
+    <string name="comprobante_grande">Ese archivo es demasiado grande (máximo 5 MB una foto, 10 MB un PDF).</string>
+    <string name="comprobante_tipo">Solo se pueden agregar fotos y archivos PDF.</string>
+    <string name="comprobante_no_se_pudo">No se pudo leer ese archivo. Probá con otro.</string>
+    <string name="comprobante_sin_camara">Este celular no tiene una cámara disponible.</string>
+    <string name="comprobante_no_se_anoto">El gasto se guardó, pero un comprobante no. Tocá «Guardar gasto» para probar de nuevo, o salí sin él.</string>
+    <string name="comprobante_lleno">Ya tenés 3. Quitá uno para agregar otro.</string>
+    <string name="comprobante_quitado">Comprobante quitado</string>
+    <string name="comprobante_deshacer">Deshacer</string>
+    <string name="comprobante_titulo_con">Comprobante (opcional) · %1$d de %2$d</string>
+    <string name="comprobante_foto_n">Foto %1$d</string>
+    <string name="comprobante_pdf_n">PDF %1$d</string>
+    <string name="comprobante_quitar_n">Quitar %1$s</string>
 </resources>

@@ -106,6 +106,8 @@ class CuadernoApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // lo que quedó de fotos y comprobantes sin guardar (con más de una hora; una foto en curso no se toca): no se acumula
+        alcance.launch(Dispatchers.IO) { for (n in listOf("fotos", "adjuntos-nuevos")) runCatching { java.io.File(cacheDir, n).listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 60 * 60_000L }?.forEach { it.deleteRecursively() } } }
         // el GPS acompaña a la app en pantalla
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) = ubicacion.alVerse()
