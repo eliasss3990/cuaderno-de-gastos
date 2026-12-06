@@ -1,6 +1,8 @@
 // Arma lo que muestra Hoy a partir del resumen del día (textos, montos con formato, colores): todo probado aparte.
 package com.eliasgonzalez.cuadernodegastos.pantallas.hoy
 
+import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.AlertaDeTope
+import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Alerta
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.AntesDeSalir
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeGastos
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Moneda
@@ -61,8 +63,27 @@ object ArmadoDeHoy {
             sincronizacion = texto,
             enPapelera = r.enPapelera,
             tono = tono,
+            alertas = r.alertas.map(::alerta),
             antes = r.antes?.let { antesDeSalir(it, it.monedas.associateBy { m -> m.codigo }, zona) },
         )
+    }
+
+    private fun alerta(a: AlertaDeTope): AlertaEnPantalla {
+        val p = a.presupuesto
+        val tope = p.topeMinor ?: 0
+        fun f(v: Long) = junto(Dinero.formatear(v, a.moneda))
+        val nombre = plural(a.moneda.codigo).lowercase()
+        // si hay fijos (pagados o no) se dice: si no, "van" parece solo lo ya gastado
+        val van = if (p.fijosMinor > 0) "Contando los gastos fijos, van" else "Van"
+        return when (a.alerta) {
+            Alerta.PASADO -> AlertaEnPantalla("⛔ Se pasaron del tope en $nombre", "$van ${f(p.comprometidoMinor)} de ${f(tope)}: ${f(p.comprometidoMinor - tope)} de más.", true)
+            Alerta.CERCA -> if (p.comprometidoMinor == tope) {
+                AlertaEnPantalla("⚠ Llegaron al tope en $nombre", "$van ${f(tope)}: no queda nada.", false)
+            } else {
+                AlertaEnPantalla("⚠ Cerca del tope en $nombre", "$van ${f(p.comprometidoMinor)} de ${f(tope)}. Quedan ${f(tope - p.comprometidoMinor)}.", false)
+            }
+            Alerta.RITMO -> AlertaEnPantalla("📈 A este ritmo se pasan en $nombre", "Terminarían en ${f(p.ritmoMinor ?: 0)} y el tope es ${f(tope)}.", false)
+        }
     }
 
     private fun junto(monto: String) = monto.replace(' ', '\u00a0')
