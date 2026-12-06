@@ -38,6 +38,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -61,6 +65,7 @@ data class AccionesDeGastos(
     val alIrA: (Int) -> Unit = {},
     val alDeshacer: () -> Unit = {},
     val alAbrirPapelera: () -> Unit = {},
+    val alBuscar: () -> Unit = {},
     val alSalirDeLaCopia: () -> Unit = {},
     val alProbarAhora: () -> Unit = {},
 )
@@ -73,6 +78,8 @@ fun GastosPantalla(estado: GastosEstado, pestana: Int, acciones: AccionesDeGasto
         BarraSuperior(stringResource(R.string.pestana_gastos)) { if (!soloLectura && estado.sincronizacion.isNotEmpty()) IndicadorDeSincronizacion(estado.sincronizacion, estado.tono) }
         if (soloLectura) FranjaDeCopia(acciones.alSalirDeLaCopia)
         if (!soloLectura && alVerCerrado != null) FranjaDeCerrado(alVerCerrado)
+        // la búsqueda: un campo que lleva a su propia pantalla
+        if (!estado.descargando && !estado.noSePudoLeer) CampoParaBuscar(acciones.alBuscar)
         // con letra grande van una debajo de la otra (lado a lado se cortan las palabras)
         if (LocalDensity.current.fontScale >= 1.3f) {
             Column(Modifier.fillMaxWidth().padding(horizontal = Tema.espacios.l).selectableGroup(), verticalArrangement = Arrangement.spacedBy(Tema.espacios.xs)) {
@@ -158,6 +165,20 @@ fun GastosPantalla(estado: GastosEstado, pestana: Int, acciones: AccionesDeGasto
             if (!estado.descargando && !estado.noSePudoLeer) AbajoDeLaLista(aviso, acciones.alDeshacer, estado.enPapelera, acciones.alAbrirPapelera, acciones.alCargarGasto, Modifier.align(Alignment.BottomCenter), soloLectura)
         }
         BarraDelViaje(1, acciones.alIrA)
+    }
+}
+
+/** Parece un campo de texto, pero al tocarlo se abre Buscar (ahí se escribe). */
+@Composable
+private fun CampoParaBuscar(alTocar: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = Tema.espacios.l, vertical = Tema.espacios.s).heightIn(min = 48.dp)
+            .background(Tema.colores.superficie, Tema.formas.chip).border(1.dp, Tema.colores.linea, Tema.formas.chip)
+            .clickable(role = Role.Button, onClick = alTocar).padding(horizontal = Tema.espacios.m),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s),
+    ) {
+        Text("🔍", style = Tema.texto.cuerpo, modifier = Modifier.clearAndSetSemantics {})
+        Text(stringResource(R.string.buscar_entrar), style = Tema.texto.cuerpo, color = Tema.colores.apagado)
     }
 }
 

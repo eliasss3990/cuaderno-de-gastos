@@ -149,6 +149,31 @@
     <string name="gasto_ya_no_esta">Este gasto ya no está: alguien lo borró o lo mandó a la papelera mientras lo editabas.</string>
     <string name="detalle_editar_boton">Editar</string>
     <string name="detalle_duplicar_boton">Duplicar</string>
+    <string name="buscar_titulo">Buscar</string>
+    <string name="buscar_entrar">Buscar gastos</string>
+    <string name="buscar_campo">Buscar</string>
+    <string name="buscar_ayuda">Lugar, concepto, nota…</string>
+    <string name="buscar_filtros">Filtros</string>
+    <string name="buscar_categoria">Categoría</string>
+    <string name="buscar_quien">Quién registró</string>
+    <string name="buscar_moneda">Moneda</string>
+    <string name="buscar_pago">Cómo se pagó</string>
+    <string name="buscar_dia">Día</string>
+    <string name="buscar_dia_pregunta">¿De qué día?</string>
+    <string name="buscar_cualquier_dia">Cualquier día</string>
+    <string name="buscar_limpiar">Limpiar todo</string>
+    <string name="buscar_ocultar">Ocultar filtros</string>
+    <string name="buscar_mostrar">Mostrar filtros</string>
+    <plurals name="buscar_mostrar_con">
+        <item quantity="one">Mostrar filtros · %d elegido</item>
+        <item quantity="other">Mostrar filtros · %d elegidos</item>
+    </plurals>
+    <string name="buscar_pide">Escribí algo o elegí un filtro para buscar.</string>
+    <string name="buscar_nada">No hay gastos con eso.</string>
+    <plurals name="buscar_resumen">
+        <item quantity="one">%d gasto</item>
+        <item quantity="other">%d gastos</item>
+    </plurals>
     <string name="duplicado_titulo">¿Es el mismo gasto?</string>
     <plurals name="duplicado_texto">
         <item quantity="one">Hace %1$d minuto ya se cargó un gasto de %2$s. Si es otro, guardalo igual.</item>
