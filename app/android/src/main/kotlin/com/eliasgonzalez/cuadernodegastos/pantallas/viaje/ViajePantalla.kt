@@ -68,6 +68,7 @@ data class AccionesDeViaje(
     val alVerFijos: () -> Unit = {},
     val alVerCategorias: () -> Unit = {},
     val alVerAtajos: () -> Unit = {},
+    val alVerAjustes: () -> Unit = {},
     val alVerEstado: () -> Unit = {},
 )
 
@@ -123,6 +124,8 @@ fun ViajePantalla(estado: ViajeEstado, acciones: AccionesDeViaje, sacado: Sacado
                     FilaDeSeccion("🏷️", stringResource(R.string.categorias_titulo), pluralStringResource(R.plurals.viaje_categorias, estado.categorias, estado.categorias), acciones.alVerCategorias)
                     HorizontalDivider(color = Tema.colores.linea)
                     FilaDeSeccion("⚡", stringResource(R.string.atajos_titulo), pluralStringResource(R.plurals.viaje_atajos, estado.atajos, estado.atajos), acciones.alVerAtajos)
+                    HorizontalDivider(color = Tema.colores.linea)
+                    FilaDeSeccion("⚙️", stringResource(R.string.ajustes_titulo), stringResource(R.string.ajustes_fila_detalle), acciones.alVerAjustes)
                 }
                 if (sacado != Sacado.NADA && !soloLectura) {
                     Text(

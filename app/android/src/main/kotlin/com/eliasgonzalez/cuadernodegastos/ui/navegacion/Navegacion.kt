@@ -16,6 +16,11 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.viaje.estado.EstadoDelViajeV
 import com.eliasgonzalez.cuadernodegastos.pantallas.categorias.AccionesDeCategorias
 import com.eliasgonzalez.cuadernodegastos.pantallas.categorias.CategoriasPantalla
 import com.eliasgonzalez.cuadernodegastos.pantallas.atajos.AccionesDeAtajos
+import androidx.compose.runtime.DisposableEffect
+import com.eliasgonzalez.cuadernodegastos.pantallas.ajustes.AjustesPantalla
+import com.eliasgonzalez.cuadernodegastos.pantallas.ajustes.AjustesEstado
+import com.eliasgonzalez.cuadernodegastos.pantallas.ajustes.AccionesDeAjustes
+import com.eliasgonzalez.cuadernodegastos.BuildConfig
 import com.eliasgonzalez.cuadernodegastos.pantallas.buscar.AccionesDeBuscar
 import com.eliasgonzalez.cuadernodegastos.pantallas.viajes.AccionesDeViajes
 import com.eliasgonzalez.cuadernodegastos.pantallas.viajes.ArmadoDeViajes
@@ -256,6 +261,40 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     alReordenar = vm::alReordenar,
                     alMover = vm::alMover,
                     alDeshacerOrden = vm::alDeshacerOrden,
+                ),
+                soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
+            )
+        }
+        composable(Rutas.AJUSTES) { entrada ->
+            val viaje = entrada.arguments?.getString("viaje").orEmpty()
+            val contexto = LocalContext.current
+            val ubicacion by app.ajustes.ubicacion.collectAsState()
+            val soloWifi by app.ajustes.soloWifi.collectAsState()
+            // se vuelve a mirar al volver de los ajustes del sistema, donde se pudo dar el permiso
+            var permiso by remember { mutableStateOf(tienePermisoDeUbicacion(contexto)) }
+            val ciclo = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+            DisposableEffect(ciclo) {
+                val oyente = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) permiso = tienePermisoDeUbicacion(contexto) }
+                ciclo.addObserver(oyente)
+                onDispose { ciclo.removeObserver(oyente) }
+            }
+            AjustesPantalla(
+                AjustesEstado(ubicacion, permiso, soloWifi, BuildConfig.VERSION_NAME, app.actualizador != null),
+                AccionesDeAjustes(
+                    alVolver = { salirDe(nav, Rutas.AJUSTES) },
+                    alCambiarUbicacion = { v -> app.ajustes.ubicacionActiva(v); app.ubicacion.alCambiarHabilitada(v) },
+                    alCambiarSoloWifi = { v ->
+                        app.ajustes.soloWifi(v)
+                        // al apagarlo, lo que esperaba Wi-Fi se sube enseguida
+                        if (!v) app.sincronizacion.subirAdjuntosAhora()
+                    },
+                    alAbrirAjustesDelSistema = {
+                        runCatching {
+                            contexto.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", contexto.packageName, null)))
+                        }
+                    },
+                    alSincronizarAhora = { app.sincronizacion.sincronizarAhora(viaje) },
+                    alBuscarActualizacion = { if (nav.currentDestination?.route == Rutas.AJUSTES) nav.navigate(Rutas.ACTUALIZAR) },
                 ),
                 soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
             )
@@ -764,6 +803,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     alVerEstado = { viendoEstado = true },
                     alVerCategorias = { if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.categorias(viaje)) },
                     alVerAtajos = { if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.atajos(viaje)) },
+                    alVerAjustes = { if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.ajustes(viaje)) },
                     alReemplazar = { m -> if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.invitar(viaje, m)) },
                     alSacar = vm::alSacar,
                     alActualizar = vm::actualizar,
@@ -1030,7 +1070,9 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                 )
             }
             val e by vm.estado.collectAsState()
-            PedirPermisoDeUbicacion(app.ubicacion)
+            // con la ubicación apagada en Ajustes no se pide el permiso
+            val ubicacionActiva by app.ajustes.ubicacion.collectAsState()
+            if (ubicacionActiva) PedirPermisoDeUbicacion(app.ubicacion)
             FormularioDeGasto(e, vm, alCerrar = { salirDe(nav, Rutas.CARGAR_GASTO) }) { g ->
                 // la pantalla de abajo (Hoy o Gastos) muestra el aviso con deshacer; solo si todavía está acá
                 if (nav.currentDestination?.route == Rutas.CARGAR_GASTO) {

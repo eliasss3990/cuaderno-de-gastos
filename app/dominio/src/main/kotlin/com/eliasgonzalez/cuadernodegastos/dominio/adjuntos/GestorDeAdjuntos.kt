@@ -57,6 +57,9 @@ class GestorDeAdjuntos(
         if (vale(fresca)) cambio(fresca)?.let(registro::guardar)
     }
 
+    /** Hay comprobantes esperando para subirse. */
+    fun hayPendientes(): Boolean = synchronized(candado) { registro.enEstado(EstadoAdjunto.PENDIENTE_SUBIDA).isNotEmpty() }
+
     /** Sube lo que se pueda. Devuelve en cuánto volver a intentar, o null si no queda nada esperando. */
     fun subirPendientes(): Long? {
         var proximo: Long? = null
