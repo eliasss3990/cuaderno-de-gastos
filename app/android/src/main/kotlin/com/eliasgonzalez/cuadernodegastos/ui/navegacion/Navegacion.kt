@@ -16,6 +16,9 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.viaje.estado.EstadoDelViajeV
 import com.eliasgonzalez.cuadernodegastos.pantallas.categorias.AccionesDeCategorias
 import com.eliasgonzalez.cuadernodegastos.pantallas.categorias.CategoriasPantalla
 import com.eliasgonzalez.cuadernodegastos.pantallas.atajos.AccionesDeAtajos
+import com.eliasgonzalez.cuadernodegastos.pantallas.buscar.AccionesDeBuscar
+import com.eliasgonzalez.cuadernodegastos.pantallas.buscar.BuscarPantalla
+import com.eliasgonzalez.cuadernodegastos.pantallas.buscar.BuscarViewModel
 import com.eliasgonzalez.cuadernodegastos.pantallas.atajos.AtajosPantalla
 import com.eliasgonzalez.cuadernodegastos.pantallas.atajos.AtajosViewModel
 import com.eliasgonzalez.cuadernodegastos.pantallas.categorias.CategoriasViewModel
@@ -247,6 +250,28 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     alDeshacerOrden = vm::alDeshacerOrden,
                 ),
                 soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
+            )
+        }
+        composable(Rutas.BUSCAR) { entrada ->
+            val viaje = entrada.arguments?.getString("viaje").orEmpty()
+            val s = app.sincronizacion
+            val vm = viewModel { BuscarViewModel({ s.lector(viaje) }, s.cambios) }
+            val e by vm.estado.collectAsState()
+            val escrito by vm.criterios.collectAsState()
+            BuscarPantalla(
+                e,
+                AccionesDeBuscar(
+                    alVolver = { salirDe(nav, Rutas.BUSCAR) },
+                    alCambiarTexto = vm::alCambiarTexto,
+                    alTocarCategoria = vm::alTocarCategoria,
+                    alTocarIntegrante = vm::alTocarIntegrante,
+                    alTocarMoneda = vm::alTocarMoneda,
+                    alTocarPago = vm::alTocarPago,
+                    alElegirDia = vm::alElegirDia,
+                    alLimpiar = vm::alLimpiar,
+                    alAbrirGasto = { id -> if (nav.currentDestination?.route == Rutas.BUSCAR) nav.navigate(Rutas.detalle(viaje, id)) },
+                ),
+                escrito,
             )
         }
         composable(Rutas.ATAJOS) { entrada ->
@@ -598,6 +623,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     },
                     alDeshacer = avisos::alDeshacer,
                     alAbrirPapelera = { if (nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.papelera(viaje)) },
+                    alBuscar = { if (nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.buscar(viaje)) },
                     alProbarAhora = { s.sincronizarAhora(viaje) },
                     alSalirDeLaCopia = {
                         viendoCopia = ""
