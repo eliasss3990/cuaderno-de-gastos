@@ -107,6 +107,12 @@ fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos
                         }
                     }
                 }
+                val antes = estado.antes
+                if (antes != null) {
+                    antesDeSalir(antes, soloLectura, acciones.alAbrirGasto)
+                    item { Spacer(Modifier.height(espacioBajoLosBotones())) }
+                    return@LazyColumn
+                }
                 item { TarjetaDelDia(estado) }
                 if (estado.gastos.isEmpty()) {
                     item {
