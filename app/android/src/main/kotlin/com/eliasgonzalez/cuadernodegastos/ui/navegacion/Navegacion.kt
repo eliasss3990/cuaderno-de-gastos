@@ -20,6 +20,8 @@ import androidx.compose.runtime.DisposableEffect
 import com.eliasgonzalez.cuadernodegastos.pantallas.ajustes.AjustesPantalla
 import com.eliasgonzalez.cuadernodegastos.pantallas.ajustes.AjustesEstado
 import com.eliasgonzalez.cuadernodegastos.pantallas.ajustes.AccionesDeAjustes
+import com.eliasgonzalez.cuadernodegastos.pantallas.ajustes.AccionesDeMiPerfil
+import com.eliasgonzalez.cuadernodegastos.pantallas.ajustes.MiPerfilViewModel
 import com.eliasgonzalez.cuadernodegastos.BuildConfig
 import com.eliasgonzalez.cuadernodegastos.pantallas.buscar.AccionesDeBuscar
 import com.eliasgonzalez.cuadernodegastos.pantallas.viajes.AccionesDeViajes
@@ -278,6 +280,9 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                 ciclo.addObserver(oyente)
                 onDispose { ciclo.removeObserver(oyente) }
             }
+            val s1 = app.sincronizacion
+            val perfilVm = viewModel { MiPerfilViewModel({ s1.lector(viaje) }, s1.cambios, { s1.credenciales(viaje)?.integrante }, { s1.guardarPlan(viaje, it) }) }
+            val perfil by perfilVm.estado.collectAsState()
             AjustesPantalla(
                 AjustesEstado(ubicacion, permiso, soloWifi, BuildConfig.VERSION_NAME, app.actualizador != null),
                 AccionesDeAjustes(
@@ -297,6 +302,11 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     alBuscarActualizacion = { if (nav.currentDestination?.route == Rutas.AJUSTES) nav.navigate(Rutas.ACTUALIZAR) },
                 ),
                 soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
+                miPerfil = perfil,
+                accionesDePerfil = AccionesDeMiPerfil(
+                    alAbrir = perfilVm::alAbrir, alCambiarApodo = perfilVm::alCambiarApodo, alElegirEmoji = perfilVm::alElegirEmoji, alElegirColor = perfilVm::alElegirColor,
+                    alGuardar = perfilVm::alGuardar, alCerrar = perfilVm::alCerrar, alSeguirEditando = perfilVm::alSeguirEditando, alDescartar = perfilVm::alDescartar,
+                ),
             )
         }
         composable(Rutas.VIAJES) {

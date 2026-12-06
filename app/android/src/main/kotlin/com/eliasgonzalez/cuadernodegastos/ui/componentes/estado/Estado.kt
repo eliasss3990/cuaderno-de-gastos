@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -195,7 +196,7 @@ fun IndicadorDeSincronizacion(texto: String, tono: Tono) {
 
 /** Un emoji en un círculo de color (el de la categoría o el del integrante). */
 @Composable
-fun IconoRedondo(emoji: String, fondo: Color, tamano: Dp = 42.dp, apagado: Boolean = false, marcado: Boolean = false, descripcion: String? = null, alTocar: (() -> Unit)? = null) {
+fun IconoRedondo(emoji: String, fondo: Color, tamano: Dp = 42.dp, apagado: Boolean = false, marcado: Boolean = false, descripcion: String? = null, habilitado: Boolean = true, alTocar: (() -> Unit)? = null) {
     Box(
         Modifier
             .size(tamano)
@@ -203,9 +204,9 @@ fun IconoRedondo(emoji: String, fondo: Color, tamano: Dp = 42.dp, apagado: Boole
             .clip(CircleShape)
             .background(fondo)
             .alpha(if (apagado) 0.3f else 1f)
-            .let { if (alTocar != null) it.clickable(onClick = alTocar) else it }
+            .let { if (alTocar != null) it.clickable(enabled = habilitado, onClick = alTocar) else it }
             // con descripción se anuncia; sin ella es decorativo y el lector lo salta
-            .let { if (descripcion != null) it.semantics { contentDescription = descripcion; selected = marcado } else it.clearAndSetSemantics {} },
+            .let { if (descripcion != null) it.semantics { contentDescription = descripcion; selected = marcado; if (!habilitado) disabled() } else it.clearAndSetSemantics {} },
         contentAlignment = Alignment.Center,
     ) {
         // es un ícono: no crece con la letra (se saldría del círculo)
