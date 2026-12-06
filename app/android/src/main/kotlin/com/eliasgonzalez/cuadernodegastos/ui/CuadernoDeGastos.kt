@@ -12,6 +12,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.eliasgonzalez.cuadernodegastos.CuadernoApp
+import com.eliasgonzalez.cuadernodegastos.pantallas.viajes.viajeParaAbrir
 import com.eliasgonzalez.cuadernodegastos.ui.navegacion.Navegacion
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 import com.eliasgonzalez.cuadernodegastos.ui.tema.TemaCuaderno
@@ -26,7 +27,8 @@ fun CuadernoDeGastos() = TemaCuaderno {
     val app = LocalContext.current.applicationContext as CuadernoApp
     // abrir la base puede tardar (migraciones): mientras tanto, solo el fondo
     val inicio by produceState<Inicio?>(null) { value = withContext(Dispatchers.IO) {
-        val viaje = app.sincronizacion.viajes().lastOrNull()
+        // el último que se eligió; si no, el en curso, el planificado más próximo o el último cerrado
+        val viaje = viajeParaAbrir(app)
         // con qué se puede hacer ya sabido, la primera pantalla sale bien de entrada
         Inicio(viaje, viaje?.let { runCatching { leerAcceso(app, it) }.getOrNull() })
     } }

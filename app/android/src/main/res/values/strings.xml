@@ -149,6 +149,20 @@
     <string name="gasto_ya_no_esta">Este gasto ya no está: alguien lo borró o lo mandó a la papelera mientras lo editabas.</string>
     <string name="detalle_editar_boton">Editar</string>
     <string name="detalle_duplicar_boton">Duplicar</string>
+    <string name="viajes_titulo">Viajes</string>
+    <string name="viajes_tus_viajes">Tus viajes</string>
+    <string name="viajes_actual">Viaje actual</string>
+    <string name="viajes_anteriores">Viajes anteriores</string>
+    <string name="viajes_crear">＋  Crear un viaje nuevo</string>
+    <string name="viajes_cerrados">CERRADOS · SOLO LECTURA</string>
+    <string name="viajes_vacio">Todavía no tenés viajes.</string>
+    <string name="viaje_estado_en_curso">En curso</string>
+    <string name="viaje_estado_planificado">Planificado</string>
+    <string name="viaje_estado_cerrado">Cerrado</string>
+    <plurals name="viajes_gastos">
+        <item quantity="one">%d gasto</item>
+        <item quantity="other">%d gastos</item>
+    </plurals>
     <string name="buscar_titulo">Buscar</string>
     <string name="buscar_entrar">Buscar gastos</string>
     <string name="buscar_campo">Buscar</string>

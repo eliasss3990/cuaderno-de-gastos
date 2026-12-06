@@ -17,6 +17,7 @@ object Rutas {
     const val FIJOS = "fijos/{viaje}"
     const val CATEGORIAS = "categorias/{viaje}"
     const val BUSCAR = "buscar/{viaje}"
+    const val VIAJES = "viajes"
     const val ATAJOS = "atajos/{viaje}"
     const val FIJO = "fijo/{viaje}?id={id}"
     const val UBICACION = "ubicacion/{viaje}/{gasto}"
