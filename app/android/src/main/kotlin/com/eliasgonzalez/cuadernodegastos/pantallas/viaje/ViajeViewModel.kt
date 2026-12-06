@@ -71,6 +71,7 @@ class ViajeViewModel(
             sinFamilia = sin, sincronizacion = texto, tono = tono,
             fijosPorPagar = l.gastosFijos().count { it.pagadoEn == null },
             categorias = l.categorias().count { !it.archivada },
+            atajos = l.atajos().size,
         )
     }.getOrElse { ViajeEstado(cargando = false, noSePudoLeer = true) }
 
