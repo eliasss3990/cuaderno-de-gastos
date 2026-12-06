@@ -17,6 +17,14 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.categorias.AccionesDeCategor
 import com.eliasgonzalez.cuadernodegastos.pantallas.categorias.CategoriasPantalla
 import com.eliasgonzalez.cuadernodegastos.pantallas.atajos.AccionesDeAtajos
 import com.eliasgonzalez.cuadernodegastos.pantallas.buscar.AccionesDeBuscar
+import com.eliasgonzalez.cuadernodegastos.pantallas.viajes.AccionesDeViajes
+import com.eliasgonzalez.cuadernodegastos.pantallas.viajes.ArmadoDeViajes
+import com.eliasgonzalez.cuadernodegastos.pantallas.viajes.SelectorDeViaje
+import com.eliasgonzalez.cuadernodegastos.pantallas.viajes.ViajeEnPantalla
+import com.eliasgonzalez.cuadernodegastos.pantallas.viajes.ViajesPantalla
+import com.eliasgonzalez.cuadernodegastos.pantallas.viajes.leerViajes
+import com.eliasgonzalez.cuadernodegastos.pantallas.viajes.recordarViaje
+import com.eliasgonzalez.cuadernodegastos.pantallas.viajes.ultimoViaje
 import com.eliasgonzalez.cuadernodegastos.pantallas.buscar.BuscarPantalla
 import com.eliasgonzalez.cuadernodegastos.pantallas.buscar.BuscarViewModel
 import com.eliasgonzalez.cuadernodegastos.pantallas.atajos.AtajosPantalla
@@ -252,6 +260,24 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                 soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
             )
         }
+        composable(Rutas.VIAJES) {
+            val cambiosDeViajes by app.sincronizacion.cambios.collectAsState(0L)
+            val actual = remember { ultimoViaje(app) }
+            var cargado by remember { mutableStateOf(false) }
+            val viajes by produceState(emptyList<ViajeEnPantalla>(), cambiosDeViajes) {
+                value = withContext(Dispatchers.IO) { leerViajes(app).map { ArmadoDeViajes.armar(it, it.viaje.id == actual) } }
+                cargado = true
+            }
+            ViajesPantalla(
+                viajes, !cargado,
+                AccionesDeViajes(
+                    alVolver = { salirDe(nav, Rutas.VIAJES) },
+                    // el viaje que ya se está viendo no se recrea: solo se vuelve
+                    alElegir = { id -> if (nav.currentDestination?.route == Rutas.VIAJES) { if (id == actual) salirDe(nav, Rutas.VIAJES) else entrar(nav, id) } },
+                    alCrear = { if (nav.currentDestination?.route == Rutas.VIAJES) nav.navigate(Rutas.NUEVO_VIAJE) },
+                ),
+            )
+        }
         composable(Rutas.BUSCAR) { entrada ->
             val viaje = entrada.arguments?.getString("viaje").orEmpty()
             val s = app.sincronizacion
@@ -446,6 +472,9 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
             popEnterTransition = { if (initialState.destination.route in pestanas) EnterTransition.None else entra() },
         ) { entrada ->
             val viaje = entrada.arguments?.getString("viaje").orEmpty()
+            // el viaje que se está viendo es el que se abre la próxima vez (también si está revocado o todavía no bajó)
+            val contextoParaRecordar = LocalContext.current
+            LaunchedEffect(viaje) { recordarViaje(contextoParaRecordar, viaje) }
             val s = app.sincronizacion
             val vm = viewModel {
                 HoyViewModel(
@@ -490,9 +519,29 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
             var atajoEnCurso by remember { mutableStateOf(false) }
             val contextoDeHoy = LocalContext.current
             val cerradoAhora by cerradoDelViaje(app, viaje)
+            var eligiendoViaje by rememberSaveable { mutableStateOf(false) }
+            if (eligiendoViaje) {
+                val cambiosDeViajes by app.sincronizacion.cambios.collectAsState(0L)
+                val viajes by produceState(emptyList<ViajeEnPantalla>(), cambiosDeViajes) {
+                    value = withContext(Dispatchers.IO) { leerViajes(app).map { ArmadoDeViajes.armar(it, it.viaje.id == viaje) } }
+                }
+                SelectorDeViaje(
+                    viajes,
+                    AccionesDeViajes(
+                        alElegir = { id ->
+                            eligiendoViaje = false
+                            if (id != viaje && nav.currentDestination?.route == Rutas.HOY) entrar(nav, id)
+                        },
+                        alVerAnteriores = { eligiendoViaje = false; if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.VIAJES) },
+                        alCrear = { eligiendoViaje = false; if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.NUEVO_VIAJE) },
+                    ),
+                    alCerrar = { eligiendoViaje = false },
+                )
+            }
             HoyPantalla(
                 e,
                 AccionesDeHoy(
+                    alElegirViaje = { eligiendoViaje = true },
                     alCargarGasto = {
                         if (!abriendoCarga) {
                             abriendoCarga = true
