@@ -1,6 +1,9 @@
 // El grafo de navegación: solo conecta rutas con pantallas y les da sus dependencias; cada pantalla vive en su carpeta.
 package com.eliasgonzalez.cuadernodegastos.ui.navegacion
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.AccionesDeComprobantes
+import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.ComprobantesEnPantalla
+import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.ComprobantesDelDueno
 import com.eliasgonzalez.cuadernodegastos.adjuntos.PreparadorDeAdjuntos
 import androidx.compose.runtime.State
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CambioDeEstado
@@ -267,9 +270,32 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
             val viaje = entrada.arguments?.getString("viaje").orEmpty()
             val id = entrada.arguments?.getString("id")
             val s = app.sincronizacion
-            val vm = viewModel { FijoViewModel({ s.lector(viaje) }, { s.ahora(viaje) }, { s.guardarPlan(viaje, it) }, { Ids.nuevo() }, editar = id) }
+            val vm = viewModel {
+                FijoViewModel(
+                    { s.lector(viaje) }, { s.ahora(viaje) }, { s.guardarPlan(viaje, it) }, { Ids.nuevo() }, editar = id,
+                    crearComprobantes = { alcance ->
+                        ComprobantesDelDueno(
+                            alcance, s.cambios, kotlinx.coroutines.Dispatchers.IO, { s.comprobantes(viaje, id.orEmpty()) }, { a -> s.miniatura(viaje, a) }, { a -> s.abrirAdjunto(viaje, a) },
+                            { a -> s.quitarAdjunto(viaje, a) }, { uri, adjunto -> PreparadorDeAdjuntos(app.contentResolver, java.io.File(app.cacheDir, "adjuntos-nuevos")).preparar(uri, adjunto) },
+                            { adjunto, p -> s.agregarAdjunto(viaje, "FIXED_COST", id.orEmpty(), p, adjunto) }, { archivo -> copiaParaVer(app, archivo) }, { Ids.nuevo() },
+                        )
+                    },
+                )
+            }
             val e by vm.estado.collectAsState()
             val contexto = LocalContext.current
+            val comp = vm.comprobantes
+            val listaDeComprobantes by (comp?.lista ?: kotlinx.coroutines.flow.MutableStateFlow(emptyList())).collectAsState()
+            val trabajandoConComprobante by (comp?.trabajando ?: kotlinx.coroutines.flow.MutableStateFlow(false)).collectAsState()
+            val errorDeComprobante by (comp?.error ?: kotlinx.coroutines.flow.MutableStateFlow<Int?>(null)).collectAsState()
+            val paraVer by (comp?.paraVer ?: kotlinx.coroutines.flow.MutableStateFlow<Pair<android.net.Uri, String>?>(null)).collectAsState()
+            // un comprobante bajado se abre con el visor del sistema
+            LaunchedEffect(paraVer) {
+                paraVer?.let { (uri, tipo) ->
+                    comp?.alAbrirlo()
+                    if (!abrirComprobanteConElVisor(contexto, uri, tipo)) Toast.makeText(contexto, R.string.comprobante_sin_visor, Toast.LENGTH_LONG).show()
+                }
+            }
             LaunchedEffect(e.listo) {
                 if (e.listo) {
                     Toast.makeText(contexto, if (e.borrando) R.string.fijo_borrado else R.string.fijo_guardado, Toast.LENGTH_SHORT).show()
@@ -295,6 +321,12 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     alGuardar = vm::alGuardar,
                     alBorrar = vm::alBorrar,
                 ),
+                comprobantes = comp?.let {
+                    ComprobantesEnPantalla(
+                        listaDeComprobantes, trabajandoConComprobante, errorDeComprobante,
+                        AccionesDeComprobantes(it::alVer, it::alAbrir, it::alQuitar, it::alAgregar, it::alRomperseLaMiniatura),
+                    )
+                },
             )
         }
         composable(Rutas.PLAN) { entrada ->

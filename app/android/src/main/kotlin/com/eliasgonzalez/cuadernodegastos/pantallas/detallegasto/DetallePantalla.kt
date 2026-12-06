@@ -1,6 +1,8 @@
 // El detalle de un gasto: el monto, qué fue y sus datos; desde acá se edita o se manda a la papelera.
 package com.eliasgonzalez.cuadernodegastos.pantallas.detallegasto
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.AccionesDeComprobantes
+import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.TarjetaDeComprobantes
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.DialogoDeConfirmar
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.TextButton
@@ -159,7 +161,10 @@ fun DetallePantalla(estado: DetalleEstado, acciones: AccionesDeDetalle, accion: 
             val editable = !estado.enPapelera && !soloLectura
             if (estado.ubicacion != null || editable) TarjetaDeUbicacion(estado.ubicacion, editable && !enviando, acciones)
             // los comprobantes los ve cualquiera; agregar y quitar, solo quien puede editar
-            if (estado.comprobantes.isNotEmpty() || editable) TarjetaDeComprobantes(estado.comprobantes, editable && !enviando, trabajando, errorDeComprobante, acciones)
+            if (estado.comprobantes.isNotEmpty() || editable) TarjetaDeComprobantes(
+                estado.comprobantes, editable && !enviando, trabajando, errorDeComprobante,
+                AccionesDeComprobantes(acciones.alVerComprobantes, acciones.alAbrirComprobante, acciones.alQuitarComprobante, acciones.alAgregarComprobante, acciones.alRomperseLaMiniatura),
+            )
             // la papelera, lejos de la acción de abajo (así un toque de más no la manda)
             if (!estado.enPapelera && !soloLectura) {
                 if (fallo == FalloDeDetalle.PAPELERA) {

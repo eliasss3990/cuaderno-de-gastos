@@ -1,6 +1,8 @@
 // El formulario de un gasto fijo: monto por unidad × cantidad, si ya se pagó y cómo.
 package com.eliasgonzalez.cuadernodegastos.pantallas.fijos
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.ComprobantesEnPantalla
+import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.TarjetaDeComprobantes
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.EstadoDeAccion
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
@@ -71,7 +73,7 @@ data class AccionesDeFijo(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun FijoPantalla(e: FijoEstado, acciones: AccionesDeFijo) {
+fun FijoPantalla(e: FijoEstado, acciones: AccionesDeFijo, comprobantes: ComprobantesEnPantalla? = null) {
     var saliendo by rememberSaveable { mutableStateOf(false) }
     var borrando by rememberSaveable { mutableStateOf(false) }
     // mientras guarda no se sale; con cambios sin guardar se pregunta
@@ -89,6 +91,8 @@ fun FijoPantalla(e: FijoEstado, acciones: AccionesDeFijo) {
             alSeguir = { borrando = false }, alSalir = { borrando = false; acciones.alBorrar() },
         )
     }
+    // un comprobante que se está subiendo o quitando: no se guarda ni se borra todavía (el alta llegaría con el dueño ya borrado)
+    val ocupadoConUnComprobante = comprobantes?.trabajando == true
     val desplazamiento = rememberScrollState()
     // un error de arriba no puede quedar fuera de la vista
     LaunchedEffect(e.errores) { if (e.errores.isNotEmpty()) desplazamiento.animateScrollTo(0) }
@@ -142,13 +146,17 @@ fun FijoPantalla(e: FijoEstado, acciones: AccionesDeFijo) {
                 CampoDeTexto(stringResource(R.string.fijo_lugar), e.lugar, acciones.alCambiarLugar, largoMaximo = MAXIMO_CORTO, mayusculas = true, accion = ImeAction.Next)
                 CampoDeTexto(stringResource(R.string.gasto_nota), e.nota, acciones.alCambiarNota, largoMaximo = MAXIMO_NOTA, unaLinea = false, lineasMinimas = 2)
             }
+            // los comprobantes ya van al servidor al agregarlos o quitarlos: no esperan a «Guardar»; a un fijo nuevo se agregan después
+            if (!e.leyendo && e.editando && comprobantes != null) {
+                TarjetaDeComprobantes(comprobantes.lista, !e.enviando && !e.borrando, comprobantes.trabajando, comprobantes.error, comprobantes.acciones)
+            }
             e.mensaje?.let { Text(stringResource(it), style = Tema.texto.aviso, color = Tema.colores.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
             if (!e.leyendo) {
                 val guardando = if (e.listo && !e.borrando) EstadoDeAccion.HECHA else if (e.enviando && !e.borrando) EstadoDeAccion.EN_CURSO else EstadoDeAccion.LISTA
-                BotonPrincipal(stringResource(R.string.fijo_guardar), acciones.alGuardar, Modifier.fillMaxWidth(), habilitado = !e.borrando && (!e.editando || e.hayCambios), accion = guardando, textoEnCurso = stringResource(R.string.plan_guardando))
+                BotonPrincipal(stringResource(R.string.fijo_guardar), acciones.alGuardar, Modifier.fillMaxWidth(), habilitado = !e.borrando && !ocupadoConUnComprobante && (!e.editando || e.hayCambios), accion = guardando, textoEnCurso = stringResource(R.string.plan_guardando))
                 if (e.editando) {
                     BotonDePeligro(
-                        stringResource(R.string.fijo_borrar_este), { if (!e.enviando) borrando = true }, Modifier.fillMaxWidth().padding(top = Tema.espacios.l),
+                        stringResource(R.string.fijo_borrar_este), { if (!e.enviando && !ocupadoConUnComprobante) borrando = true }, Modifier.fillMaxWidth().padding(top = Tema.espacios.l),
                         accion = if (e.borrando) EstadoDeAccion.EN_CURSO else EstadoDeAccion.LISTA, textoEnCurso = stringResource(R.string.fijo_borrando),
                     )
                 }

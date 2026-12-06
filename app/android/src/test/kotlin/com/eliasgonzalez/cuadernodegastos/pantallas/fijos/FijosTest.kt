@@ -1,6 +1,8 @@
 package com.eliasgonzalez.cuadernodegastos.pantallas.fijos
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -214,5 +216,32 @@ class FijosTest {
         compose.onNodeWithText("Borrar este gasto fijo").performScrollTo().performClick()
         compose.onNodeWithText("Borrar").performClick()
         assertEquals(1, borrados)
+    }
+
+    @Test
+    fun losComprobantesSoloSeOfrecenAlEditarUnFijoYSeQuitanConConfirmacion() {
+        val quitados = mutableListOf<String>()
+        val com = com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.ComprobantesEnPantalla(
+            listOf(com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.ComprobanteEnDetalle("018f3a6e-3000-7000-8000-000000000001", false, "image/jpeg", false)),
+            trabajando = false, error = null,
+            acciones = com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.AccionesDeComprobantes(alQuitar = { quitados += it }),
+        )
+        val editando = FijoEstado(leyendo = false, editando = true, nombre = "Hotel", monedas = listOf(MonedaDeFijo("BRL", "R$ Real")), moneda = "BRL", monto = "100,00", cantidad = "1")
+        compose.setContent { TemaCuaderno { FijoPantalla(editando, AccionesDeFijo(), com) } }
+        compose.onNodeWithText("Comprobantes").performScrollTo().assertExists()
+        compose.onNodeWithText("Quitar foto").performScrollTo().performClick()
+        // pide confirmar antes de quitar
+        assertTrue(quitados.isEmpty())
+        compose.onNodeWithText("¿Quitar Foto 1?").assertExists()
+        compose.onAllNodesWithText("Quitar foto").onLast().performClick()
+        assertEquals(listOf("018f3a6e-3000-7000-8000-000000000001"), quitados)
+    }
+
+    @Test
+    fun unFijoNuevoNoMuestraComprobantes() {
+        val nuevo = FijoEstado(leyendo = false, editando = false, nombre = "", monedas = listOf(MonedaDeFijo("BRL", "R$ Real")), moneda = "BRL")
+        val com = com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.ComprobantesEnPantalla(emptyList(), false, null, com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.AccionesDeComprobantes())
+        compose.setContent { TemaCuaderno { FijoPantalla(nuevo, AccionesDeFijo(), com) } }
+        compose.onNodeWithText("Comprobantes").assertDoesNotExist()
     }
 }
