@@ -3,6 +3,10 @@
 // bloquean: el trabajo pasa a un hilo propio (la base y el Keystore no se tocan desde el hilo principal).
 package com.eliasgonzalez.cuadernodegastos.sincronizacion
 
+import com.eliasgonzalez.cuadernodegastos.dominio.sincronizacion.Cancelable
+import com.eliasgonzalez.cuadernodegastos.red.ClienteDeArchivos
+import com.eliasgonzalez.cuadernodegastos.datos.RegistroDeAdjuntosSqlite
+import com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.GestorDeAdjuntos
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CambioDePlan
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Ids
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeGastos
@@ -41,10 +45,12 @@ class Sincronizacion(
     /** Llega desde hilos de fondo (el de cada viaje, el de la tarea periódica): la pantalla lo pasa a su hilo. */
     private val alCambiarEstado: (viaje: String, EstadoDeSincronizacion) -> Unit = { _, _ -> },
     private val hora: () -> Long = System::currentTimeMillis,
+    /** Donde van los archivos de los adjuntos (una carpeta por viaje; fuera de las copias de seguridad). */
+    private val carpetaDeAdjuntos: java.io.File? = null,
     private val tiempos: TiemposDelCoordinador = TiemposDelCoordinador(),
 ) : AutoCloseable {
     /** Lo de un viaje: su almacén, su ciclo y su coordinador (con su planificador). */
-    class DelViaje(val almacen: AlmacenSqlite, val sinc: Sincronizador, val ciclo: Ciclo, val coordinador: Coordinador, val planificador: PlanificadorDeHilos)
+    class DelViaje(val almacen: AlmacenSqlite, val sinc: Sincronizador, val ciclo: Ciclo, val coordinador: Coordinador, val planificador: PlanificadorDeHilos, val adjuntos: GestorDeAdjuntos?, val correr: () -> FinDelCiclo, val aparte: PlanificadorDeHilos)
 
     private val _estados = MutableStateFlow<Map<String, EstadoDeSincronizacion>>(emptyMap())
 
@@ -101,12 +107,14 @@ class Sincronizacion(
             check(revocado || almacen.viajeLocal() == null) { "el viaje ya está vinculado en este celular" }
             // primero el token: si no se puede guardar, no se borró nada
             tokens.guardar(c.viaje, c.token)
-            porViaje.remove(c.viaje)?.planificador?.close()
+            porViaje.remove(c.viaje)?.let { it.planificador.close(); it.aparte.close() }
             // borrar la copia vieja y anotar el vínculo nuevo, las dos cosas o ninguna
             almacen.transaccion {
                 if (revocado) almacen.borrarViaje()
                 almacen.guardarViajeLocal(ViajeLocal(c.dispositivo, c.integrante))
             }
+            // los archivos se borran recién con la base ya confirmada
+            if (revocado) carpetaDeAdjuntos?.let { java.io.File(it, c.viaje).deleteRecursively() }
         }
         // con la app en pantalla arranca ya; si no, cuando vuelva o con la tarea periódica
         _cambios.update { it + 1 }
@@ -135,15 +143,38 @@ class Sincronizacion(
         })
         val ciclo = Ciclo(sinc, almacen, cliente, hora)
         val planificador = PlanificadorDeHilos("sinc-${viaje.takeLast(4)}")
+        val adjuntos = carpetaDeAdjuntos?.let {
+            GestorDeAdjuntos(RegistroDeAdjuntosSqlite(base, viaje), almacen, ClienteDeArchivos(servidor, viaje, { token }, versionDeLaApp), java.io.File(it, viaje), hora)
+        }
+        // los adjuntos corren en su propio hilo: nunca frenan ni cambian el resultado de la sincronización de los gastos
+        val aparte = PlanificadorDeHilos("adj-${viaje.takeLast(4)}")
+        var proximaSubida: Cancelable? = null
+        fun programarAdjuntos(ms: Long) {
+            if (adjuntos == null) return
+            synchronized(aparte) {
+                proximaSubida?.cancelar()
+                proximaSubida = aparte.despues(ms) {
+                    runCatching { adjuntos.limpiar() }
+                    val otraVez = runCatching { adjuntos.subirPendientes() }.getOrDefault(60_000L)
+                    if (otraVez != null) programarAdjuntos(otraVez)
+                }
+            }
+        }
+        // solo con los gastos al día (con la app vieja o sin acceso no hay a quién subirle)
+        val completo = {
+            val fin = ciclo.correr()
+            if (fin == FinDelCiclo.AlDia) programarAdjuntos(0)
+            fin
+        }
         val coordinador = Coordinador(
-            ciclo = ciclo::correr,
+            ciclo = completo,
             canal = CanalEnHilo { CanalEnVivo(servidor, viaje, { token }, versionDeLaApp) },
             planificador = planificador,
             ultimoSeq = { almacen.viajeLocal()?.ultimoSeq ?: 0 },
             alCambiarEstado = { avisar(viaje, it) },
             tiempos = tiempos,
         )
-        DelViaje(almacen, sinc, ciclo, coordinador, planificador).also { porViaje[viaje] = it }
+        DelViaje(almacen, sinc, ciclo, coordinador, planificador, adjuntos, completo, aparte).also { porViaje[viaje] = it }
     }
 
     private fun en(accion: () -> Unit) {
@@ -301,7 +332,7 @@ class Sincronizacion(
     fun cicloDe(viaje: String): FinDelCiclo {
         val d = delViaje(viaje) ?: return FinDelCiclo.Revocado
         return try {
-            d.ciclo.correr()
+            d.correr()
         } catch (_: Exception) {
             FinDelCiclo.Error
         }
@@ -311,7 +342,7 @@ class Sincronizacion(
     fun cicloDeTodos(): Map<String, FinDelCiclo> = viajes().associateWith { v ->
         val d = delViaje(v) ?: return@associateWith FinDelCiclo.Revocado
         try {
-            d.ciclo.correr()
+            d.correr()
         } catch (_: Exception) {
             FinDelCiclo.Error
         }
@@ -319,7 +350,7 @@ class Sincronizacion(
 
     override fun close() {
         hilo.shutdownNow()
-        synchronized(porViaje) { porViaje.values.forEach { it.planificador.close() } }
+        synchronized(porViaje) { porViaje.values.forEach { it.planificador.close(); it.aparte.close() } }
     }
 }
 

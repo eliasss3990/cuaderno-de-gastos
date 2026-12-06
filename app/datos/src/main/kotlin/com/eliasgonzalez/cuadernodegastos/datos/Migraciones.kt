@@ -104,6 +104,24 @@ object Migraciones {
             // quién hizo cada operación (el integrante): para mostrar quién cargó cada gasto
             "ALTER TABLE op ADD COLUMN member_id TEXT",
         ),
+        listOf(
+            // los adjuntos en este celular: qué se sabe de cada uno (el archivo está en una carpeta aparte)
+            """
+            CREATE TABLE adjunto_local (
+              trip_id TEXT NOT NULL,
+              attachment_id TEXT NOT NULL,
+              mime TEXT NOT NULL,
+              bytes INTEGER NOT NULL,
+              sha256 TEXT NOT NULL,
+              estado TEXT NOT NULL CHECK (estado IN ('PENDIENTE_SUBIDA','SUBIDO','DESCARGADO','ERROR')),
+              tiene_miniatura INTEGER NOT NULL CHECK (tiene_miniatura IN (0,1)),
+              intentos INTEGER NOT NULL DEFAULT 0,
+              proximo_intento_en INTEGER,
+              ultimo_acceso_en INTEGER,
+              PRIMARY KEY (trip_id, attachment_id)
+            ) WITHOUT ROWID
+            """.trimIndent(),
+        ),
     )
 
     /** La versión del esquema que entiende esta app. */

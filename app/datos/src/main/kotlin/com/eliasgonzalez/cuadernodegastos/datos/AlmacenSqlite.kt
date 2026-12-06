@@ -25,7 +25,7 @@ class AlmacenSqlite(private val base: BaseSql, private val tripId: String) : Col
 
     /** Borra del celular todo lo de este viaje (para volver a vincularlo desde cero). Los otros viajes no se tocan. */
     fun borrarViaje() = base.transaccion {
-        for (tabla in listOf("entity_field", "entity_tombstone", "entity", "op", "trip_closed_interval", "trip_local")) {
+        for (tabla in listOf("entity_field", "entity_tombstone", "entity", "op", "trip_closed_interval", "trip_local", "adjunto_local")) {
             base.ejecutar("DELETE FROM $tabla WHERE trip_id = ?", tripId)
         }
     }

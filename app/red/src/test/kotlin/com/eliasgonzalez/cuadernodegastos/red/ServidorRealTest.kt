@@ -118,4 +118,45 @@ class ServidorRealTest {
         val intruso = Celular(Credenciales(a.c.viaje, uuid7(), a.c.integrante, "no-es-un-token"))
         assertEquals(FinDelCiclo.Revocado, intruso.ciclo.correr())
     }
+
+    /** Un PNG de 1×1 válido (con sus CRC): lo que el servidor revisa por dentro. */
+    private val png = java.util.Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
+
+    @Test
+    fun unComprobanteSubeBajaYSeVerificaContraElServidorReal() {
+        assumeTrue("sin -PservidorDePrueba: esta prueba no corre", base.isNotEmpty())
+        val a = Celular(ok(identidad.crearViaje(ViajeNuevo("Adjuntos", "America/Asuncion", listOf(MonedaNueva("PYG", 0, "₲"))), Perfil("Pixel", "Eli", "#E8E4F3", "🙂"))))
+        a.alDia()
+        val gasto = a.gasto(5000, "con comprobante")
+        val carpetaA = java.nio.file.Files.createTempDirectory("adjA").toFile()
+        val carpetaB = java.nio.file.Files.createTempDirectory("adjB").toFile()
+        try {
+            val registroA = com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.RegistroDeAdjuntosEnMemoria()
+            val gestorA = com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.GestorDeAdjuntos(registroA, a.cola, ClienteDeArchivos(base, a.c.viaje, { a.c.token }, "1.0.0"), carpetaA)
+            val sha = java.security.MessageDigest.getInstance("SHA-256").digest(png).joinToString("") { "%02x".format(it) }
+            val id = uuid7()
+            val local = com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.AdjuntoLocal(id, "image/png", png.size.toLong(), sha, com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.EstadoAdjunto.PENDIENTE_SUBIDA, false)
+            gestorA.archivoDe(local).apply { parentFile.mkdirs() }.writeBytes(png)
+            val r = a.sinc.registrar(Operacion(uuid7(), "attachment.add", "attachment", id, a.sinc.nuevaMarca(), json("""{"owner_tipo":"EXPENSE","owner_id":"$gasto","mime":"image/png","bytes":${png.size},"sha256":"$sha","tiene_miniatura":0}"""), 1))
+            check(r is ResultadoDelMotor.Aceptada) { "alta rechazada: $r" }
+            gestorA.agregar(local)
+            // el archivo espera a que el servidor acepte el alta
+            assertTrue(gestorA.subirPendientes() != null)
+            a.alDia()
+            assertEquals(null, gestorA.subirPendientes())
+            assertEquals(com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.EstadoAdjunto.DESCARGADO, registroA.leer(id)!!.estado)
+
+            // otro celular lo baja y comprueba la huella
+            val b = Celular(ok(identidad.unirse(ok(identidad.invitar(a.c)).codigo, Perfil("Moto", "Ana", "#F3E4E4", "🌵"))))
+            b.alDia()
+            val registroB = com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.RegistroDeAdjuntosEnMemoria()
+            registroB.guardar(local.copy(estado = com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.EstadoAdjunto.SUBIDO))
+            val gestorB = com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.GestorDeAdjuntos(registroB, b.cola, ClienteDeArchivos(base, b.c.viaje, { b.c.token }, "1.0.0"), carpetaB)
+            val abierto = gestorB.abrir(id) as com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.Apertura.Lista
+            assertEquals(png.toList(), abierto.archivo.readBytes().toList())
+        } finally {
+            carpetaA.deleteRecursively()
+            carpetaB.deleteRecursively()
+        }
+    }
 }
