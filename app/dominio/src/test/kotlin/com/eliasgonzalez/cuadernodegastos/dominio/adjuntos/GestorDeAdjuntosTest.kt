@@ -216,6 +216,18 @@ class GestorDeAdjuntosTest {
     }
 
     @Test
+    fun unComprobanteQuitadoNoSeQuedaEnElCelular() {
+        val a = nuevo()
+        confirmar()
+        gestor.subirPendientes()
+        // un adjunto bajado de otro celular que alguien quitó: sin la copia ni la fila
+        sinc.registrar(Operacion("018f3a6e-9000-7000-8000-000000000999", "attachment.remove", "attachment", adjunto, sinc.nuevaMarca(), json("{\"quitado\":1}"), 1))
+        gestor.limpiar()
+        assertNull(registro.leer(adjunto))
+        assertFalse(gestor.archivoDe(a).exists() || gestor.miniaturaDe(a).exists())
+    }
+
+    @Test
     fun noBorraLoQueSigueVivoNiLoPendienteDeSubir() {
         val a = nuevo()
         gestor.limpiar()

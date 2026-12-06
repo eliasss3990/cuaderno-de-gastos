@@ -24,6 +24,8 @@ import org.junit.Before
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(sdk = [34])
 class DetalleViewModelTest {
     private val hilo = UnconfinedTestDispatcher()
     private val ahora = 1_802_971_920_000L
@@ -127,5 +129,112 @@ class DetalleViewModelTest {
         vm.alEnviarAPapelera()
         // ya salió bien: el botón no vuelve a "Enviar a la papelera" (sería un parpadeo antes de irse)
         assertEquals(com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.EstadoDeAccion.HECHA to (gasto to "R$ 12,90"), vm.accion.value to vm.enviado.value)
+    }
+
+    private val foto = "018f3a6e-3000-7000-8000-000000000001"
+    private val pdf = "018f3a6e-3000-7000-8000-000000000002"
+
+    private fun adjunto(id: String, mime: String, miniatura: Int) = aplicar("attachment.add", "attachment", id, """{"owner_tipo":"EXPENSE","owner_id":"$gasto","mime":"$mime","bytes":1000,"sha256":"${"ab".repeat(32)}","tiene_miniatura":$miniatura}""")
+
+    @Test
+    fun losComprobantesSeListanSeBajanSusMiniaturasYSeAbren() = runTest(hilo) {
+        adjunto(foto, "image/jpeg", 1)
+        adjunto(pdf, "application/pdf", 0)
+        val archivo = java.io.File.createTempFile("min", ".jpg").apply { writeBytes(ByteArray(5)) }
+        var abiertos = 0
+        val vm = DetalleViewModel(
+            { LectorDelViaje(almacen) }, gasto, MutableStateFlow(0L), { null }, hilo = hilo,
+            comprobantes = { LectorDelViaje(almacen).adjuntosDe(it) }, miniatura = { archivo }, abrirComprobante = { abiertos++; com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.Apertura.Lista(archivo) },
+            copiaParaVer = { a -> android.net.Uri.parse("content://x/" + a.name) to a },
+        )
+        backgroundScope.launch { vm.estado.collect {} }
+        assertEquals(listOf(foto to false, pdf to true), vm.estado.value.comprobantes.map { it.id to it.esPdf })
+        vm.alVerComprobantes(listOf(foto))
+        assertEquals(archivo.path, vm.estado.value.comprobantes.first { it.id == foto }.miniatura)
+        vm.alAbrirComprobante(foto)
+        assertEquals(1, abiertos)
+        assertEquals("content://x/" + archivo.name to "image/jpeg", vm.paraVer.value!!.first.toString() to vm.paraVer.value!!.second)
+        vm.alAbrirlo()
+        assertEquals(null, vm.paraVer.value)
+    }
+
+    @Test
+    fun sinRedAbrirUnComprobanteLoDiceYQuitarUnoSeReportaSiFalla() = runTest(hilo) {
+        adjunto(foto, "image/jpeg", 1)
+        var respuesta: Resultado? = null
+        val vm = DetalleViewModel(
+            { LectorDelViaje(almacen) }, gasto, MutableStateFlow(0L), { null }, hilo = hilo,
+            comprobantes = { LectorDelViaje(almacen).adjuntosDe(it) }, abrirComprobante = { com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.Apertura.SinRed }, quitarComprobante = { respuesta },
+        )
+        backgroundScope.launch { vm.estado.collect {} }
+        vm.alAbrirComprobante(foto)
+        assertEquals(com.eliasgonzalez.cuadernodegastos.R.string.comprobante_sin_red, vm.errorDeComprobante.value)
+        vm.alQuitarComprobante(foto)
+        assertEquals(com.eliasgonzalez.cuadernodegastos.R.string.comprobante_no_se_quito, vm.errorDeComprobante.value)
+        respuesta = Resultado.Duplicada
+        vm.alQuitarComprobante(foto)
+        assertEquals(null, vm.errorDeComprobante.value)
+    }
+
+    @Test
+    fun siLaCopiaParaElVisorFallaSeDiceYNoSeCaeYUnPngSeAbreComoPng() = runTest(hilo) {
+        adjunto(foto, "image/png", 1)
+        val archivo = java.io.File.createTempFile("arc", ".png").apply { writeBytes(ByteArray(5)) }
+        var falla = true
+        val vm = DetalleViewModel(
+            { LectorDelViaje(almacen) }, gasto, MutableStateFlow(0L), { null }, hilo = hilo,
+            comprobantes = { LectorDelViaje(almacen).adjuntosDe(it) },
+            abrirComprobante = { com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.Apertura.Lista(archivo) },
+            // el archivo desapareció o el disco está lleno: la copia lanza
+            copiaParaVer = { a -> if (falla) throw java.io.IOException("disco lleno") else android.net.Uri.parse("content://x/1") to a },
+        )
+        backgroundScope.launch { vm.estado.collect {} }
+        vm.alAbrirComprobante(foto)
+        assertEquals(com.eliasgonzalez.cuadernodegastos.R.string.comprobante_no_abre, vm.errorDeComprobante.value)
+        assertEquals(null, vm.paraVer.value)
+        falla = false
+        vm.alAbrirComprobante(foto)
+        // el visor recibe el tipo del comprobante, no uno inventado
+        assertEquals("image/png", vm.paraVer.value!!.second)
+    }
+
+    @Test
+    fun unaMiniaturaQueNoSePuedeBajarMuestraUnIconoYNoUnSpinnerEterno() = runTest(hilo) {
+        adjunto(foto, "image/jpeg", 1)
+        adjunto(pdf, "image/jpeg", 0)
+        val vm = DetalleViewModel({ LectorDelViaje(almacen) }, gasto, MutableStateFlow(0L), { null }, hilo = hilo, comprobantes = { LectorDelViaje(almacen).adjuntosDe(it) }, miniatura = { null })
+        backgroundScope.launch { vm.estado.collect {} }
+        vm.alVerComprobantes(listOf(foto))
+        assertEquals(true, vm.estado.value.comprobantes.first { it.id == foto }.fallo)
+        // una miniatura que llegó pero no se puede decodificar también
+        vm.alRomperseLaMiniatura(pdf)
+        assertEquals(true, vm.estado.value.comprobantes.first { it.id == pdf }.fallo)
+        // y uno que ni tiene miniatura se sabe desde el principio
+        assertEquals(false, vm.estado.value.comprobantes.first { it.id == pdf }.tieneMiniatura)
+    }
+
+    @Test
+    fun conTresComprobantesNoSeAgregaUnCuarto() = runTest(hilo) {
+        for (i in 1..3) adjunto("018f3a6e-3000-7000-8000-00000000010$i", "image/jpeg", 1)
+        var preparados = 0
+        val vm = DetalleViewModel(
+            { LectorDelViaje(almacen) }, gasto, MutableStateFlow(0L), { null }, hilo = hilo,
+            comprobantes = { LectorDelViaje(almacen).adjuntosDe(it) },
+            preparar = { _, _ -> preparados++; com.eliasgonzalez.cuadernodegastos.adjuntos.ResultadoDePreparar.NoSePudoLeer }, agregarComprobante = { _, _ -> true },
+        )
+        backgroundScope.launch { vm.estado.collect {} }
+        assertEquals(3, vm.estado.value.comprobantes.size)
+        vm.alAgregarComprobante(android.net.Uri.parse("content://x/1"))
+        assertEquals(0, preparados)
+        // y se dice, no se descarta en silencio
+        assertEquals(com.eliasgonzalez.cuadernodegastos.R.string.comprobante_lleno, vm.errorDeComprobante.value)
+    }
+
+    @Test
+    fun uncomprobanteQuitadoYUnoPurgadoNoSeListan() {
+        adjunto(foto, "image/jpeg", 1)
+        adjunto(pdf, "application/pdf", 0)
+        aplicar("attachment.remove", "attachment", foto, """{"quitado":1}""")
+        assertEquals(listOf(pdf), LectorDelViaje(almacen).adjuntosDe(gasto).map { it.id })
     }
 }

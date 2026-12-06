@@ -533,4 +533,21 @@
     <string name="comprobante_foto_n">Foto %1$d</string>
     <string name="comprobante_pdf_n">PDF %1$d</string>
     <string name="comprobante_quitar_n">Quitar %1$s</string>
+    <string name="detalle_comprobantes">Comprobantes</string>
+    <string name="detalle_sin_comprobantes">Este gasto no tiene comprobantes.</string>
+    <string name="comprobante_abrir_n">Abrir %1$s</string>
+    <string name="comprobante_sin_red">No se pudo bajar: no hay conexión. Probá de nuevo cuando haya señal.</string>
+    <string name="comprobante_no_abre">No se pudo abrir ese comprobante.</string>
+    <string name="comprobante_no_se_quito">No se pudo quitar el comprobante. Probá de nuevo.</string>
+    <string name="comprobante_no_se_anoto_aca">No se pudo agregar el comprobante. Probá de nuevo.</string>
+    <string name="comprobante_quitar_titulo">¿Quitar este comprobante?</string>
+    <string name="comprobante_quitar_texto">Se quita para toda la familia. Esto no se puede deshacer.</string>
+    <string name="comprobante_conservar">Conservarlo</string>
+    <string name="comprobante_sin_visor">No hay una aplicación para abrir ese archivo.</string>
+    <string name="detalle_toca_para_ver">Tocá un comprobante para verlo.</string>
+    <string name="comprobante_cargando">Cargando</string>
+    <string name="comprobante_trabajando">Trabajando con el comprobante</string>
+    <string name="comprobante_quitar_foto">Quitar foto</string>
+    <string name="comprobante_quitar_pdf">Quitar PDF</string>
+    <string name="comprobante_quitar_titulo_n">¿Quitar %1$s?</string>
 </resources>

@@ -31,6 +31,17 @@ class LectorDelViaje(private val cola: Cola) {
 
     private fun si(c: Map<String, JsonElement>, campo: String) = numero(c, campo) == 1L
 
+    /** Los comprobantes vivos de un gasto o gasto fijo, en el orden en que se agregaron (los quitados y purgados no salen). */
+    fun adjuntosDe(duenoId: String): List<AdjuntoDelGasto> = cola.adjuntosDe(duenoId).mapNotNull { id ->
+        if (cola.entidadTerminada("attachment", id)) return@mapNotNull null
+        fun campo(n: String) = cola.leerCampo("attachment", id, n)?.let { it as? JsonPrimitive }
+        if (campo("quitado")?.let { !it.isString && it.content.toDoubleOrNull() == 1.0 } == true) return@mapNotNull null
+        val mime = campo("mime")?.takeIf { it.isString }?.content ?: return@mapNotNull null
+        val bytes = campo("bytes")?.let { Validacion.enteroSeguro(it) } ?: return@mapNotNull null
+        val sha = campo("sha256")?.takeIf { it.isString }?.content ?: return@mapNotNull null
+        AdjuntoDelGasto(id, mime, bytes, sha, campo("tiene_miniatura")?.let { !it.isString && it.content.toDoubleOrNull() == 1.0 } == true)
+    }
+
     /** El viaje, o null si todavía no bajó su alta. */
     fun viaje(): Viaje? {
         val id = cola.idDelViaje() ?: return null
