@@ -43,6 +43,24 @@ class AjustesTest {
     }
 
     @Test
+    fun modoSerioYVibrarSeCambianYElModoSerioExplicaQueApagaLaVibracion() {
+        var serio: Boolean? = null
+        var vibrar: Boolean? = null
+        compose.setContent { TemaCuaderno { AjustesPantalla(AjustesEstado(modoSerio = false, vibrar = true), AccionesDeAjustes(alCambiarModoSerio = { serio = it }, alCambiarVibrar = { vibrar = it })) } }
+        compose.onNodeWithText("Modo serio").assertIsOff()
+        compose.onNodeWithText("Vibrar al guardar").assertIsOn()
+        compose.onNodeWithText("Modo serio").performClick()
+        compose.onNodeWithText("Vibrar al guardar").performClick()
+        assertEquals(true to false, serio to vibrar)
+    }
+
+    @Test
+    fun conElModoSerioLaVibracionDiceQueEstaApagadaPorEl() {
+        compose.setContent { TemaCuaderno { AjustesPantalla(AjustesEstado(modoSerio = true, vibrar = true), AccionesDeAjustes()) } }
+        compose.onNodeWithText("Apagada por el modo serio").assertExists()
+    }
+
+    @Test
     fun sinPermisoDelSistemaLoDiceYOfreceIrASusAjustes() {
         var abrio = 0
         compose.setContent { TemaCuaderno { AjustesPantalla(AjustesEstado(ubicacion = true, permisoDeUbicacion = false), AccionesDeAjustes(alAbrirAjustesDelSistema = { abrio++ })) } }
