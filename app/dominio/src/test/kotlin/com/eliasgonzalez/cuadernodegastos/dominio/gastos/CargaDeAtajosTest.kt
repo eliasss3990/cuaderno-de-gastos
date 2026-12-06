@@ -77,4 +77,43 @@ class CargaDeAtajosTest {
         assertEquals("2027-02-19", CargaDeAtajos.dia("2027-02-19", "2027-02-28"))
         assertEquals("2027-02-28", CargaDeAtajos.dia("2027-03-05", "2027-02-28"))
     }
+
+    private val otro = "018f3a6e-4000-7000-8000-000000000002"
+
+    private fun dosAtajos() {
+        aplicar(CargaDeAtajos.desdeGasto(elGasto(), id, "Peaje", 0))
+        aplicar(CargaDeAtajos.desdeGasto(elGasto(), otro, "Cafe", 1))
+    }
+
+    @Test
+    fun editarUnAtajoMandaSoloLoQueCambiaYMontoYMonedaJuntos() {
+        dosAtajos()
+        val antes = CargaDeAtajos.como(LectorDelViaje(a).atajos().first())
+        assertTrue(CargaDeAtajos.edicion(id, antes, antes).isEmpty())
+        val solo = CargaDeAtajos.edicion(id, antes, antes.copy(nombre = " Peaje 277 ", lugar = ""))
+        assertEquals(setOf("nombre", "lugar"), solo.single().payload.keys)
+        val monto = CargaDeAtajos.edicion(id, antes, antes.copy(montoMinor = 1500))
+        assertEquals(setOf("monto_minor", "moneda"), monto.single().payload.keys)
+        aplicar(solo + monto)
+        val a1 = LectorDelViaje(a).atajos().first { it.id == id }
+        assertEquals(listOf("Peaje 277", 1500L, null), listOf(a1.nombre, a1.montoMinor, a1.lugar))
+    }
+
+    @Test
+    fun reordenarSoloMueveLosQueCambianDeLugar() {
+        dosAtajos()
+        val atajos = LectorDelViaje(a).atajos()
+        assertTrue(CargaDeAtajos.reordenar(atajos, listOf(id, otro)).isEmpty())
+        val c = CargaDeAtajos.reordenar(atajos, listOf(otro, id))
+        assertEquals(2, c.size)
+        aplicar(c)
+        assertEquals(listOf(otro, id), LectorDelViaje(a).atajos().map { it.id })
+    }
+
+    @Test
+    fun unAtajoBorradoDejaDeVerse() {
+        dosAtajos()
+        aplicar(CargaDeAtajos.borrar(id))
+        assertEquals(listOf(otro), LectorDelViaje(a).atajos().map { it.id })
+    }
 }

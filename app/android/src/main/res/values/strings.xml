@@ -422,6 +422,26 @@
     <string name="fijo_marcado_pendiente">«%s» volvió a pendiente</string>
     <string name="fijo_no_se_pudo_marcar">No se pudo guardar el cambio. Puede que el viaje ya haya terminado.</string>
     <string name="fijo_ya_estaba_pagado">«%s» ya estaba pagado</string>
+    <string name="atajos_vacio">Todavía no hay atajos. Para crear uno: abrí un gasto y tocá «Guardar como atajo».</string>
+    <string name="atajos_explica">Un toque en Hoy registra el gasto de un atajo. Tocá uno para cambiarlo.</string>
+    <string name="atajo_monto">Monto</string>
+    <string name="atajo_categoria">Categoría</string>
+    <string name="atajo_editar">Editar atajo</string>
+    <string name="atajo_como_pago">Cómo se paga</string>
+    <string name="atajo_lugar">Lugar (opcional)</string>
+    <string name="atajo_falta_nombre">Escribí un nombre para el atajo.</string>
+    <string name="atajo_falta_monto">Escribí un monto mayor a cero.</string>
+    <string name="atajo_ya_no_esta">Ese atajo ya no está.</string>
+    <string name="atajo_borrado">Atajo borrado.</string>
+    <string name="atajo_borrar">Borrar atajo</string>
+    <string name="atajo_borrar_titulo">¿Borrar «%s»?</string>
+    <string name="atajo_borrar_texto">Los gastos que ya registraste con él quedan como están.</string>
+    <string name="atajo_borrar_si">Borrar</string>
+    <string name="atajo_salir_texto">Tenés cambios sin guardar en este atajo.</string>
+    <plurals name="viaje_atajos">
+        <item quantity="one">%d atajo</item>
+        <item quantity="other">%d atajos</item>
+    </plurals>
     <string name="categorias_titulo">Categorías</string>
     <string name="categorias_nueva">Nueva categoría</string>
     <string name="categorias_explica">Arrastrá las rayitas para ordenarlas. Así le salen a toda la familia al anotar.</string>

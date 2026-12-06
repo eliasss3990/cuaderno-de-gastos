@@ -32,13 +32,17 @@ class LectorDelViaje(private val cola: Cola) {
     private fun si(c: Map<String, JsonElement>, campo: String) = numero(c, campo) == 1L
 
     /** Los atajos del viaje, en el orden elegido (a igual orden, por id). */
-    fun atajos(): List<Atajo> = cola.entidadesDe("shortcut").mapNotNull { (id, c) ->
+    fun atajos(): List<Atajo> = cola.transaccion {
+        // los que se están borrando (la baja espera la confirmación del servidor) ya no se ven
+        val quitandose = quitandose("shortcut")
+        cola.entidadesDe("shortcut").filterKeys { it !in quitandose }.mapNotNull { (id, c) ->
         if (cola.entidadTerminada("shortcut", id)) return@mapNotNull null
         Atajo(
             id, texto(c, "nombre") ?: return@mapNotNull null, numero(c, "monto_minor") ?: return@mapNotNull null, texto(c, "moneda") ?: return@mapNotNull null,
             texto(c, "categoria_id") ?: CargaDeGastos.OTRO, texto(c, "metodo_pago"), texto(c, "alias_tarjeta"), texto(c, "lugar"), numero(c, "orden") ?: 0,
         )
-    }.sortedWith(compareBy<Atajo> { it.orden }.thenBy { it.id })
+        }.sortedWith(compareBy<Atajo> { it.orden }.thenBy { it.id })
+    }
 
     /** Los comprobantes vivos de un gasto o gasto fijo, en el orden en que se agregaron (los quitados y purgados no salen). */
     fun adjuntosDe(duenoId: String): List<AdjuntoDelGasto> = cola.adjuntosDe(duenoId).mapNotNull { id ->

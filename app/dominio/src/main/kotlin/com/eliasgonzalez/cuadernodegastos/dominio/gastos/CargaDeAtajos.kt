@@ -8,6 +8,9 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
+/** Lo que se edita de un atajo (el alias de tarjeta no se toca desde acá). */
+data class BorradorDeAtajo(val nombre: String, val montoMinor: Long, val moneda: String, val categoriaId: String, val metodoPago: String?, val lugar: String?)
+
 object CargaDeAtajos {
     /** Cuántos atajos puede haber en un viaje (el servidor rechaza el séptimo). */
     const val MAXIMO = 6
@@ -44,4 +47,37 @@ object CargaDeAtajos {
 
     /** El orden del próximo atajo: después del último. */
     fun ordenSiguiente(atajos: List<Atajo>): Long = (atajos.maxOfOrNull { it.orden } ?: -1) + 1
+
+    fun como(a: Atajo) = BorradorDeAtajo(a.nombre, a.montoMinor, a.moneda, a.categoriaId, a.metodoPago, a.lugar)
+
+    private fun campos(b: BorradorDeAtajo): Map<String, JsonElement> = mapOf(
+        "nombre" to JsonPrimitive(b.nombre.trim()),
+        "monto_minor" to JsonPrimitive(b.montoMinor),
+        "moneda" to JsonPrimitive(b.moneda),
+        "categoria_id" to JsonPrimitive(b.categoriaId),
+        "metodo_pago" to (b.metodoPago?.let(::JsonPrimitive) ?: kotlinx.serialization.json.JsonNull),
+        "lugar" to (b.lugar?.trim()?.takeIf { it.isNotEmpty() }?.let(::JsonPrimitive) ?: kotlinx.serialization.json.JsonNull),
+    )
+
+    /** Solo lo que cambió (moneda y monto siempre juntos: son un solo dato); vacío si nada. */
+    fun edicion(id: String, antes: BorradorDeAtajo, despues: BorradorDeAtajo): List<CambioDePlan> {
+        val previos = campos(antes)
+        val distintos = campos(despues).filter { (k, v) -> previos[k] != v }.toMutableMap()
+        if ("moneda" in distintos || "monto_minor" in distintos) {
+            distintos["moneda"] = JsonPrimitive(despues.moneda)
+            distintos["monto_minor"] = JsonPrimitive(despues.montoMinor)
+        }
+        return if (distintos.isEmpty()) emptyList() else listOf(CambioDePlan("shortcut.update", "shortcut", id, JsonObject(distintos)))
+    }
+
+    fun borrar(id: String) = listOf(CambioDePlan("shortcut.delete", "shortcut", id, JsonObject(emptyMap())))
+
+    /** El orden elegido: solo viajan los que cambian de lugar. */
+    fun reordenar(atajos: List<Atajo>, ids: List<String>): List<CambioDePlan> {
+        val porId = atajos.associateBy { it.id }
+        return ids.mapIndexedNotNull { i, id ->
+            val a = porId[id] ?: return@mapIndexedNotNull null
+            if (a.orden == i.toLong()) null else CambioDePlan("shortcut.update", "shortcut", id, JsonObject(mapOf("orden" to JsonPrimitive(i))))
+        }
+    }
 }

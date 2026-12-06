@@ -15,6 +15,9 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.viaje.estado.EstadoEnRuta
 import com.eliasgonzalez.cuadernodegastos.pantallas.viaje.estado.EstadoDelViajeViewModel
 import com.eliasgonzalez.cuadernodegastos.pantallas.categorias.AccionesDeCategorias
 import com.eliasgonzalez.cuadernodegastos.pantallas.categorias.CategoriasPantalla
+import com.eliasgonzalez.cuadernodegastos.pantallas.atajos.AccionesDeAtajos
+import com.eliasgonzalez.cuadernodegastos.pantallas.atajos.AtajosPantalla
+import com.eliasgonzalez.cuadernodegastos.pantallas.atajos.AtajosViewModel
 import com.eliasgonzalez.cuadernodegastos.pantallas.categorias.CategoriasViewModel
 import androidx.navigation.navArgument
 import com.eliasgonzalez.cuadernodegastos.pantallas.fijos.AccionesDeFijo
@@ -242,6 +245,39 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     alReordenar = vm::alReordenar,
                     alMover = vm::alMover,
                     alDeshacerOrden = vm::alDeshacerOrden,
+                ),
+                soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
+            )
+        }
+        composable(Rutas.ATAJOS) { entrada ->
+            val viaje = entrada.arguments?.getString("viaje").orEmpty()
+            val s = app.sincronizacion
+            val vm = viewModel { AtajosViewModel({ s.lector(viaje) }, s.cambios, { s.guardarPlan(viaje, it) }) }
+            val e by vm.estado.collectAsState()
+            val accesibilidadDeAtajos = LocalContext.current.getSystemService(AccessibilityManager::class.java)
+            LaunchedEffect(e.mensaje, e.hoja == null) {
+                if (e.mensaje != null && e.hoja == null) {
+                    delay(duracionDelAviso(accesibilidadDeAtajos))
+                    vm.alVencerElAviso()
+                }
+            }
+            AtajosPantalla(
+                e,
+                AccionesDeAtajos(
+                    alVolver = { salirDe(nav, Rutas.ATAJOS) },
+                    alAbrir = vm::alAbrir,
+                    alCambiarNombre = vm::alCambiarNombre,
+                    alElegirMoneda = vm::alElegirMoneda,
+                    alCambiarMonto = vm::alCambiarMonto,
+                    alElegirCategoria = vm::alElegirCategoria,
+                    alElegirMetodo = vm::alElegirMetodo,
+                    alCambiarLugar = vm::alCambiarLugar,
+                    alGuardar = vm::alGuardar,
+                    alBorrar = vm::alBorrar,
+                    alCerrarHoja = vm::alCerrarHoja,
+                    alSeguirEditando = vm::alSeguirEditando,
+                    alDescartar = vm::alDescartar,
+                    alMover = vm::alMover,
                 ),
                 soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
             )
@@ -652,6 +688,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     alVerFijos = { if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.fijos(viaje)) },
                     alVerEstado = { viendoEstado = true },
                     alVerCategorias = { if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.categorias(viaje)) },
+                    alVerAtajos = { if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.atajos(viaje)) },
                     alReemplazar = { m -> if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.invitar(viaje, m)) },
                     alSacar = vm::alSacar,
                     alActualizar = vm::actualizar,
