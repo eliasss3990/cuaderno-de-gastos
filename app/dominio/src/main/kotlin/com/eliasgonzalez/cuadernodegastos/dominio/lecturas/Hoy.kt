@@ -2,6 +2,7 @@
 // últimos gastos de hoy de toda la familia, con su categoría y quién los cargó.
 package com.eliasgonzalez.cuadernodegastos.dominio.lecturas
 
+import com.eliasgonzalez.cuadernodegastos.dominio.base.Dinero
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CambioDeEstado
 import com.eliasgonzalez.cuadernodegastos.dominio.base.EstadoDelViaje
 import com.eliasgonzalez.cuadernodegastos.dominio.base.EstadoViaje
@@ -34,7 +35,14 @@ data class ResumenDeHoy(
     val enPapelera: Int = 0,
     /** Solo mientras falta para la fecha de salida (y nadie lo empezó ni lo cerró). */
     val antes: AntesDeSalir? = null,
+    /** A lo sumo una por moneda con tope; ninguna antes de salir ni con el viaje cerrado. */
+    val alertas: List<AlertaDeTope> = emptyList(),
 )
+
+/** Lo que hay que mirar del tope de una moneda, de lo más grave a lo menos. */
+enum class Alerta { PASADO, CERCA, RITMO }
+
+data class AlertaDeTope(val moneda: Moneda, val alerta: Alerta, val presupuesto: PresupuestoDeMoneda)
 
 data class PlanDeMoneda(val moneda: Moneda, val presupuesto: PresupuestoDeMoneda)
 
@@ -52,6 +60,17 @@ data class AntesDeSalir(
 private const val DE_PREPARACION = 10
 
 object Hoy {
+    private fun alertaDe(p: PresupuestoDeMoneda): Alerta? {
+        val uso = p.usoDelTope?.takeIf { it.limiteMinor > 0 } ?: return null
+        return when {
+            uso.nivel == Nivel.SUPERADO -> Alerta.PASADO
+            uso.nivel == Nivel.CERCA -> Alerta.CERCA
+            // un ritmo disparatado (no entra en un monto) no se muestra
+            p.ritmoMinor?.let { it > uso.limiteMinor && it <= Dinero.MAX_MONTO_MINOR } == true -> Alerta.RITMO
+            else -> null
+        }
+    }
+
     /** Null si el viaje todavía no está (el celular no bajó su alta). */
     fun resumen(lector: LectorDelViaje, ahoraMs: Long): ResumenDeHoy? {
         val viaje = lector.viaje() ?: return null
@@ -87,8 +106,14 @@ object Hoy {
                 monedas = lector.monedas().map { it.moneda },
             )
         }
+        val cerrado = EstadoDelViaje.estado(CambioDeEstado.plan(viaje), ahoraMs) == EstadoViaje.CERRADO
+        val alertas = if (antes != null || cerrado) emptyList() else lector.monedas().filter { it.habilitada }.mapNotNull { m ->
+            val p = Presupuesto.calcular(viaje, m, gastos, fijos, hoy)
+            alertaDe(p)?.let { AlertaDeTope(m.moneda, it, p) }
+        }
         return ResumenDeHoy(
             viaje = viaje,
+            alertas = alertas,
             antes = antes,
             hoy = hoy,
             diaDelViaje = dia,

@@ -511,4 +511,5 @@
     <string name="antes_sin_preparacion">Lo que gastes antes de salir va a aparecer acá.</string>
     <string name="antes_pasado">⚠ Ya se pasó del tope</string>
     <string name="antes_sin_preparacion_copia">No hay gastos de preparación.</string>
+    <string name="alerta_ver">Ver el resumen</string>
 </resources>

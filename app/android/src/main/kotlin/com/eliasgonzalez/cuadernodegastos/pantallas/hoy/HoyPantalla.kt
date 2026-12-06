@@ -2,6 +2,7 @@
 // cómo empezar). Las partes viven en `partes/`.
 package com.eliasgonzalez.cuadernodegastos.pantallas.hoy
 
+import androidx.compose.foundation.lazy.items
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.FranjaDeCerrado
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.Espera
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.EsperaDelViaje
@@ -114,6 +115,7 @@ fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos
                     return@LazyColumn
                 }
                 item { TarjetaDelDia(estado) }
+                items(estado.alertas) { a -> TarjetaDeAlerta(a) { acciones.alIrA(2) } }
                 if (estado.gastos.isEmpty()) {
                     item {
                         Column(Modifier.fillMaxWidth().padding(top = margenDelVacio, start = 20.dp, end = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
