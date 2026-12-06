@@ -1,6 +1,7 @@
 // Gastos: los del viaje (o los de la preparación) día por día, con lo gastado cada día; tocar uno abre su detalle.
 package com.eliasgonzalez.cuadernodegastos.pantallas.gastos
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.FranjaDeCerrado
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.EsperaDelViaje
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.LocalSoloLectura
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.FranjaDeCopia
@@ -66,11 +67,12 @@ data class AccionesDeGastos(
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
-fun GastosPantalla(estado: GastosEstado, pestana: Int, acciones: AccionesDeGastos, aviso: AvisoDeGastos? = null, soloLectura: Boolean = false) = CompositionLocalProvider(LocalSoloLectura provides soloLectura) {
+fun GastosPantalla(estado: GastosEstado, pestana: Int, acciones: AccionesDeGastos, aviso: AvisoDeGastos? = null, soloLectura: Boolean = false, alVerCerrado: (() -> Unit)? = null) = CompositionLocalProvider(LocalSoloLectura provides soloLectura) {
     val dias = if (pestana == 0) estado.delViaje else estado.preparacion
     Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
         BarraSuperior(stringResource(R.string.pestana_gastos)) { if (!soloLectura && estado.sincronizacion.isNotEmpty()) IndicadorDeSincronizacion(estado.sincronizacion, estado.tono) }
         if (soloLectura) FranjaDeCopia(acciones.alSalirDeLaCopia)
+        if (!soloLectura && alVerCerrado != null) FranjaDeCerrado(alVerCerrado)
         // con letra grande van una debajo de la otra (lado a lado se cortan las palabras)
         if (LocalDensity.current.fontScale >= 1.3f) {
             Column(Modifier.fillMaxWidth().padding(horizontal = Tema.espacios.l).selectableGroup(), verticalArrangement = Arrangement.spacedBy(Tema.espacios.xs)) {

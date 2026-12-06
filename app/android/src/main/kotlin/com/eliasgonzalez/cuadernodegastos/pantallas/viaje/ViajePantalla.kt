@@ -67,6 +67,7 @@ data class AccionesDeViaje(
     val alEditarPlan: () -> Unit = {},
     val alVerFijos: () -> Unit = {},
     val alVerCategorias: () -> Unit = {},
+    val alVerEstado: () -> Unit = {},
 )
 
 @Composable
@@ -100,7 +101,14 @@ fun ViajePantalla(estado: ViajeEstado, acciones: AccionesDeViaje, sacado: Sacado
                     Column(Modifier.fillMaxWidth().padding(vertical = Tema.espacios.s).semantics(mergeDescendants = true) {}) {
                         Text(estado.nombre, style = Tema.texto.grande, color = Tema.colores.tinta)
                         Text(estado.fechas, style = Tema.texto.cuerpo, color = Tema.colores.apagado)
+                    }
+                    // en qué está el viaje; tocando se empieza, se cierra o se reabre
+                    if (soloLectura) {
                         Text(estado.situacion, style = Tema.texto.etiqueta, color = Tema.colores.principal)
+                    } else {
+                        HorizontalDivider(color = Tema.colores.linea)
+                        FilaDeSeccion("🚦", stringResource(R.string.viaje_estado_titulo), estado.situacion, acciones.alVerEstado)
+                        HorizontalDivider(color = Tema.colores.linea)
                     }
                     // edita justo lo de arriba; lo puede corregir cualquiera de la familia
                     if (!soloLectura) TextButton(acciones.alEditarPlan, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {

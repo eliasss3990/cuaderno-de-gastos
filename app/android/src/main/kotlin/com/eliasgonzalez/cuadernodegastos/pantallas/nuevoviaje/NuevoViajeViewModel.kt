@@ -283,8 +283,11 @@ class NuevoViajeViewModel(
             if (promedio == null && restas.isEmpty()) return@mapNotNull null
             PromedioSugerido(m.moneda, promedio?.let { Dinero.formatear(it, m.moneda) } ?: "El tope no alcanza", cuenta)
         }
-        val terminaba = leido?.viaje?.fechaFin?.let { f -> hoy != null && f < hoy } == true
-        val cierra = leido != null && fin != null && hoy != null && fin < hoy && !terminaba
+        // con algo puesto a mano, solo cambiar las fechas lo borra: sin cambiarlas no se cierra nada
+        val aMano = leido?.viaje?.estadoManual != null
+        val cambianFechas = leido != null && (e.fechaInicio != leido.viaje.fechaInicio || fin != leido.viaje.fechaFin)
+        val terminaba = !aMano && leido?.viaje?.fechaFin?.let { f -> hoy != null && f < hoy } == true
+        val cierra = leido != null && fin != null && hoy != null && fin < hoy && !terminaba && (!aMano || cambianFechas)
         return e.copy(cierra = cierra, arranque = arranque, salidaParaLeer = e.fechaInicio?.let(Formatos::fechaLarga).orEmpty(), ciudad = Formatos.ciudad(e.zona), dias = dias, promedios = promedios)
     }
 }

@@ -21,7 +21,7 @@ class ArmadoDeViajeTest {
         assertEquals("15 mar al 20 mar · 6 días", ArmadoDeViaje.fechas(viaje.copy(fechaInicio = "2027-03-15", fechaFin = "2027-03-20"), ahora))
         assertEquals("Desde el 15 feb", ArmadoDeViaje.fechas(viaje.copy(fechaFin = null), ahora))
         assertEquals("Sin fecha de salida", ArmadoDeViaje.fechas(viaje.copy(fechaInicio = null, fechaFin = null), ahora))
-        assertEquals("Terminado", ArmadoDeViaje.situacion(viaje.copy(fechaInicio = "2027-01-01", fechaFin = "2027-01-05"), ahora))
+        assertEquals("Cerrado", ArmadoDeViaje.situacion(viaje.copy(fechaInicio = "2027-01-01", fechaFin = "2027-01-05"), ahora))
     }
 
     private fun celular(integrante: String, visto: Long?, seq: Long = 10, pendientes: Long = 0, revocado: Boolean = false) =

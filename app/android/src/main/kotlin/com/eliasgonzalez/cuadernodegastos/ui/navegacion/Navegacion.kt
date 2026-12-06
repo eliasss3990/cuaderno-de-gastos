@@ -1,6 +1,12 @@
 // El grafo de navegación: solo conecta rutas con pantallas y les da sus dependencias; cada pantalla vive en su carpeta.
 package com.eliasgonzalez.cuadernodegastos.ui.navegacion
 
+import androidx.compose.runtime.State
+import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CambioDeEstado
+import com.eliasgonzalez.cuadernodegastos.dominio.base.EstadoViaje
+import com.eliasgonzalez.cuadernodegastos.dominio.base.EstadoDelViaje
+import com.eliasgonzalez.cuadernodegastos.pantallas.viaje.estado.EstadoEnRuta
+import com.eliasgonzalez.cuadernodegastos.pantallas.viaje.estado.EstadoDelViajeViewModel
 import com.eliasgonzalez.cuadernodegastos.pantallas.categorias.AccionesDeCategorias
 import com.eliasgonzalez.cuadernodegastos.pantallas.categorias.CategoriasPantalla
 import com.eliasgonzalez.cuadernodegastos.pantallas.categorias.CategoriasViewModel
@@ -382,10 +388,34 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                 PantallaDeActualizar(actualizador, obligatoria = true, alSalir = { sinActualizar = true })
                 return@composable
             }
+            var viajeCerrado by rememberSaveable { mutableStateOf(false) }
+            var paraCargar by rememberSaveable { mutableStateOf(false) }
+            var abriendoCarga by remember { mutableStateOf(false) }
+            val cerradoAhora by cerradoDelViaje(app, viaje)
             HoyPantalla(
                 e,
                 AccionesDeHoy(
-                    alCargarGasto = { if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.cargarGasto(viaje)) },
+                    alCargarGasto = {
+                        if (!abriendoCarga) {
+                            abriendoCarga = true
+                            alcance.launch {
+                                try {
+                                    val cerrado = withContext(Dispatchers.IO) { estaCerrado(app, viaje) }
+                                    // se mira después de leer: otro toque u otra pestaña pudieron cambiar de pantalla
+                                    if (nav.currentDestination?.route == Rutas.HOY) {
+                                        if (cerrado) {
+                                            paraCargar = true
+                                            viajeCerrado = true
+                                        } else {
+                                            nav.navigate(Rutas.cargarGasto(viaje))
+                                        }
+                                    }
+                                } finally {
+                                    abriendoCarga = false
+                                }
+                            }
+                        }
+                    },
                     alDeshacerGasto = avisos::alDeshacer,
                     alAbrirPapelera = { if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.papelera(viaje)) },
                     alAbrirGasto = { id -> if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.detalle(viaje, id)) },
@@ -407,7 +437,23 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     },
                 ),
                 aviso, soloLectura = revocado != null, versionNueva = actualizacion?.version?.takeIf { revocado == null }, hayQueActualizar = rechazada && actualizador != null && revocado == null,
+                alVerCerrado = if (cerradoAhora) ({ paraCargar = false; viajeCerrado = true }) else null,
             )
+            if (viajeCerrado) {
+                EstadoEnRuta(
+                    estadoDelViajeVm(app, viaje),
+                    alCambiarFechas = {
+                        viajeCerrado = false
+                        if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.plan(viaje))
+                    },
+                    alSalir = { viajeCerrado = false },
+                    // reabierto: sigue a lo que se quería hacer
+                    alGuardar = {
+                        viajeCerrado = false
+                        if (paraCargar && nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.cargarGasto(viaje))
+                    },
+                )
+            }
         }
         composable(Rutas.GASTOS, enterTransition = { EnterTransition.None }, popExitTransition = { ExitTransition.None }) { entrada ->
             val viaje = entrada.arguments?.getString("viaje").orEmpty()
@@ -422,12 +468,37 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
             val e by vm.estado.collectAsState()
             // solo una lista buena (un error de lectura no reemplaza lo último que se vio)
             LaunchedEffect(e) { if (!e.cargando && !e.noSePudoLeer) ultimaListaDeGastos = e to viaje }
+            var viajeCerrado by rememberSaveable { mutableStateOf(false) }
+            var paraCargar by rememberSaveable { mutableStateOf(false) }
+            var abriendoCarga by remember { mutableStateOf(false) }
+            val cerradoAhora by cerradoDelViaje(app, viaje)
+            val alcance = rememberCoroutineScope()
             GastosPantalla(
                 e, pestanaDeGastos,
                 AccionesDeGastos(
                     alElegirPestana = { pestanaDeGastos = it },
                     alAbrirGasto = { id -> if (nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.detalle(viaje, id)) },
-                    alCargarGasto = { if (nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.cargarGasto(viaje)) },
+                    alCargarGasto = {
+                        if (!abriendoCarga) {
+                            abriendoCarga = true
+                            alcance.launch {
+                                try {
+                                    val cerrado = withContext(Dispatchers.IO) { estaCerrado(app, viaje) }
+                                    // se mira después de leer: otro toque u otra pestaña pudieron cambiar de pantalla
+                                    if (nav.currentDestination?.route == Rutas.GASTOS) {
+                                        if (cerrado) {
+                                            paraCargar = true
+                                            viajeCerrado = true
+                                        } else {
+                                            nav.navigate(Rutas.cargarGasto(viaje))
+                                        }
+                                    }
+                                } finally {
+                                    abriendoCarga = false
+                                }
+                            }
+                        }
+                    },
                     // Hoy queda siempre debajo: volver a Hoy es sacar Gastos
                     alIrA = { p ->
                         if (p == 0) salirDe(nav, Rutas.GASTOS)
@@ -443,7 +514,23 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     },
                 ),
                 aviso, soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
+                alVerCerrado = if (cerradoAhora) ({ paraCargar = false; viajeCerrado = true }) else null,
             )
+            if (viajeCerrado) {
+                EstadoEnRuta(
+                    estadoDelViajeVm(app, viaje),
+                    alCambiarFechas = {
+                        viajeCerrado = false
+                        if (nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.plan(viaje))
+                    },
+                    alSalir = { viajeCerrado = false },
+                    // reabierto: sigue a lo que se quería hacer
+                    alGuardar = {
+                        viajeCerrado = false
+                        if (paraCargar && nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.cargarGasto(viaje))
+                    },
+                )
+            }
         }
         composable(Rutas.RESUMEN, enterTransition = { EnterTransition.None }, popExitTransition = { ExitTransition.None }) { entrada ->
             val viaje = entrada.arguments?.getString("viaje").orEmpty()
@@ -484,6 +571,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     { s.lector(viaje) }, { s.integrante(viaje) }, { s.pendientes(viaje) }, s.cambios, s.estados.map { it[viaje] },
                     pedirFamilia = { s.credenciales(viaje)?.let(app.identidad::familia) },
                     revocar = { d -> s.credenciales(viaje)?.let { app.identidad.revocar(it, d) } },
+                    ahoraMs = { s.ahora(viaje) },
                 )
             }
             val e by vm.estado.collectAsState()
@@ -493,6 +581,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                 vm.alVerSacado()
                 vm.actualizar()
             }
+            var viendoEstado by rememberSaveable { mutableStateOf(false) }
             ViajePantalla(
                 e,
                 AccionesDeViaje(
@@ -506,6 +595,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     alInvitar = { if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.invitar(viaje)) },
                     alEditarPlan = { if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.plan(viaje)) },
                     alVerFijos = { if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.fijos(viaje)) },
+                    alVerEstado = { viendoEstado = true },
                     alVerCategorias = { if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.categorias(viaje)) },
                     alReemplazar = { m -> if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.invitar(viaje, m)) },
                     alSacar = vm::alSacar,
@@ -517,6 +607,17 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                 ),
                 sacado, soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
             )
+            if (viendoEstado) {
+                EstadoEnRuta(
+                    estadoDelViajeVm(app, viaje),
+                    alCambiarFechas = {
+                        viendoEstado = false
+                        if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.plan(viaje))
+                    },
+                    alSalir = { viendoEstado = false },
+                    alGuardar = { viendoEstado = false },
+                )
+            }
         }
         composable(Rutas.INVITAR) { entrada ->
             val viaje = entrada.arguments?.getString("viaje").orEmpty()
@@ -838,6 +939,24 @@ private fun duracionDelAviso(accesibilidad: AccessibilityManager, base: Long = C
     }
 
 private const val DURACION_CON_DESHACER = 8_000L
+
+@Composable
+private fun estadoDelViajeVm(app: CuadernoApp, viaje: String): EstadoDelViajeViewModel {
+    val s = app.sincronizacion
+    return viewModel(key = "estado") { EstadoDelViajeViewModel(viaje, { s.lector(viaje) }, s.cambios, { s.guardarPlan(viaje, it) }, { s.ahora(viaje) }) }
+}
+
+/** Bloquea. Si no se puede leer, no se frena la carga: ella misma lo dice. */
+private fun estaCerrado(app: CuadernoApp, viaje: String): Boolean = runCatching {
+    app.sincronizacion.lector(viaje).viaje()?.let { EstadoDelViaje.estado(CambioDeEstado.plan(it), app.sincronizacion.ahora(viaje)) == EstadoViaje.CERRADO }
+}.getOrNull() == true
+
+/** Se vuelve a mirar con cada cambio y al volver a la pantalla. */
+@Composable
+private fun cerradoDelViaje(app: CuadernoApp, viaje: String): State<Boolean> {
+    val cambios by app.sincronizacion.cambios.collectAsState()
+    return produceState(false, viaje, cambios) { value = withContext(Dispatchers.IO) { estaCerrado(app, viaje) } }
+}
 
 /** El detalle sabe por acá que volvió de editar con cambios. */
 private const val CAMBIOS_GUARDADOS = "cambios_guardados"

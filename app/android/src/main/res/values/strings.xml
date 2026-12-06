@@ -473,4 +473,37 @@
     </plurals>
     <string name="categoria_lugar">Lugar en la lista (se guarda al tocar)</string>
     <string name="categoria_lugar_actual">Ahora está %1$d.ª de %2$d</string>
+    <string name="estado_planificado">Todavía no empezó</string>
+    <string name="estado_en_curso">Viaje en curso</string>
+    <string name="estado_cerrado">Este viaje está cerrado</string>
+    <string name="estado_empieza_solo">Empieza solo el %1$s. Cualquiera de la familia puede empezarlo antes.</string>
+    <string name="estado_sin_salida">Todavía no tiene fecha de salida. Podés empezarlo ahora o ponerle una fecha.</string>
+    <string name="estado_se_cierra_solo">Se cierra solo al terminar el %1$s.</string>
+    <string name="estado_sin_fin">No tiene fecha de fin: se cierra a mano.</string>
+    <string name="estado_empezado_a_mano">Lo empezaron a mano, así que no cambia solo con las fechas.</string>
+    <string name="estado_cerrado_a_mano">Lo cerraron a mano, así que no se pueden cargar gastos nuevos.</string>
+    <string name="estado_termino">Terminó el %1$s, así que no se pueden cargar gastos nuevos.</string>
+    <string name="estado_nueva_fecha">Nueva fecha de fin, contando desde hoy</string>
+    <string name="estado_tres_dias">+ 3 días</string>
+    <string name="estado_una_semana">+ 1 semana</string>
+    <string name="estado_sin_fecha_de_fin">Sin fecha de fin</string>
+    <string name="estado_quedaria">Terminaría el %1$s</string>
+    <string name="estado_quedaria_sin_fin">Se cerraría solo a mano</string>
+    <string name="estado_no_se_guardo">No se pudo guardar. Probá de nuevo.</string>
+    <string name="estado_reabrir">Reabrir el viaje</string>
+    <string name="estado_empezar">Empezar ahora</string>
+    <string name="estado_cambiar_fechas">Cambiar las fechas</string>
+    <string name="estado_automatico">Volver al cambio automático</string>
+    <string name="estado_cerrar">Cerrar el viaje ahora</string>
+    <string name="estado_solo_lectura">Seguir en solo lectura</string>
+    <string name="estado_cerrar_titulo">¿Cerrar el viaje?</string>
+    <string name="estado_cerrar_texto">Nadie va a poder cargar gastos. Cualquiera de la familia puede reabrirlo.</string>
+    <string name="plan_seguir_abierto">Dejarlo abierto</string>
+    <string name="estado_cerrar_si">Cerrar el viaje</string>
+    <string name="viaje_estado_titulo">Estado del viaje</string>
+    <string name="estado_quedaria_cerrado">El viaje quedaría cerrado.</string>
+    <string name="estado_quedaria_sin_empezar">Volvería a «Por empezar».</string>
+    <string name="estado_quedaria_en_curso">Seguiría en curso, según las fechas.</string>
+    <string name="cerrado_franja">Viaje cerrado: no se pueden cargar gastos.</string>
+    <string name="cerrado_ver">Reabrir</string>
 </resources>

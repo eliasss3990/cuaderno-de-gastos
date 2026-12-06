@@ -13,7 +13,13 @@ import kotlinx.serialization.json.JsonPrimitive
 
 data class MonedaEditada(val moneda: Moneda, val habilitada: Boolean, val topeMinor: Long?, val efectivoMinor: Long?)
 
-data class PlanEditable(val nombre: String, val fechaInicio: String?, val fechaFin: String?, val objetivos: String?, val monedas: List<MonedaEditada>)
+data class PlanEditable(
+    val nombre: String,
+    val fechaInicio: String?,
+    val fechaFin: String?,
+    val objetivos: String?,
+    val monedas: List<MonedaEditada>,
+)
 
 /** Una operación del plan, a falta de su id y su marca. */
 data class CambioDePlan(val tipo: String, val entidad: String, val entidadId: String, val payload: JsonObject) {
@@ -36,6 +42,8 @@ object EdicionDelPlan {
             if (despues.fechaInicio != antes.fechaInicio) put("fecha_inicio", texto(despues.fechaInicio))
             if (despues.fechaFin != antes.fechaFin) put("fecha_fin", texto(despues.fechaFin))
             if (despues.objetivos != antes.objetivos) put("objetivos", texto(despues.objetivos))
+            // aunque al abrir no hubiera nada puesto a mano: otro pudo cerrarlo mientras tanto
+            if (despues.fechaInicio != antes.fechaInicio || despues.fechaFin != antes.fechaFin) put("estado_manual", JsonNull)
         }
         val previas = antes.monedas.associateBy { it.moneda.codigo }
         val entran = mutableListOf<CambioDePlan>()

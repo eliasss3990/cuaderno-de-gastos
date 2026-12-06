@@ -50,7 +50,7 @@ class EdicionDelPlanTest {
         )
         val cambios = EdicionDelPlan.cambios(viaje, antes, despues)
         assertEquals(listOf("trip.update", "currency.enable", "currency.update", "currency.update"), cambios.map { it.tipo })
-        assertEquals(setOf("nombre", "fecha_fin", "objetivos"), cambios.first().payload.keys)
+        assertEquals(setOf("nombre", "fecha_fin", "objetivos", "estado_manual"), cambios.first().payload.keys)
         cambios.forEach { c -> aplicar(c::operacion) }
         assertEquals(despues.copy(monedas = despues.monedas.sortedBy { it.moneda.codigo }), plan())
     }

@@ -45,10 +45,11 @@ class EditarPlanTest {
     private var bien = true
     private val cierres = mutableListOf<Boolean>()
     private var gastos = emptyList<Gasto>()
+    private var delViaje = Viaje("v1", "Brasil", "America/Asuncion", "2027-02-15", "2027-02-28", null, null)
 
     private val edicion = object : EdicionDePlan {
         override fun leer() = PlanLeido(
-            Viaje("v1", "Brasil", "America/Asuncion", "2027-02-15", "2027-02-28", null, null),
+            delViaje,
             listOf(MonedaDelPlan(Moneda("BRL", 2, "R$"), true, 560_000, null)),
             gastos, ahoraMs = 1_802_971_920_000,
         )
@@ -125,6 +126,16 @@ class EditarPlanTest {
         // (5.600 − 600 gastados antes de salir) ÷ 14 días
         assertEquals("(5.600,00 − antes de salir 600,00) ÷ 14", v.estado.value.promedios.single().cuenta)
         assertEquals("R$ 357,14", v.estado.value.promedios.single().monto)
+    }
+
+    @Test
+    fun conElEstadoPuestoAManoSoloCambiarLasFechasPuedeCerrarlo() {
+        delViaje = delViaje.copy(fechaInicio = "2027-01-01", fechaFin = "2027-01-10", estadoManual = com.eliasgonzalez.cuadernodegastos.dominio.base.EstadoViaje.EN_CURSO)
+        val v = vm()
+        v.alCambiarNombre("Otro")
+        assertEquals(false, v.estado.value.cierra)
+        v.alElegirFin("2027-01-12")
+        assertEquals(true, v.estado.value.cierra)
     }
 
     @Test
