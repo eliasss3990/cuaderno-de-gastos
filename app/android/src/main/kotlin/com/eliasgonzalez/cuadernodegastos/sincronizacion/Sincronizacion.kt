@@ -3,6 +3,10 @@
 // bloquean: el trabajo pasa a un hilo propio (la base y el Keystore no se tocan desde el hilo principal).
 package com.eliasgonzalez.cuadernodegastos.sincronizacion
 
+import com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.EstadoAdjunto
+import com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.AdjuntoLocal
+import com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.AltaDeAdjunto
+import com.eliasgonzalez.cuadernodegastos.adjuntos.Preparado
 import com.eliasgonzalez.cuadernodegastos.dominio.sincronizacion.Cancelable
 import com.eliasgonzalez.cuadernodegastos.red.ClienteDeArchivos
 import com.eliasgonzalez.cuadernodegastos.datos.RegistroDeAdjuntosSqlite
@@ -280,6 +284,40 @@ class Sincronizacion(
         true
     } catch (_: PlanRechazado) {
         false
+    }
+
+    /**
+     * Anota un comprobante de un gasto: lo mueve a la carpeta de los adjuntos, anota el alta y lo registra para subirlo. El
+     * orden importa: primero el alta (sin ella, el gestor borraría la copia). Devuelve false si no se pudo (no queda nada a medias).
+     */
+    fun agregarAdjunto(viaje: String, duenoTipo: String, duenoId: String, p: Preparado, id: String): Boolean {
+        val d = delViaje(viaje) ?: return false
+        val gestor = d.adjuntos ?: return false
+        val destino = gestor.archivoDe(AdjuntoLocal(id, p.datos.mime, p.datos.bytes, p.datos.sha256, EstadoAdjunto.PENDIENTE_SUBIDA, p.datos.tieneMiniatura))
+        val miniatura = gestor.miniaturaDe(AdjuntoLocal(id, p.datos.mime, p.datos.bytes, p.datos.sha256, EstadoAdjunto.PENDIENTE_SUBIDA, p.datos.tieneMiniatura))
+        try {
+            destino.parentFile?.mkdirs()
+            p.archivo.copyTo(destino, overwrite = true)
+            p.miniatura?.copyTo(miniatura, overwrite = true)
+            val r = cambiar(viaje) { sinc ->
+                val r = sinc.registrar(AltaDeAdjunto.operacion(Ids.nuevo(), id, sinc.nuevaMarca(), duenoTipo, duenoId, p.datos))
+                if (r is Resultado.Aceptada) gestor.agregar(AdjuntoLocal(id, p.datos.mime, p.datos.bytes, p.datos.sha256, EstadoAdjunto.PENDIENTE_SUBIDA, p.datos.tieneMiniatura))
+                r
+            }
+            if (r !is Resultado.Aceptada) {
+                destino.delete()
+                miniatura.delete()
+                return false
+            }
+            p.archivo.delete()
+            p.miniatura?.delete()
+            return true
+        } catch (e: Exception) {
+            destino.delete()
+            miniatura.delete()
+            if (e is ViajeNoVinculado) return false
+            throw e
+        }
     }
 
     /** Como [registrar], para restaurar o eliminar desde la papelera. */

@@ -46,5 +46,16 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/rutas_de_actualizacion" />
         </provider>
+
+        <!-- le presta a la cámara el archivo donde dejar la foto, y solo ese -->
+        <provider
+            android:name=".adjuntos.FotosFileProvider"
+            android:authorities="${applicationId}.fotos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/rutas_de_fotos" />
+        </provider>
     </application>
 </manifest>

@@ -1,6 +1,7 @@
 // El grafo de navegación: solo conecta rutas con pantallas y les da sus dependencias; cada pantalla vive en su carpeta.
 package com.eliasgonzalez.cuadernodegastos.ui.navegacion
 
+import com.eliasgonzalez.cuadernodegastos.adjuntos.PreparadorDeAdjuntos
 import androidx.compose.runtime.State
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CambioDeEstado
 import com.eliasgonzalez.cuadernodegastos.dominio.base.EstadoViaje
@@ -828,6 +829,8 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     registrar = { _, _, _, operacion -> s.registrar(viaje) { sinc -> operacion(sinc.nuevaMarca()) } },
                     ahoraMs = { s.ahora(viaje) },
                     alConfirmarNuevo = { gasto -> app.ubicacion.alConfirmar(viaje, gasto) },
+                    preparar = { uri, id -> PreparadorDeAdjuntos(app.contentResolver, java.io.File(app.cacheDir, "adjuntos-nuevos")).preparar(uri, id) },
+                    agregarAdjunto = { adjunto, gasto, p -> s.agregarAdjunto(viaje, "EXPENSE", gasto, p, adjunto) },
                 )
             }
             val e by vm.estado.collectAsState()
@@ -922,6 +925,10 @@ private fun FormularioDeGasto(e: CargarGastoEstado, vm: CargarGastoViewModel, al
             alCambiarNota = vm::alCambiarNota,
             alElegirDia = vm::alElegirDia,
             alMostrarMas = vm::alMostrarMas,
+            alElegirComprobante = vm::alElegirComprobante,
+            alQuitarComprobante = vm::alQuitarComprobante,
+            alDeshacerQuitar = vm::alDeshacerQuitar,
+            alVencerQuitar = vm::alVencerQuitar,
             alGuardar = vm::alGuardar,
         ),
     )
