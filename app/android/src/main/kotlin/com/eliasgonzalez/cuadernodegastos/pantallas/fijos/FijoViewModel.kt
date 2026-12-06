@@ -1,7 +1,6 @@
 // Cargar o editar un gasto fijo. Se guarda contra lo que se vio al abrir, todo o nada.
 package com.eliasgonzalez.cuadernodegastos.pantallas.fijos
 
-import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeGastos
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Categoria
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -84,7 +83,7 @@ class FijoViewModel(
                     monto = if (fijo != null && moneda != null) Dinero.formatearNumero(fijo.montoUnitarioMinor, moneda.decimales) else "",
                     cantidad = fijo?.cantidad?.toString().orEmpty(), unidad = fijo?.unidad.orEmpty(), pagado = fijo?.pagadoEn != null,
                     metodo = fijo?.metodoPago, alias = fijo?.aliasTarjeta.orEmpty(), lugar = fijo?.lugar.orEmpty(), nota = fijo?.nota.orEmpty(),
-                    categorias = categoriasLeidas.filter { !it.archivada || it.id == fijo?.categoriaId }.sortedBy { it.id == CargaDeGastos.OTRO }.map { CategoriaDeFijo(it.id, it.nombre, it.emoji) },
+                    categorias = categoriasLeidas.filter { !it.archivada || it.id == fijo?.categoriaId }.map { CategoriaDeFijo(it.id, it.nombre, it.emoji) },
                     categoria = fijo?.categoriaId,
                     diasDelViaje = Presupuesto.diasDelViaje(viaje)?.takeIf { it in 1..CargaDeFijos.CANTIDAD_MAXIMA },
                 ),

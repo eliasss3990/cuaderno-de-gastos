@@ -3,6 +3,7 @@
 // filtró al entrar; esto solo protege a las pantallas).
 package com.eliasgonzalez.cuadernodegastos.dominio.lecturas
 
+import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeGastos
 import com.eliasgonzalez.cuadernodegastos.dominio.base.EstadoViaje
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Moneda
 import com.eliasgonzalez.cuadernodegastos.dominio.operaciones.Validacion
@@ -59,9 +60,24 @@ class LectorDelViaje(private val cola: Cola) {
         Integrante(id, texto(c, "apodo") ?: return@mapNotNull null, texto(c, "color") ?: "", texto(c, "emoji") ?: "", si(c, "es_organizador"))
     }.sortedWith(porNombre({ it.apodo }, { it.id }))
 
-    fun categorias(): List<Categoria> = cola.entidadesDe("category").mapNotNull { (id, c) ->
-        Categoria(id, texto(c, "nombre") ?: return@mapNotNull null, texto(c, "color") ?: "", texto(c, "emoji") ?: "", si(c, "archivada"))
-    }.sortedWith(porNombre({ it.nombre }, { it.id }))
+    /**
+     * En el orden elegido. Las que nadie ordenó van después, por nombre; si "Otro" quedó último, antes que él (y sin ningún
+     * orden, "Otro" al final).
+     */
+    fun categorias(): List<Categoria> {
+        val todas = cola.entidadesDe("category").mapNotNull { (id, c) ->
+            Categoria(id, texto(c, "nombre") ?: return@mapNotNull null, texto(c, "color") ?: "", texto(c, "emoji") ?: "", si(c, "archivada"), numero(c, "orden"))
+        }.sortedWith(porNombre({ it.nombre }, { it.id }))
+        // en un empate (una recuperada conserva su número) "Otro" va después
+        val ordenadas = todas.filter { it.orden != null }.sortedWith(compareBy<Categoria> { it.orden }.thenBy { it.id == CargaDeGastos.OTRO })
+        val sueltas = todas.filter { it.orden == null && it.id != CargaDeGastos.OTRO }
+        val otroSuelto = todas.filter { it.orden == null && it.id == CargaDeGastos.OTRO }
+        // las archivadas conservan su número: no cuentan para saber si "Otro" quedó último
+        val ultima = ordenadas.lastOrNull { !it.archivada }
+        if (ultima?.id != CargaDeGastos.OTRO) return ordenadas + sueltas + otroSuelto
+        val lugar = ordenadas.indexOf(ultima)
+        return ordenadas.take(lugar) + sueltas + ordenadas.drop(lugar)
+    }
 
     /**
      * Las entidades con una terminal propia (purga, borrado definitivo) todavía sin confirmar: no se muestran, aunque no

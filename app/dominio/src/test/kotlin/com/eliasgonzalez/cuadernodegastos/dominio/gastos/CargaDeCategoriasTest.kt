@@ -52,6 +52,43 @@ class CargaDeCategoriasTest {
     }
 
     @Test
+    fun elOrdenElegidoMandaYSoloViajanLasQueSeMueven() {
+        val b = "018f3a6e-4000-7000-8000-000000000002"
+        aplicar(CargaDeCategorias.alta(id, BorradorDeCategoria("Zapatos", "🎁", "#FFF0CC")))
+        aplicar(CargaDeCategorias.alta(b, BorradorDeCategoria("Agua", "☕", "#FFF0CC")))
+        fun ids() = LectorDelViaje(a).categorias().map { it.id }
+        // sin ordenar: por nombre y "Otro" al final
+        assertEquals(listOf(b, id, CargaDeGastos.OTRO), ids())
+        aplicar(CargaDeCategorias.reordenar(LectorDelViaje(a).categorias(), listOf(CargaDeGastos.OTRO, id, b)))
+        assertEquals(listOf(CargaDeGastos.OTRO, id, b), ids())
+        val c = CargaDeCategorias.reordenar(LectorDelViaje(a).categorias(), listOf(CargaDeGastos.OTRO, b, id))
+        assertEquals(listOf(b, id), c.map { it.entidadId })
+        aplicar(c)
+        // una nueva, sin orden, queda después de las ordenadas
+        val nueva = "018f3a6e-4000-7000-8000-000000000003"
+        aplicar(CargaDeCategorias.alta(nueva, BorradorDeCategoria("Aaa", "☕", "#FFF0CC")))
+        assertEquals(listOf(CargaDeGastos.OTRO, b, id, nueva), ids())
+        // con "Otro" último, la nueva queda antes que él
+        aplicar(CargaDeCategorias.reordenar(LectorDelViaje(a).categorias(), listOf(b, id, nueva, CargaDeGastos.OTRO)))
+        val otraMas = "018f3a6e-4000-7000-8000-000000000004"
+        aplicar(CargaDeCategorias.alta(otraMas, BorradorDeCategoria("Bbb", "☕", "#FFF0CC")))
+        assertEquals(listOf(b, id, nueva, otraMas, CargaDeGastos.OTRO), ids())
+        // una archivada con número mayor que el de "Otro" no lo saca del final
+        aplicar(CargaDeCategorias.reordenar(LectorDelViaje(a).categorias(), listOf(b, id, nueva, otraMas, CargaDeGastos.OTRO)))
+        aplicar(CargaDeCategorias.archivar(otraMas, true))
+        aplicar(CargaDeCategorias.reordenar(LectorDelViaje(a).categorias().filter { !it.archivada }, listOf(id, b, nueva, CargaDeGastos.OTRO)))
+        val ultimaNueva = "018f3a6e-4000-7000-8000-000000000005"
+        aplicar(CargaDeCategorias.alta(ultimaNueva, BorradorDeCategoria("Ccc", "☕", "#FFF0CC")))
+        assertEquals(listOf(id, b, nueva, ultimaNueva, CargaDeGastos.OTRO), LectorDelViaje(a).categorias().filter { !it.archivada }.map { it.id })
+        // recuperada con un número que empata con el de "Otro": queda antes que él
+        aplicar(CargaDeCategorias.reordenar(LectorDelViaje(a).categorias().filter { !it.archivada }, listOf(id, b, nueva, ultimaNueva, CargaDeGastos.OTRO)))
+        aplicar(CargaDeCategorias.archivar(ultimaNueva, true))
+        aplicar(CargaDeCategorias.reordenar(LectorDelViaje(a).categorias().filter { !it.archivada }, listOf(b, id, nueva, CargaDeGastos.OTRO)))
+        aplicar(CargaDeCategorias.archivar(ultimaNueva, false))
+        assertEquals(CargaDeGastos.OTRO, ids().last())
+    }
+
+    @Test
     fun otroSeRenombraPeroNoSeArchivaYNoSeRepitenNombres() {
         val otro = CargaDeCategorias.como(categoria(CargaDeGastos.OTRO))
         aplicar(CargaDeCategorias.edicion(CargaDeGastos.OTRO, otro, otro.copy(nombre = "Varios")))

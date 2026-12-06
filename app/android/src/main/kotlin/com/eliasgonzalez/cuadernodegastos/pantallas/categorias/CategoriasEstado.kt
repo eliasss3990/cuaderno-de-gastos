@@ -32,4 +32,6 @@ data class CategoriasEstado(
     val hoja: HojaDeCategoria? = null,
     /** Algo que no se pudo guardar fuera de la hoja. */
     val mensaje: Int? = null,
+    /** Sube cuando un reordenamiento no se pudo guardar: la lista vuelve al orden real. */
+    val fallosDeOrden: Int = 0,
 )

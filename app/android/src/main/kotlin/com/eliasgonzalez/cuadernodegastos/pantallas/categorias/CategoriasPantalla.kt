@@ -1,6 +1,12 @@
 // Las categorías del viaje: la lista (con las archivadas abajo) y la hoja para crear o editar una.
 package com.eliasgonzalez.cuadernodegastos.pantallas.categorias
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
@@ -76,6 +82,9 @@ data class AccionesDeCategorias(
     val alCerrarHoja: () -> Unit = {},
     val alSeguirEditando: () -> Unit = {},
     val alDescartar: () -> Unit = {},
+    val alReordenar: (List<String>) -> Unit = {},
+    val alMover: (String, Int) -> Unit = { _, _ -> },
+    val alDeshacerOrden: () -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -83,19 +92,23 @@ data class AccionesDeCategorias(
 fun CategoriasPantalla(estado: CategoriasEstado, acciones: AccionesDeCategorias, soloLectura: Boolean = false) {
     Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
         BarraSuperior(stringResource(R.string.categorias_titulo), icono = IconoDeBarra.VOLVER, alTocarIcono = acciones.alVolver)
+        val desplazamiento = rememberScrollState()
+        var zona by remember { mutableStateOf(0f to 0f) }
         Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l),
+            Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { zona = it.positionInWindow().y to it.positionInWindow().y + it.size.height }
+                .verticalScroll(desplazamiento).wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l),
             verticalArrangement = Arrangement.spacedBy(Tema.espacios.m),
         ) {
             if (estado.noSePudoLeer) Text(stringResource(R.string.fijo_no_se_pudo_abrir), style = Tema.texto.cuerpo, color = Tema.colores.apagado)
             if (!estado.cargando && !estado.noSePudoLeer) {
+                // arriba de la lista: se lee antes de tocar
+                if (!soloLectura && estado.activas.size > 1) Text(stringResource(R.string.categorias_explica), style = Tema.texto.aviso, color = Tema.colores.apagado)
                 Tarjeta {
-                    estado.activas.forEachIndexed { i, c ->
-                        Fila(c, if (soloLectura) null else ({ acciones.alAbrir(c.id) })) { if (!soloLectura) Text("›", style = Tema.texto.grande, color = Tema.colores.apagado, modifier = Modifier.clearAndSetSemantics {}) }
-                        if (i < estado.activas.lastIndex) HorizontalDivider(color = Tema.colores.linea)
+                    // si algo no se pudo guardar, vuelve a verse el orden real
+                    ListaOrdenable(estado.activas, soloLectura, estado.fallosDeOrden, acciones.alReordenar, desplazamiento, { zona }) { c, agarre ->
+                        Fila(c, if (soloLectura) null else ({ acciones.alAbrir(c.id) }), agarre) { if (!soloLectura) Text("›", style = Tema.texto.grande, color = Tema.colores.apagado, modifier = Modifier.clearAndSetSemantics {}) }
                     }
                 }
-                if (!soloLectura) Text(stringResource(R.string.categorias_explica), style = Tema.texto.aviso, color = Tema.colores.apagado)
                 if (estado.archivadas.isNotEmpty()) {
                     Tarjeta(titulo = stringResource(R.string.categorias_archivadas)) {
                         for (c in estado.archivadas) {
@@ -113,9 +126,13 @@ fun CategoriasPantalla(estado: CategoriasEstado, acciones: AccionesDeCategorias,
             }
         }
         // abajo, junto a lo que se toca: arriba de una lista larga no se vería
-        estado.mensaje?.let { m ->
-            val bien = m == R.string.categoria_archivada || m == R.string.categoria_recuperada
-            Box(Modifier.fillMaxWidth().padding(horizontal = Tema.espacios.l)) { AvisoBreve(stringResource(m), salioMal = !bien) }
+        // con la hoja abierta no se vería (y se le iría el tiempo): aparece al cerrarla
+        estado.mensaje?.takeIf { estado.hoja == null }?.let { m ->
+            val bien = m == R.string.categoria_archivada || m == R.string.categoria_recuperada || m == R.string.categoria_orden_cambiado || m == R.string.categoria_orden_deshecho
+            val seDeshace = m == R.string.categoria_orden_cambiado
+            Box(Modifier.fillMaxWidth().padding(horizontal = Tema.espacios.l)) {
+                AvisoBreve(stringResource(m), salioMal = !bien, accion = if (seDeshace) stringResource(R.string.hoy_deshacer) else null, alTocarAccion = acciones.alDeshacerOrden)
+            }
         }
         if (!soloLectura && !estado.cargando && !estado.noSePudoLeer) {
             Column(Modifier.fillMaxWidth().padding(Tema.espacios.l), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -140,7 +157,8 @@ fun CategoriasPantalla(estado: CategoriasEstado, acciones: AccionesDeCategorias,
         }
         val hojaDeAbajo = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = puedeOcultarse)
         ModalBottomSheet(onDismissRequest = acciones.alCerrarHoja, containerColor = Tema.colores.superficie, sheetState = hojaDeAbajo) {
-            ContenidoDeLaHoja(h, acciones)
+            val lugar = estado.activas.indexOfFirst { it.id == h.id }
+            ContenidoDeLaHoja(h, acciones, lugar, estado.activas.size, noSeOrdeno = estado.mensaje == R.string.categoria_no_se_guardo)
         }
     }
 }
@@ -150,24 +168,29 @@ private const val NOMBRE_COMODO = 30
 private val nombresDeColor = listOf(R.string.color_durazno, R.string.color_celeste, R.string.color_lila, R.string.color_verde, R.string.color_amarillo, R.string.color_rosa, R.string.color_arena)
 
 @Composable
-private fun Fila(c: CategoriaEnLista, alTocar: (() -> Unit)?, alFinal: @Composable () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).let { if (alTocar == null) it else it.clickable(role = Role.Button, onClick = alTocar) }
+private fun Fila(c: CategoriaEnLista, alTocar: (() -> Unit)?, agarre: @Composable () -> Unit = {}, alFinal: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+      // el agarre queda fuera de lo que se toca para editar
+      agarre()
+      Spacer(Modifier.width(Tema.espacios.xs))
+      Row(
+        Modifier.weight(1f).heightIn(min = 56.dp).let { if (alTocar == null) it else it.clickable(role = Role.Button, onClick = alTocar) }
             .semantics(mergeDescendants = alTocar != null) {}.padding(Tema.espacios.s),
         verticalAlignment = Alignment.CenterVertically,
-    ) {
+      ) {
         IconoRedondo(c.emoji, colorDe(c.color))
         Column(Modifier.weight(1f).padding(start = Tema.espacios.m)) {
             Text(c.nombre, style = Tema.texto.fuerte, color = Tema.colores.tinta)
             Text(pluralStringResource(R.plurals.categoria_gastos, c.gastos, c.gastos), style = Tema.texto.aviso, color = Tema.colores.apagado)
         }
         alFinal()
+      }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ContenidoDeLaHoja(h: HojaDeCategoria, acciones: AccionesDeCategorias) {
+fun ContenidoDeLaHoja(h: HojaDeCategoria, acciones: AccionesDeCategorias, lugar: Int = -1, cuantas: Int = 0, noSeOrdeno: Boolean = false) {
     var archivando by rememberSaveable { mutableStateOf(false) }
     // los problemas del nombre van en su campo; los demás, junto a los botones
     val delNombre = h.error == R.string.categoria_falta_nombre || h.error == R.string.categoria_repetida
@@ -200,6 +223,18 @@ fun ContenidoDeLaHoja(h: HojaDeCategoria, acciones: AccionesDeCategorias) {
                 IconoRedondo("", colorDe(color), tamano = 48.dp, marcado = color == h.color, descripcion = nombresDeColor.getOrNull(COLORES_DE_CATEGORIA.indexOf(color))?.let { stringResource(it) } ?: stringResource(R.string.categoria_color_numero, i + 1)) { acciones.alElegirColor(color) }
             }
         }
+        // el orden también se puede cambiar sin arrastrar; va aparte porque no espera a "Guardar"
+        if (h.id != null && lugar >= 0 && cuantas > 1) {
+            Column(verticalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
+                Text(stringResource(R.string.categoria_lugar), style = Tema.texto.etiqueta, color = Tema.colores.apagado)
+                Text(stringResource(R.string.categoria_lugar_actual, lugar + 1, cuantas), style = Tema.texto.fuerte, color = Tema.colores.tinta, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
+                    BotonDeLugar(stringResource(R.string.categoria_subir), lugar > 0, Modifier.weight(1f)) { acciones.alMover(h.id, -1) }
+                    BotonDeLugar(stringResource(R.string.categoria_bajar), lugar < cuantas - 1, Modifier.weight(1f)) { acciones.alMover(h.id, 1) }
+                }
+                if (noSeOrdeno) Text(stringResource(R.string.categoria_no_se_guardo), style = Tema.texto.aviso, color = Tema.colores.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
+            }
+        }
         h.error?.takeIf { !delNombre }?.let { Text(stringResource(it), style = Tema.texto.error, color = Tema.colores.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
         BotonPrincipal(stringResource(R.string.categoria_guardar), acciones.alGuardar, Modifier.fillMaxWidth(), accion = if (h.enviando) EstadoDeAccion.EN_CURSO else EstadoDeAccion.LISTA, textoEnCurso = stringResource(R.string.plan_guardando))
         if (h.id != null && !h.esOtro) BotonDePeligro(stringResource(R.string.categoria_archivar), { if (!h.enviando) archivando = true }, Modifier.fillMaxWidth())
@@ -216,5 +251,17 @@ fun ContenidoDeLaHoja(h: HojaDeCategoria, acciones: AccionesDeCategorias) {
             stringResource(R.string.categoria_archivar_titulo, h.nombreGuardado), stringResource(if (h.hayCambios) R.string.categoria_archivar_texto_con_cambios else R.string.categoria_archivar_texto), stringResource(R.string.fijo_conservar), stringResource(R.string.categoria_archivar_si),
             alSeguir = { archivando = false }, alSalir = { archivando = false; acciones.alArchivar() },
         )
+    }
+}
+
+/** El botón secundario de la app, pero que puede quedar apagado. */
+@Composable
+private fun BotonDeLugar(texto: String, habilitado: Boolean, modifier: Modifier, alTocar: () -> Unit) {
+    val color = if (habilitado) Tema.colores.principal else Tema.colores.apagado
+    OutlinedButton(
+        alTocar, modifier.heightIn(min = Tema.medidas.altoDeBoton), enabled = habilitado, shape = Tema.formas.boton,
+        border = BorderStroke(Tema.medidas.bordeDeBoton, color),
+    ) {
+        Text(texto, style = Tema.texto.boton, color = color)
     }
 }

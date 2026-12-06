@@ -204,9 +204,11 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
             val vm = viewModel { CategoriasViewModel({ s.lector(viaje) }, s.cambios, { s.guardarPlan(viaje, it) }, { Ids.nuevo() }) }
             val e by vm.estado.collectAsState()
             val accesibilidadDeCategorias = LocalContext.current.getSystemService(AccessibilityManager::class.java)
-            LaunchedEffect(e.mensaje) {
-                if (e.mensaje != null) {
-                    delay(duracionDelAviso(accesibilidadDeCategorias))
+            // con la hoja abierta el aviso no se ve: su tiempo corre desde que se cierra
+            LaunchedEffect(e.mensaje, e.hoja == null) {
+                if (e.mensaje != null && e.hoja == null) {
+                    // con "Deshacer" hace falta tiempo para leer y decidir
+                    delay(duracionDelAviso(accesibilidadDeCategorias, if (e.mensaje == R.string.categoria_orden_cambiado) DURACION_CON_DESHACER else ControlDeAvisos.DURACION))
                     vm.alVencerElAviso()
                 }
             }
@@ -225,6 +227,9 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     alCerrarHoja = vm::alCerrarHoja,
                     alSeguirEditando = vm::alSeguirEditando,
                     alDescartar = vm::alDescartar,
+                    alReordenar = vm::alReordenar,
+                    alMover = vm::alMover,
+                    alDeshacerOrden = vm::alDeshacerOrden,
                 ),
                 soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
             )
@@ -822,15 +827,17 @@ private fun FormularioDeGasto(e: CargarGastoEstado, vm: CargarGastoViewModel, al
 }
 
 /** 4 s, o más si la accesibilidad del celular lo pide (antes de Android 10 no hay duración recomendada). */
-private fun duracionDelAviso(accesibilidad: AccessibilityManager): Long =
+private fun duracionDelAviso(accesibilidad: AccessibilityManager, base: Long = ControlDeAvisos.DURACION): Long =
     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
         accesibilidad.getRecommendedTimeoutMillis(
-            ControlDeAvisos.DURACION.toInt(),
+            base.toInt(),
             AccessibilityManager.FLAG_CONTENT_ICONS or AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_CONTROLS,
         ).toLong()
     } else {
-        ControlDeAvisos.DURACION
+        base
     }
+
+private const val DURACION_CON_DESHACER = 8_000L
 
 /** El detalle sabe por acá que volvió de editar con cambios. */
 private const val CAMBIOS_GUARDADOS = "cambios_guardados"
