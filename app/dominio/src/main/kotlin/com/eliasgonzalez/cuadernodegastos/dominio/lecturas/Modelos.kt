@@ -15,6 +15,9 @@ data class Viaje(
     val estadoManual: EstadoViaje?,
 )
 
+/** Un comprobante de un gasto (los quitados no se listan). */
+data class AdjuntoDelGasto(val id: String, val mime: String, val bytes: Long, val sha256: String, val tieneMiniatura: Boolean)
+
 /** Una moneda del viaje con lo que el plan le fija. */
 data class MonedaDelPlan(
     val moneda: Moneda,

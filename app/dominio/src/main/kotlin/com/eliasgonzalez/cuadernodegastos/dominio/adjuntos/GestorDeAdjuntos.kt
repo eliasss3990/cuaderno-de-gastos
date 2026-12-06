@@ -46,6 +46,11 @@ class GestorDeAdjuntos(
         synchronized(candado) { registro.guardar(a) }
     }
 
+    /** Un adjunto que bajó de otro celular: se anota (si todavía no se conocía) para poder verlo. */
+    fun conocer(a: AdjuntoLocal) {
+        synchronized(candado) { if (registro.leer(a.id) == null) registro.guardar(a) }
+    }
+
     /** Cambia la fila solo si sigue como se leyó y es de las que se pueden cambiar (otro hilo pudo tocarla). */
     private fun actualizar(id: String, vale: (AdjuntoLocal) -> Boolean = { true }, cambio: (AdjuntoLocal) -> AdjuntoLocal?) = synchronized(candado) {
         val fresca = registro.leer(id) ?: return@synchronized
@@ -200,13 +205,16 @@ class GestorDeAdjuntos(
      */
     fun limpiar() {
         val filas = synchronized(candado) { registro.todos() }
-        for (a in filas) if (cola.entidadTerminada("attachment", a.id)) borrarLocal(a)
+        // lo purgado y también lo quitado: quien lo quitó no espera que siga en su celular
+        for (a in filas) if (cola.entidadTerminada("attachment", a.id) || estaQuitado(a.id)) borrarLocal(a)
         val conocidos = synchronized(candado) { registro.todos() }.flatMap { listOf(archivoDe(it).name, miniaturaDe(it).name) }.toSet()
         val ahora = ahoraMs()
         for (f in carpeta.listFiles().orEmpty()) {
             if (f.isFile && f.name !in conocidos && ahora - f.lastModified() > UN_DIA_MS) f.delete()
         }
     }
+
+    private fun estaQuitado(id: String) = (cola.leerCampo("attachment", id, "quitado") as? kotlinx.serialization.json.JsonPrimitive)?.let { !it.isString && it.content.toDoubleOrNull() == 1.0 } == true
 
     private fun borrarLocal(a: AdjuntoLocal) = synchronized(candado) {
         archivoDe(a).delete()

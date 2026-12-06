@@ -1,6 +1,7 @@
 // Los comprobantes del gasto: sacar una foto, elegirla de la galería o traer un PDF. Hasta 3; se pueden quitar (y deshacer).
 package com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto.partes
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.ElegirComprobante
 import android.content.ActivityNotFoundException
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -55,17 +56,7 @@ import java.io.File
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Comprobantes(estado: CargarGastoEstado, acciones: AccionesDeCargarGasto) {
-    val contexto = LocalContext.current
-    var fotoEn by rememberSaveable { mutableStateOf<String?>(null) }
     var sinCamara by remember { mutableStateOf(false) }
-    val galeria = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? -> uri?.let { acciones.alElegirComprobante(it, null) } }
-    val archivos = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? -> uri?.let { acciones.alElegirComprobante(it, null) } }
-    val camara = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saco ->
-        val f = fotoEn?.let(::File)
-        fotoEn = null
-        if (f == null) return@rememberLauncherForActivityResult
-        if (saco) acciones.alElegirComprobante(Uri.fromFile(f), f) else f.delete()
-    }
     val lleno = estado.comprobantes.size >= AltaDeAdjunto.MAXIMO_POR_DUENO
     // mientras se guarda no se agrega ni se quita nada
     val puede = !lleno && !estado.enviando
@@ -82,21 +73,7 @@ fun Comprobantes(estado: CargarGastoEstado, acciones: AccionesDeCargarGasto) {
             if (estado.comprobantes.isEmpty()) stringResource(R.string.comprobante_titulo) else stringResource(R.string.comprobante_titulo_con, estado.comprobantes.size, AltaDeAdjunto.MAXIMO_POR_DUENO),
             style = Tema.texto.etiqueta, color = Tema.colores.tinta,
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
-            ChipDeAccion(stringResource(R.string.comprobante_foto), {
-                val f = File(File(contexto.cacheDir, "fotos").apply { mkdirs() }, "foto-${System.nanoTime()}.jpg")
-                // una foto a la vez: si quedó una a medias, esa carpeta se limpia al abrir la app
-                fotoEn = f.absolutePath
-                try {
-                    camara.launch(FileProvider.getUriForFile(contexto, contexto.packageName + ".fotos", f))
-                } catch (_: ActivityNotFoundException) {
-                    fotoEn = null
-                    sinCamara = true
-                }
-            }, habilitado = puede)
-            ChipDeAccion(stringResource(R.string.comprobante_galeria), { galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, habilitado = puede)
-            ChipDeAccion(stringResource(R.string.comprobante_archivo), { archivos.launch(arrayOf("application/pdf", "image/*")) }, habilitado = puede)
-        }
+        ElegirComprobante(puede, acciones.alElegirComprobante) { sinCamara = true }
         // siempre se dice por qué los botones están apagados o qué se puede agregar
         Text(stringResource(if (lleno) R.string.comprobante_lleno else R.string.comprobante_ayuda), style = Tema.texto.aviso, color = Tema.colores.apagado)
         estado.comprobantes.forEachIndexed { i, c ->

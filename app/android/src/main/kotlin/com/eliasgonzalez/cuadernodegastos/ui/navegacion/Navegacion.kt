@@ -711,6 +711,13 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     { s.lector(viaje) }, gasto, s.cambios,
                     aLaPapelera = { id -> s.registrar(viaje) { sinc -> CargaDeGastos.aLaPapelera(id, Ids.nuevo(), sinc.nuevaMarca()) } },
                     restaurar = { id -> s.registrar(viaje) { sinc -> CargaDeGastos.restaurar(id, Ids.nuevo(), sinc.nuevaMarca()) } },
+                    comprobantes = { g -> s.comprobantes(viaje, g) },
+                    miniatura = { a -> s.miniatura(viaje, a) },
+                    abrirComprobante = { a -> s.abrirAdjunto(viaje, a) },
+                    quitarComprobante = { a -> s.quitarAdjunto(viaje, a) },
+                    preparar = { uri, id -> PreparadorDeAdjuntos(app.contentResolver, java.io.File(app.cacheDir, "adjuntos-nuevos")).preparar(uri, id) },
+                    agregarComprobante = { adjunto, p -> s.agregarAdjunto(viaje, "EXPENSE", gasto, p, adjunto) },
+                    copiaParaVer = { archivo -> copiaParaVer(app, archivo) },
                 )
             }
             val e by vm.estado.collectAsState()
@@ -746,6 +753,16 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
             val contextoDelMapa = LocalContext.current
             val alcanceDelDetalle = rememberCoroutineScope()
             BackHandler(enabled = enviando) {}
+            val paraVer by vm.paraVer.collectAsState()
+            val errorDeComprobante by vm.errorDeComprobante.collectAsState()
+            val trabajando by vm.trabajandoConComprobante.collectAsState()
+            // un comprobante bajado se abre con el visor del sistema (una copia pasajera, que se limpia sola)
+            LaunchedEffect(paraVer) {
+                paraVer?.let { (uri, tipo) ->
+                    vm.alAbrirlo()
+                    if (!abrirComprobanteConElVisor(contextoDelMapa, uri, tipo)) Toast.makeText(contextoDelMapa, R.string.comprobante_sin_visor, Toast.LENGTH_LONG).show()
+                }
+            }
             DetallePantalla(
                 e,
                 AccionesDeDetalle(
@@ -757,8 +774,14 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     alEditar = { if (nav.currentDestination?.route == Rutas.DETALLE) nav.navigate(Rutas.editar(viaje, gasto)) },
                     alEnviarAPapelera = vm::alEnviarAPapelera,
                     alRestaurar = vm::alRestaurar,
+                    alVerComprobantes = vm::alVerComprobantes,
+                    alAbrirComprobante = vm::alAbrirComprobante,
+                    alQuitarComprobante = vm::alQuitarComprobante,
+                    alAgregarComprobante = vm::alAgregarComprobante,
+                    alDescartarErrorDeComprobante = vm::alDescartarErrorDeComprobante,
+                    alRomperseLaMiniatura = vm::alRomperseLaMiniatura,
                 ),
-                accion = accion, fallo = fallo,
+                accion = accion, fallo = fallo, errorDeComprobante = errorDeComprobante, trabajando = trabajando,
                 aviso = if (cambios) stringResource(R.string.detalle_cambios_guardados) else null, soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
             )
         }
@@ -963,6 +986,31 @@ private fun estaCerrado(app: CuadernoApp, viaje: String): Boolean = runCatching 
 private fun cerradoDelViaje(app: CuadernoApp, viaje: String): State<Boolean> {
     val cambios by app.sincronizacion.cambios.collectAsState()
     return produceState(false, viaje, cambios) { value = withContext(Dispatchers.IO) { estaCerrado(app, viaje) } }
+}
+
+/** Una copia pasajera del comprobante en la caché, para prestársela al visor (bloquea); null si no se pudo. Las anteriores se borran. */
+private fun copiaParaVer(app: CuadernoApp, archivo: java.io.File): Pair<android.net.Uri, java.io.File>? = try {
+    val carpeta = java.io.File(app.cacheDir, "ver").apply { mkdirs() }
+    carpeta.listFiles()?.forEach { it.delete() }
+    val copia = java.io.File(carpeta, archivo.name)
+    archivo.copyTo(copia, overwrite = true)
+    androidx.core.content.FileProvider.getUriForFile(app, app.packageName + ".fotos", copia) to copia
+} catch (_: java.io.IOException) {
+    null
+} catch (_: IllegalArgumentException) {
+    null
+}
+
+/** Abre un comprobante con el visor del sistema (false si no hay con qué abrirlo o no se pudo). */
+private fun abrirComprobanteConElVisor(contexto: android.content.Context, uri: android.net.Uri, tipo: String): Boolean = try {
+    contexto.startActivity(
+        android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(uri, tipo).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+    )
+    true
+} catch (_: android.content.ActivityNotFoundException) {
+    false
+} catch (_: SecurityException) {
+    false
 }
 
 /** El detalle sabe por acá que volvió de editar con cambios. */

@@ -3,6 +3,8 @@
 // bloquean: el trabajo pasa a un hilo propio (la base y el Keystore no se tocan desde el hilo principal).
 package com.eliasgonzalez.cuadernodegastos.sincronizacion
 
+import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.AdjuntoDelGasto
+import com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.Apertura
 import com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.EstadoAdjunto
 import com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.AdjuntoLocal
 import com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.AltaDeAdjunto
@@ -319,6 +321,25 @@ class Sincronizacion(
             throw e
         }
     }
+
+    /** Los comprobantes de un gasto o gasto fijo (bloquea); cada uno queda anotado para poder bajarlo. */
+    fun comprobantes(viaje: String, dueno: String): List<AdjuntoDelGasto> {
+        val gestor = delViaje(viaje)?.adjuntos
+        return lector(viaje).adjuntosDe(dueno).also { lista ->
+            for (a in lista) gestor?.conocer(AdjuntoLocal(a.id, a.mime, a.bytes, a.sha256, EstadoAdjunto.SUBIDO, a.tieneMiniatura))
+        }
+    }
+
+    /** La miniatura de un comprobante (se baja si falta); null si no se pudo (bloquea). */
+    fun miniatura(viaje: String, adjunto: String): java.io.File? = delViaje(viaje)?.adjuntos?.miniatura(adjunto)
+
+    /** El archivo completo (se baja si falta) (bloquea). */
+    fun abrirAdjunto(viaje: String, adjunto: String): Apertura = delViaje(viaje)?.adjuntos?.abrir(adjunto) ?: Apertura.NoSePudo
+
+    /** Saca un comprobante para toda la familia (bloquea); null si no se pudo. */
+    fun quitarAdjunto(viaje: String, adjunto: String): Resultado? = runCatching {
+        cambiar(viaje) { sinc -> sinc.registrar(Operacion(Ids.nuevo(), "attachment.remove", "attachment", adjunto, sinc.nuevaMarca(), kotlinx.serialization.json.JsonObject(mapOf("quitado" to kotlinx.serialization.json.JsonPrimitive(1))), 1)) }
+    }.getOrNull()
 
     /** Como [registrar], para restaurar o eliminar desde la papelera. */
     fun registrarEnPapelera(viaje: String, op: (Sincronizador) -> Operacion): ResultadoDePapelera = cambiar(viaje) { it.registrarEnPapelera(op(it)) }
