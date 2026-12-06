@@ -15,6 +15,9 @@ data class Viaje(
     val estadoManual: EstadoViaje?,
 )
 
+/** Un comprobante de un gasto (los quitados no se listan). */
+data class AdjuntoDelGasto(val id: String, val mime: String, val bytes: Long, val sha256: String, val tieneMiniatura: Boolean)
+
 /** Una moneda del viaje con lo que el plan le fija. */
 data class MonedaDelPlan(
     val moneda: Moneda,
@@ -25,7 +28,7 @@ data class MonedaDelPlan(
 
 data class Integrante(val id: String, val apodo: String, val color: String, val emoji: String, val esOrganizador: Boolean)
 
-data class Categoria(val id: String, val nombre: String, val color: String, val emoji: String, val archivada: Boolean)
+data class Categoria(val id: String, val nombre: String, val color: String, val emoji: String, val archivada: Boolean, val orden: Long? = null)
 
 data class Gasto(
     val id: String,
@@ -49,6 +52,8 @@ data class Gasto(
     val sinConfirmar: Boolean,
     /** Tiene un cambio propio que el servidor rechazó: lo que se ve acá puede no coincidir con los demás. */
     val enCuarentena: Boolean = false,
+    /** Dónde se anotó, si se tomó la ubicación. */
+    val coordenadas: Coordenadas? = null,
 )
 
 data class GastoFijo(
@@ -60,6 +65,11 @@ data class GastoFijo(
     val metodoPago: String?,
     /** Cuándo se marcó pagado (ms epoch UTC); null si está pendiente. */
     val pagadoEn: Long?,
+    val unidad: String? = null,
+    val aliasTarjeta: String? = null,
+    val lugar: String? = null,
+    val nota: String? = null,
+    val categoriaId: String? = null,
 ) {
     /** No desborda: la validación rechaza un fijo cuyo total no entra. */
     val totalMinor: Long get() = montoUnitarioMinor * cantidad

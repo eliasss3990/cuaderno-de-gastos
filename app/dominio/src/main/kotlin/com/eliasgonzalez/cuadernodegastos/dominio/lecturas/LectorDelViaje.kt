@@ -3,6 +3,7 @@
 // filtró al entrar; esto solo protege a las pantallas).
 package com.eliasgonzalez.cuadernodegastos.dominio.lecturas
 
+import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeGastos
 import com.eliasgonzalez.cuadernodegastos.dominio.base.EstadoViaje
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Moneda
 import com.eliasgonzalez.cuadernodegastos.dominio.operaciones.Validacion
@@ -25,7 +26,21 @@ class LectorDelViaje(private val cola: Cola) {
     // con el mismo criterio que la validación: 1500.0 es el entero 1500 (así llega a veces y así se guarda)
     private fun numero(c: Map<String, JsonElement>, campo: String) = c[campo]?.let { Validacion.enteroSeguro(it) }
 
+    private fun decimal(c: Map<String, JsonElement>, campo: String, hasta: Double) =
+        (c[campo] as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toDoubleOrNull()?.takeIf { kotlin.math.abs(it) <= hasta }
+
     private fun si(c: Map<String, JsonElement>, campo: String) = numero(c, campo) == 1L
+
+    /** Los comprobantes vivos de un gasto o gasto fijo, en el orden en que se agregaron (los quitados y purgados no salen). */
+    fun adjuntosDe(duenoId: String): List<AdjuntoDelGasto> = cola.adjuntosDe(duenoId).mapNotNull { id ->
+        if (cola.entidadTerminada("attachment", id)) return@mapNotNull null
+        fun campo(n: String) = cola.leerCampo("attachment", id, n)?.let { it as? JsonPrimitive }
+        if (campo("quitado")?.let { !it.isString && it.content.toDoubleOrNull() == 1.0 } == true) return@mapNotNull null
+        val mime = campo("mime")?.takeIf { it.isString }?.content ?: return@mapNotNull null
+        val bytes = campo("bytes")?.let { Validacion.enteroSeguro(it) } ?: return@mapNotNull null
+        val sha = campo("sha256")?.takeIf { it.isString }?.content ?: return@mapNotNull null
+        AdjuntoDelGasto(id, mime, bytes, sha, campo("tiene_miniatura")?.let { !it.isString && it.content.toDoubleOrNull() == 1.0 } == true)
+    }
 
     /** El viaje, o null si todavía no bajó su alta. */
     fun viaje(): Viaje? {
@@ -56,9 +71,24 @@ class LectorDelViaje(private val cola: Cola) {
         Integrante(id, texto(c, "apodo") ?: return@mapNotNull null, texto(c, "color") ?: "", texto(c, "emoji") ?: "", si(c, "es_organizador"))
     }.sortedWith(porNombre({ it.apodo }, { it.id }))
 
-    fun categorias(): List<Categoria> = cola.entidadesDe("category").mapNotNull { (id, c) ->
-        Categoria(id, texto(c, "nombre") ?: return@mapNotNull null, texto(c, "color") ?: "", texto(c, "emoji") ?: "", si(c, "archivada"))
-    }.sortedWith(porNombre({ it.nombre }, { it.id }))
+    /**
+     * En el orden elegido. Las que nadie ordenó van después, por nombre; si "Otro" quedó último, antes que él (y sin ningún
+     * orden, "Otro" al final).
+     */
+    fun categorias(): List<Categoria> {
+        val todas = cola.entidadesDe("category").mapNotNull { (id, c) ->
+            Categoria(id, texto(c, "nombre") ?: return@mapNotNull null, texto(c, "color") ?: "", texto(c, "emoji") ?: "", si(c, "archivada"), numero(c, "orden"))
+        }.sortedWith(porNombre({ it.nombre }, { it.id }))
+        // en un empate (una recuperada conserva su número) "Otro" va después
+        val ordenadas = todas.filter { it.orden != null }.sortedWith(compareBy<Categoria> { it.orden }.thenBy { it.id == CargaDeGastos.OTRO })
+        val sueltas = todas.filter { it.orden == null && it.id != CargaDeGastos.OTRO }
+        val otroSuelto = todas.filter { it.orden == null && it.id == CargaDeGastos.OTRO }
+        // las archivadas conservan su número: no cuentan para saber si "Otro" quedó último
+        val ultima = ordenadas.lastOrNull { !it.archivada }
+        if (ultima?.id != CargaDeGastos.OTRO) return ordenadas + sueltas + otroSuelto
+        val lugar = ordenadas.indexOf(ultima)
+        return ordenadas.take(lugar) + sueltas + ordenadas.drop(lugar)
+    }
 
     /**
      * Las entidades con una terminal propia (purga, borrado definitivo) todavía sin confirmar: no se muestran, aunque no
@@ -105,11 +135,15 @@ class LectorDelViaje(private val cola: Cola) {
                 autor = autores[id],
                 sinConfirmar = ("expense" to id) in sinConfirmar,
                 enCuarentena = ("expense" to id) in enCuarentena,
+                coordenadas = decimal(c, "lat", 90.0)?.let { lat -> decimal(c, "lon", 180.0)?.let { lon -> Coordenadas(lat, lon, decimal(c, "precision_m", 100_000.0)) } },
             )
         }.sortedWith(compareByDescending<Gasto> { it.cuandoOcurrio }.thenBy { it.id })
     }
 
-    fun gastosFijos(): List<GastoFijo> = cola.entidadesDe("fixed_cost").mapNotNull { (id, c) ->
+    fun gastosFijos(): List<GastoFijo> = cola.transaccion {
+        // una sola lectura coherente, y la lista de los que se están borrando una sola vez
+        val quitandose = quitandose("fixed_cost")
+        cola.entidadesDe("fixed_cost").filterKeys { it !in quitandose }.mapNotNull { (id, c) ->
         GastoFijo(
             id = id,
             nombre = texto(c, "nombre") ?: return@mapNotNull null,
@@ -118,6 +152,12 @@ class LectorDelViaje(private val cola: Cola) {
             cantidad = numero(c, "cantidad") ?: return@mapNotNull null,
             metodoPago = texto(c, "metodo_pago"),
             pagadoEn = numero(c, "pagado_en"),
+            unidad = texto(c, "unidad"),
+            aliasTarjeta = texto(c, "alias_tarjeta"),
+            lugar = texto(c, "lugar"),
+            nota = texto(c, "nota"),
+            categoriaId = texto(c, "categoria_id"),
         )
-    }.sortedWith(porNombre({ it.nombre }, { it.id }))
+        }.sortedWith(porNombre({ it.nombre }, { it.id }))
+    }
 }

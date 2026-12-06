@@ -3,6 +3,20 @@
 // bloquean: el trabajo pasa a un hilo propio (la base y el Keystore no se tocan desde el hilo principal).
 package com.eliasgonzalez.cuadernodegastos.sincronizacion
 
+import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.AdjuntoDelGasto
+import com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.Apertura
+import com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.EstadoAdjunto
+import com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.AdjuntoLocal
+import com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.AltaDeAdjunto
+import com.eliasgonzalez.cuadernodegastos.adjuntos.Preparado
+import com.eliasgonzalez.cuadernodegastos.dominio.sincronizacion.Cancelable
+import com.eliasgonzalez.cuadernodegastos.red.ClienteDeArchivos
+import com.eliasgonzalez.cuadernodegastos.datos.RegistroDeAdjuntosSqlite
+import com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.GestorDeAdjuntos
+import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CambioDePlan
+import com.eliasgonzalez.cuadernodegastos.dominio.base.Ids
+import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeGastos
+import com.eliasgonzalez.cuadernodegastos.dominio.gastos.LecturaDeUbicacion
 import com.eliasgonzalez.cuadernodegastos.dominio.sincronizacion.ResultadoDePapelera
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Reloj
 import com.eliasgonzalez.cuadernodegastos.datos.AlmacenSqlite
@@ -37,10 +51,12 @@ class Sincronizacion(
     /** Llega desde hilos de fondo (el de cada viaje, el de la tarea periódica): la pantalla lo pasa a su hilo. */
     private val alCambiarEstado: (viaje: String, EstadoDeSincronizacion) -> Unit = { _, _ -> },
     private val hora: () -> Long = System::currentTimeMillis,
+    /** Donde van los archivos de los adjuntos (una carpeta por viaje; fuera de las copias de seguridad). */
+    private val carpetaDeAdjuntos: java.io.File? = null,
     private val tiempos: TiemposDelCoordinador = TiemposDelCoordinador(),
 ) : AutoCloseable {
     /** Lo de un viaje: su almacén, su ciclo y su coordinador (con su planificador). */
-    class DelViaje(val almacen: AlmacenSqlite, val sinc: Sincronizador, val ciclo: Ciclo, val coordinador: Coordinador, val planificador: PlanificadorDeHilos)
+    class DelViaje(val almacen: AlmacenSqlite, val sinc: Sincronizador, val ciclo: Ciclo, val coordinador: Coordinador, val planificador: PlanificadorDeHilos, val adjuntos: GestorDeAdjuntos?, val correr: () -> FinDelCiclo, val aparte: PlanificadorDeHilos)
 
     private val _estados = MutableStateFlow<Map<String, EstadoDeSincronizacion>>(emptyMap())
 
@@ -97,12 +113,14 @@ class Sincronizacion(
             check(revocado || almacen.viajeLocal() == null) { "el viaje ya está vinculado en este celular" }
             // primero el token: si no se puede guardar, no se borró nada
             tokens.guardar(c.viaje, c.token)
-            porViaje.remove(c.viaje)?.planificador?.close()
+            porViaje.remove(c.viaje)?.let { it.planificador.close(); it.aparte.close() }
             // borrar la copia vieja y anotar el vínculo nuevo, las dos cosas o ninguna
             almacen.transaccion {
                 if (revocado) almacen.borrarViaje()
                 almacen.guardarViajeLocal(ViajeLocal(c.dispositivo, c.integrante))
             }
+            // los archivos se borran recién con la base ya confirmada
+            if (revocado) carpetaDeAdjuntos?.let { java.io.File(it, c.viaje).deleteRecursively() }
         }
         // con la app en pantalla arranca ya; si no, cuando vuelva o con la tarea periódica
         _cambios.update { it + 1 }
@@ -131,15 +149,38 @@ class Sincronizacion(
         })
         val ciclo = Ciclo(sinc, almacen, cliente, hora)
         val planificador = PlanificadorDeHilos("sinc-${viaje.takeLast(4)}")
+        val adjuntos = carpetaDeAdjuntos?.let {
+            GestorDeAdjuntos(RegistroDeAdjuntosSqlite(base, viaje), almacen, ClienteDeArchivos(servidor, viaje, { token }, versionDeLaApp), java.io.File(it, viaje), hora)
+        }
+        // los adjuntos corren en su propio hilo: nunca frenan ni cambian el resultado de la sincronización de los gastos
+        val aparte = PlanificadorDeHilos("adj-${viaje.takeLast(4)}")
+        var proximaSubida: Cancelable? = null
+        fun programarAdjuntos(ms: Long) {
+            if (adjuntos == null) return
+            synchronized(aparte) {
+                proximaSubida?.cancelar()
+                proximaSubida = aparte.despues(ms) {
+                    runCatching { adjuntos.limpiar() }
+                    val otraVez = runCatching { adjuntos.subirPendientes() }.getOrDefault(60_000L)
+                    if (otraVez != null) programarAdjuntos(otraVez)
+                }
+            }
+        }
+        // solo con los gastos al día (con la app vieja o sin acceso no hay a quién subirle)
+        val completo = {
+            val fin = ciclo.correr()
+            if (fin == FinDelCiclo.AlDia) programarAdjuntos(0)
+            fin
+        }
         val coordinador = Coordinador(
-            ciclo = ciclo::correr,
+            ciclo = completo,
             canal = CanalEnHilo { CanalEnVivo(servidor, viaje, { token }, versionDeLaApp) },
             planificador = planificador,
             ultimoSeq = { almacen.viajeLocal()?.ultimoSeq ?: 0 },
             alCambiarEstado = { avisar(viaje, it) },
             tiempos = tiempos,
         )
-        DelViaje(almacen, sinc, ciclo, coordinador, planificador).also { porViaje[viaje] = it }
+        DelViaje(almacen, sinc, ciclo, coordinador, planificador, adjuntos, completo, aparte).also { porViaje[viaje] = it }
     }
 
     private fun en(accion: () -> Unit) {
@@ -201,6 +242,105 @@ class Sincronizacion(
      */
     fun registrar(viaje: String, op: (Sincronizador) -> Operacion): Resultado = cambiar(viaje) { it.registrar(op(it)) }
 
+    /** Agrega la ubicación a un gasto, si todavía existe y no tiene una (no pisa la elegida a mano). Bloquea. */
+    fun ubicar(viaje: String, gasto: String, lectura: LecturaDeUbicacion) {
+        // mirar y escribir en la misma transacción: no se cuela un deshacer ni otra ubicación en el medio
+        cambiar(viaje) { sinc ->
+            // si alguien ya la puso o la quitó a mano, la automática no vuelve a escribir
+            val tocada = AlmacenSqlite(base, viaje).leerCampo("expense", gasto, "lat") != null
+            if (!tocada && lector(viaje).gastos().any { it.id == gasto }) {
+                // la hora de la toma, corregida como la del resto del gasto
+                val corregida = lectura.copy(tomadaEn = lectura.tomadaEn + ahora(viaje) - System.currentTimeMillis())
+                sinc.registrar(CargaDeGastos.ubicar(gasto, corregida, Ids.nuevo(), sinc.nuevaMarca()))
+            }
+        }
+    }
+
+    /** Pone la ubicación elegida a mano, o la quita si [punto] es null. Bloquea. */
+    fun fijarUbicacion(viaje: String, gasto: String, punto: Pair<Double, Double>?): Resultado = registrar(viaje) { sinc ->
+        if (punto == null) CargaDeGastos.quitarUbicacion(gasto, Ids.nuevo(), sinc.nuevaMarca())
+        else CargaDeGastos.ubicarAMano(gasto, punto.first, punto.second, Ids.nuevo(), sinc.nuevaMarca())
+    }
+
+    private class PlanRechazado : RuntimeException()
+
+    /**
+     * Registra los cambios del plan, todos o ninguno: false si alguno se rechaza o si, juntados con lo que cambió otro
+     * celular, las fechas quedan al revés. Bloquea.
+     */
+    fun guardarPlan(viaje: String, cambios: List<CambioDePlan>): Boolean = try {
+        cambiar(viaje) { sinc ->
+            // un gasto que haya llegado mientras se editaba también impide sacar su moneda
+            val conGastos = lector(viaje).let { l -> l.gastos().filter { !it.eliminado }.map { it.moneda } + l.gastosFijos().map { it.moneda } }.toSet()
+            if (cambios.any { it.tipo == "currency.disable" && it.entidadId in conGastos }) throw PlanRechazado()
+            // editar un fijo que otro celular borró descartaría en silencio lo escrito
+            val fijos = lector(viaje).gastosFijos().map { it.id }.toSet() + cambios.filter { it.tipo == "fixed.create" }.map { it.entidadId }
+            if (cambios.any { it.tipo == "fixed.update" && it.entidadId !in fijos }) throw PlanRechazado()
+            for (c in cambios) {
+                val r = sinc.registrar(c.operacion(Ids.nuevo(), sinc.nuevaMarca()))
+                if (r !is Resultado.Aceptada && r != Resultado.Duplicada) throw PlanRechazado()
+            }
+            val v = lector(viaje).viaje()
+            if (v?.fechaInicio != null && v.fechaFin != null && v.fechaFin!! < v.fechaInicio!!) throw PlanRechazado()
+        }
+        true
+    } catch (_: PlanRechazado) {
+        false
+    }
+
+    /**
+     * Anota un comprobante de un gasto: lo mueve a la carpeta de los adjuntos, anota el alta y lo registra para subirlo. El
+     * orden importa: primero el alta (sin ella, el gestor borraría la copia). Devuelve false si no se pudo (no queda nada a medias).
+     */
+    fun agregarAdjunto(viaje: String, duenoTipo: String, duenoId: String, p: Preparado, id: String): Boolean {
+        val d = delViaje(viaje) ?: return false
+        val gestor = d.adjuntos ?: return false
+        val destino = gestor.archivoDe(AdjuntoLocal(id, p.datos.mime, p.datos.bytes, p.datos.sha256, EstadoAdjunto.PENDIENTE_SUBIDA, p.datos.tieneMiniatura))
+        val miniatura = gestor.miniaturaDe(AdjuntoLocal(id, p.datos.mime, p.datos.bytes, p.datos.sha256, EstadoAdjunto.PENDIENTE_SUBIDA, p.datos.tieneMiniatura))
+        try {
+            destino.parentFile?.mkdirs()
+            p.archivo.copyTo(destino, overwrite = true)
+            p.miniatura?.copyTo(miniatura, overwrite = true)
+            val r = cambiar(viaje) { sinc ->
+                val r = sinc.registrar(AltaDeAdjunto.operacion(Ids.nuevo(), id, sinc.nuevaMarca(), duenoTipo, duenoId, p.datos))
+                if (r is Resultado.Aceptada) gestor.agregar(AdjuntoLocal(id, p.datos.mime, p.datos.bytes, p.datos.sha256, EstadoAdjunto.PENDIENTE_SUBIDA, p.datos.tieneMiniatura))
+                r
+            }
+            if (r !is Resultado.Aceptada) {
+                destino.delete()
+                miniatura.delete()
+                return false
+            }
+            p.archivo.delete()
+            p.miniatura?.delete()
+            return true
+        } catch (e: Exception) {
+            destino.delete()
+            miniatura.delete()
+            if (e is ViajeNoVinculado) return false
+            throw e
+        }
+    }
+
+    /** Los comprobantes de un gasto o gasto fijo (bloquea); cada uno queda anotado para poder bajarlo. */
+    fun comprobantes(viaje: String, dueno: String): List<AdjuntoDelGasto> {
+        val gestor = delViaje(viaje)?.adjuntos
+        return lector(viaje).adjuntosDe(dueno).also { lista ->
+            for (a in lista) gestor?.conocer(AdjuntoLocal(a.id, a.mime, a.bytes, a.sha256, EstadoAdjunto.SUBIDO, a.tieneMiniatura))
+        }
+    }
+
+    /** La miniatura de un comprobante (se baja si falta); null si no se pudo (bloquea). */
+    fun miniatura(viaje: String, adjunto: String): java.io.File? = delViaje(viaje)?.adjuntos?.miniatura(adjunto)
+
+    /** El archivo completo (se baja si falta) (bloquea). */
+    fun abrirAdjunto(viaje: String, adjunto: String): Apertura = delViaje(viaje)?.adjuntos?.abrir(adjunto) ?: Apertura.NoSePudo
+
+    /** Saca un comprobante para toda la familia (bloquea); null si no se pudo. */
+    fun quitarAdjunto(viaje: String, adjunto: String): Resultado? = runCatching {
+        cambiar(viaje) { sinc -> sinc.registrar(Operacion(Ids.nuevo(), "attachment.remove", "attachment", adjunto, sinc.nuevaMarca(), kotlinx.serialization.json.JsonObject(mapOf("quitado" to kotlinx.serialization.json.JsonPrimitive(1))), 1)) }
+    }.getOrNull()
+
     /** Como [registrar], para restaurar o eliminar desde la papelera. */
     fun registrarEnPapelera(viaje: String, op: (Sincronizador) -> Operacion): ResultadoDePapelera = cambiar(viaje) { it.registrarEnPapelera(op(it)) }
 
@@ -251,7 +391,7 @@ class Sincronizacion(
     fun cicloDe(viaje: String): FinDelCiclo {
         val d = delViaje(viaje) ?: return FinDelCiclo.Revocado
         return try {
-            d.ciclo.correr()
+            d.correr()
         } catch (_: Exception) {
             FinDelCiclo.Error
         }
@@ -261,7 +401,7 @@ class Sincronizacion(
     fun cicloDeTodos(): Map<String, FinDelCiclo> = viajes().associateWith { v ->
         val d = delViaje(v) ?: return@associateWith FinDelCiclo.Revocado
         try {
-            d.ciclo.correr()
+            d.correr()
         } catch (_: Exception) {
             FinDelCiclo.Error
         }
@@ -269,7 +409,7 @@ class Sincronizacion(
 
     override fun close() {
         hilo.shutdownNow()
-        synchronized(porViaje) { porViaje.values.forEach { it.planificador.close() } }
+        synchronized(porViaje) { porViaje.values.forEach { it.planificador.close(); it.aparte.close() } }
     }
 }
 

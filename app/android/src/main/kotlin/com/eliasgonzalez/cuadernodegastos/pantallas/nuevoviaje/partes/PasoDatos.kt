@@ -108,30 +108,42 @@ fun PasoDatos(estado: NuevoViajeEstado, acciones: AccionesDeNuevoViaje, alEnfoca
             Text(stringResource(R.string.nuevo_sin_fin_ayuda), style = Tema.texto.chico, color = Tema.colores.apagado)
         }
     }
-    Aviso(null, {
-        Text(
-            when (estado.arranque) {
-                Arranque.SIN_SALIDA -> stringResource(R.string.nuevo_aviso_sin_salida)
-                Arranque.FALTA -> stringResource(R.string.nuevo_aviso_falta, estado.salidaParaLeer)
-                Arranque.HOY -> stringResource(R.string.nuevo_aviso_hoy)
-                Arranque.YA_ARRANCO -> stringResource(R.string.nuevo_aviso_ya_arranco, estado.salidaParaLeer)
-            },
-            style = Tema.texto.aviso,
-            color = Tema.colores.tintaDelAviso,
-        )
-    })
+    // editando: solo lo que hace falta saber (el arranque ya explicado al crear no se repite)
+    if (estado.editando) {
+        val aviso = when {
+            estado.cierra -> stringResource(R.string.plan_aviso_cierra)
+            estado.arranque == Arranque.SIN_SALIDA -> stringResource(R.string.plan_aviso_sin_salida)
+            estado.arranque == Arranque.FALTA -> stringResource(R.string.plan_aviso_falta, estado.salidaParaLeer)
+            else -> null
+        }
+        aviso?.let { Aviso(null, { Text(it, style = Tema.texto.aviso, color = Tema.colores.tintaDelAviso) }) }
+    } else {
+        Aviso(null, {
+            Text(
+                when (estado.arranque) {
+                    Arranque.SIN_SALIDA -> stringResource(R.string.nuevo_aviso_sin_salida)
+                    Arranque.FALTA -> stringResource(R.string.nuevo_aviso_falta, estado.salidaParaLeer)
+                    Arranque.HOY -> stringResource(R.string.nuevo_aviso_hoy)
+                    Arranque.YA_ARRANCO -> stringResource(R.string.nuevo_aviso_ya_arranco, estado.salidaParaLeer)
+                },
+                style = Tema.texto.aviso,
+                color = Tema.colores.tintaDelAviso,
+            )
+        })
+    }
     // se informa (todavía no se cambia): como texto, no como un campo que parece tocable
-    Text(stringResource(R.string.nuevo_horario, estado.ciudad), style = Tema.texto.cuerpo.copy(fontSize = 14.sp), color = Tema.colores.apagado)
+    Text(stringResource(if (estado.editando) R.string.plan_horario else R.string.nuevo_horario, estado.ciudad), style = Tema.texto.cuerpo.copy(fontSize = 14.sp), color = Tema.colores.apagado)
     Tarjeta(titulo = stringResource(R.string.nuevo_monedas), borde = if (error("monedas") != null) Tema.colores.error else Tema.colores.linea) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s), verticalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
             for (m in estado.monedas) {
                 ChipParaElegir("${m.moneda.simbolo} ${m.nombre}", m.elegida) { acciones.alCambiarMoneda(m.moneda.codigo) }
             }
-            AccionDeTexto(stringResource(R.string.nuevo_agregar_moneda), Icons.Filled.Add, acciones.alAgregarMoneda)
+            if (!estado.editando) AccionDeTexto(stringResource(R.string.nuevo_agregar_moneda), Icons.Filled.Add, acciones.alAgregarMoneda)
         }
         error("monedas")?.let { Text(it, style = Tema.texto.error, color = Tema.colores.error, modifier = Modifier.padding(top = Tema.espacios.s)) }
     }
-    Tarjeta(titulo = stringResource(R.string.nuevo_como_te_ven)) {
+    // al editar el plan no se cambia cómo se ve cada uno
+    if (!estado.editando) Tarjeta(titulo = stringResource(R.string.nuevo_como_te_ven)) {
         Row(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s), modifier = Modifier.padding(bottom = Tema.espacios.m)) {
             Perfiles.emojis.forEachIndexed { i, e ->
                 IconoRedondo(e.emoji, colorDe(e.fondo), tamano = tamanoDelEmoji, marcado = i == estado.emoji, descripcion = stringResource(R.string.nuevo_emoji_descripcion, e.emoji)) { acciones.alElegirEmoji(i) }
@@ -145,13 +157,13 @@ fun PasoDatos(estado: NuevoViajeEstado, acciones: AccionesDeNuevoViaje, alEnfoca
         Fecha.INICIO -> ElegirFecha(estado.fechaInicio, stringResource(R.string.listo), stringResource(R.string.borrar), { acciones.alElegirInicio(it); eligio = it != null }) {
             val seguir = enCadena && eligio
             eligiendo = if (seguir && !estado.sinFechaFin) Fecha.FIN else null
-            if (seguir && estado.sinFechaFin) focoDelApodo.requestFocus()
+            if (seguir && estado.sinFechaFin && !estado.editando) focoDelApodo.requestFocus()
             if (!seguir || estado.sinFechaFin) enCadena = false
             eligio = false
         }
         Fecha.FIN -> ElegirFecha(estado.fechaFin, stringResource(R.string.listo), stringResource(R.string.borrar), { acciones.alElegirFin(it); eligio = it != null }) {
             eligiendo = null
-            if (enCadena && eligio) focoDelApodo.requestFocus()
+            if (enCadena && eligio && !estado.editando) focoDelApodo.requestFocus()
             enCadena = false
             eligio = false
         }

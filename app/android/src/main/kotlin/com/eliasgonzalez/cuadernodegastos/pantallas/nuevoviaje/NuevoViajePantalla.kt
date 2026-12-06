@@ -69,8 +69,10 @@ internal const val seguimientoDelTeclado = 1200L
 @Composable
 fun NuevoViajePantalla(estado: NuevoViajeEstado, acciones: AccionesDeNuevoViaje) {
     var preguntarSiSale by remember { mutableStateOf(false) }
+    var preguntarSiCierra by remember { mutableStateOf(false) }
     // salir con algo cargado pregunta antes (con la ✕ o con el volver del sistema)
-    val cerrar = { if (estado.cargoAlgo) preguntarSiSale = true else acciones.alCerrar() }
+    // mientras guarda no se sale (diría "se pierden" y se guardaría igual)
+    val cerrar = { if (estado.enviando) Unit else if (estado.cargoAlgo) preguntarSiSale = true else acciones.alCerrar() }
     // mientras se crea, volver no hace nada (el viaje puede quedar a medias)
     val volver = { if (!estado.enviando) acciones.alVolver() }
     BackHandler(onBack = if (estado.paso == 2) volver else cerrar)
@@ -88,8 +90,14 @@ fun NuevoViajePantalla(estado: NuevoViajeEstado, acciones: AccionesDeNuevoViaje)
     LaunchedEffect(estado.errores) { if (estado.errores.keys.any { it == "nombre" || it == "fecha_fin" }) desplazamiento.animateScrollTo(0) }
     if (preguntarSiSale) {
         DialogoDeConfirmar(
-            stringResource(R.string.nuevo_salir_titulo), stringResource(R.string.nuevo_salir_texto), stringResource(R.string.nuevo_seguir_cargando), stringResource(R.string.nuevo_salir),
+            stringResource(if (estado.editando) R.string.plan_salir_titulo else R.string.nuevo_salir_titulo), stringResource(if (estado.editando) R.string.plan_salir_texto else R.string.nuevo_salir_texto), stringResource(if (estado.editando) R.string.plan_seguir else R.string.nuevo_seguir_cargando), stringResource(if (estado.editando) R.string.plan_salir else R.string.nuevo_salir),
             alSeguir = { preguntarSiSale = false }, alSalir = { preguntarSiSale = false; acciones.alCerrar() },
+        )
+    }
+    if (preguntarSiCierra) {
+        DialogoDeConfirmar(
+            stringResource(R.string.plan_cierra_titulo), stringResource(R.string.plan_cierra_texto), stringResource(R.string.plan_seguir), stringResource(R.string.plan_cierra_guardar),
+            alSeguir = { preguntarSiCierra = false }, alSalir = { preguntarSiCierra = false; acciones.alGuardar() },
         )
     }
     // con el teclado abierto la pantalla se achica (imePadding) y se puede desplazar; tocar fuera de un campo lo cierra
@@ -98,7 +106,9 @@ fun NuevoViajePantalla(estado: NuevoViajeEstado, acciones: AccionesDeNuevoViaje)
         Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding().imePadding()
             .pointerInput(Unit) { detectTapGestures(onTap = { foco.clearFocus() }) },
     ) {
-        if (estado.paso == 1) {
+        if (estado.editando) {
+            BarraSuperior(stringResource(R.string.plan_editar), icono = IconoDeBarra.CERRAR, alTocarIcono = cerrar)
+        } else if (estado.paso == 1) {
             BarraSuperior(stringResource(R.string.nuevo_titulo_1), icono = IconoDeBarra.CERRAR, alTocarIcono = cerrar)
         } else {
             BarraSuperior(stringResource(R.string.nuevo_titulo_2), icono = IconoDeBarra.VOLVER, alTocarIcono = volver)
@@ -107,10 +117,22 @@ fun NuevoViajePantalla(estado: NuevoViajeEstado, acciones: AccionesDeNuevoViaje)
             Modifier.fillMaxWidth().weight(1f).verticalScroll(desplazamiento).padding(horizontal = Tema.espacios.l).padding(top = Tema.espacios.xs),
             verticalArrangement = Arrangement.spacedBy(espacioDelPaso),
         ) {
-            if (estado.paso == 1) PasoDatos(estado, acciones, alEnfocarElUltimo = { alFinal() }) else PasoTope(estado, acciones)
+            // editando, todo en una sola pantalla
+            if (estado.editando) {
+                if (!estado.leyendo) {
+                    PasoDatos(estado, acciones)
+                    PasoTope(estado, acciones)
+                }
+            } else if (estado.paso == 1) {
+                PasoDatos(estado, acciones, alEnfocarElUltimo = { alFinal() })
+            } else {
+                PasoTope(estado, acciones)
+            }
             val mensaje = estado.problema ?: estado.mensaje?.let { stringResource(it) }
             mensaje?.let { Text(it, style = Tema.texto.aviso, color = Tema.colores.error, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
-            if (estado.paso == 1) {
+            if (estado.editando) {
+                if (!estado.leyendo) BotonPrincipal(stringResource(R.string.plan_guardar), { if (estado.cierra) preguntarSiCierra = true else acciones.alGuardar() }, habilitado = estado.hayCambios, accion = estado.accion, textoEnCurso = stringResource(R.string.plan_guardando))
+            } else if (estado.paso == 1) {
                 BotonPrincipal(stringResource(R.string.nuevo_seguir), acciones.alSeguir)
             } else {
                 BotonPrincipal(stringResource(R.string.nuevo_guardar), acciones.alGuardar, accion = estado.accion, textoEnCurso = stringResource(R.string.nuevo_creando))

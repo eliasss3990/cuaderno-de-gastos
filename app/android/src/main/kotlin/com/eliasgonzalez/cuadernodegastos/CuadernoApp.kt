@@ -2,6 +2,9 @@
 // programada la tarea periódica (con la app cerrada, como máximo cada 15 min y solo con red).
 package com.eliasgonzalez.cuadernodegastos
 
+import com.eliasgonzalez.cuadernodegastos.ubicacion.ServicioDeUbicacion
+import com.eliasgonzalez.cuadernodegastos.ubicacion.RegistroDeUbicacion
+import com.eliasgonzalez.cuadernodegastos.ubicacion.UbicacionDelCelular
 import com.eliasgonzalez.cuadernodegastos.actualizacion.esDeEstaApp
 import com.eliasgonzalez.cuadernodegastos.red.actualizacion.ClienteDeActualizaciones
 import com.eliasgonzalez.cuadernodegastos.actualizacion.Actualizador
@@ -60,6 +63,8 @@ class CuadernoApp : Application() {
                 // con el viaje al día se completa el plan que no se pudo guardar al crearlo
                 if (e == EstadoDeSincronizacion.AlDia) alcance.launch(Dispatchers.IO) { runCatching { viajes.aplicarPendiente(viaje) } }
             },
+            // fuera de las copias de seguridad: un comprobante eliminado no puede volver desde la nube
+            carpetaDeAdjuntos = java.io.File(noBackupFilesDir, "adjuntos"),
             tiempos = TiemposDelCoordinador(BuildConfig.CIERRE_EN_SEGUNDO_PLANO_MS, BuildConfig.CONSULTA_DE_RESPALDO_MS),
         )
     }
@@ -71,6 +76,15 @@ class CuadernoApp : Application() {
     val identidad: ClienteDeIdentidad by lazy { ClienteDeIdentidad(BuildConfig.SERVIDOR, versionParaElServidor(BuildConfig.VERSION_NAME)) }
 
     val codigos = CodigosVigentes()
+
+    /** La ubicación de los gastos nuevos (solo desde el hilo principal). */
+    val ubicacion: RegistroDeUbicacion by lazy {
+        RegistroDeUbicacion(
+            UbicacionDelCelular(this), alcance, android.os.SystemClock::elapsedRealtime,
+            { viaje, gasto, lectura -> sincronizacion.ubicar(viaje, gasto, lectura) },
+            alQuedarEsperando = { ServicioDeUbicacion.arrancar(this) },
+        )
+    }
 
     /** La actualización de la app; null en la de desarrollo (salvo que se compile para probarla). */
     val actualizador: Actualizador? by lazy {
@@ -92,6 +106,14 @@ class CuadernoApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // lo que quedó de fotos y comprobantes sin guardar (con más de una hora; una foto en curso no se toca): no se acumula
+        alcance.launch(Dispatchers.IO) { for (n in listOf("fotos", "adjuntos-nuevos", "ver")) runCatching { java.io.File(cacheDir, n).listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 60 * 60_000L }?.forEach { it.deleteRecursively() } } }
+        // el GPS acompaña a la app en pantalla
+        ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onStart(owner: LifecycleOwner) = ubicacion.alVerse()
+
+            override fun onStop(owner: LifecycleOwner) = ubicacion.alOcultarse()
+        })
         ProcessLifecycleOwner.get().lifecycle.addObserver(EventosDeLaApp({
             sincronizacion.alPrimerPlano()
             alcance.launch { actualizador?.buscar() }

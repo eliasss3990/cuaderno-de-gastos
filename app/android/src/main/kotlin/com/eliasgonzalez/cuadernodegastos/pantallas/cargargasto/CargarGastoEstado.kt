@@ -17,6 +17,9 @@ data class OpcionDeCategoria(val id: String, val nombre: String, val emoji: Stri
 /** Un método de pago con su código (el que viaja) y el texto que se muestra. */
 data class OpcionDePago(val codigo: String, val texto: String)
 
+/** Un comprobante elegido para el gasto que se está cargando. */
+data class Comprobante(val id: String, val esPdf: Boolean = false, val miniatura: String? = null, val preparando: Boolean = true)
+
 data class CargarGastoEstado(
     val cargando: Boolean = true,
     val monedas: List<Moneda> = emptyList(),
@@ -59,6 +62,12 @@ data class CargarGastoEstado(
     val inicial: List<Any?>? = null,
     /** Editando: si cambió algo que valga guardar (si no, "Guardar cambios" queda apagado). */
     val hayCambios: Boolean = true,
+    /** Los comprobantes elegidos (hasta 3); solo al cargar un gasto nuevo. */
+    val comprobantes: List<Comprobante> = emptyList(),
+    /** Recurso del motivo por el que no se pudo usar el último que se eligió, o null. */
+    val errorDeComprobante: Int? = null,
+    /** Se acaba de quitar un comprobante: se ofrece deshacerlo unos segundos. */
+    val comprobanteQuitado: Boolean = false,
 ) {
     val editando: Boolean get() = inicial != null
 
@@ -83,7 +92,7 @@ data class CargarGastoEstado(
     }
 
     /** Si ya escribió algo que se perdería al salir. */
-    val cargoAlgo: Boolean get() = if (inicial != null) inicial.isNotEmpty() && hayCambios else montoTexto.isNotEmpty() || lugar.isNotBlank() || concepto.isNotBlank() || nota.isNotBlank() || alias.isNotBlank() || diaImputado != diaPropuesto
+    val cargoAlgo: Boolean get() = if (inicial != null) inicial.isNotEmpty() && hayCambios else montoTexto.isNotEmpty() || lugar.isNotBlank() || concepto.isNotBlank() || nota.isNotBlank() || alias.isNotBlank() || diaImputado != diaPropuesto || comprobantes.isNotEmpty()
 }
 
 /** Lo que Hoy necesita para avisar: el id (para deshacer), el monto para leer ("₲ 150.005") y el día si no es hoy. */

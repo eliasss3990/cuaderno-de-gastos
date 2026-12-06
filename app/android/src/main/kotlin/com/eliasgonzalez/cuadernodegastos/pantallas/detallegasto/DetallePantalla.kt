@@ -1,6 +1,12 @@
 // El detalle de un gasto: el monto, qué fue y sus datos; desde acá se edita o se manda a la papelera.
 package com.eliasgonzalez.cuadernodegastos.pantallas.detallegasto
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.DialogoDeConfirmar
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.EstadoDeAccion
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -60,10 +66,19 @@ data class AccionesDeDetalle(
     val alEditar: () -> Unit = {},
     val alEnviarAPapelera: () -> Unit = {},
     val alRestaurar: () -> Unit = {},
+    val alVerEnElMapa: (String) -> Unit = {},
+    val alCambiarUbicacion: () -> Unit = {},
+    val alQuitarUbicacion: () -> Unit = {},
+    val alVerComprobantes: (List<String>) -> Unit = {},
+    val alAbrirComprobante: (String) -> Unit = {},
+    val alQuitarComprobante: (String) -> Unit = {},
+    val alAgregarComprobante: (android.net.Uri, java.io.File?) -> Unit = { _, _ -> },
+    val alDescartarErrorDeComprobante: () -> Unit = {},
+    val alRomperseLaMiniatura: (String) -> Unit = {},
 )
 
 @Composable
-fun DetallePantalla(estado: DetalleEstado, acciones: AccionesDeDetalle, accion: EstadoDeAccion = EstadoDeAccion.LISTA, fallo: FalloDeDetalle? = null, aviso: String? = null, soloLectura: Boolean = false) {
+fun DetallePantalla(estado: DetalleEstado, acciones: AccionesDeDetalle, accion: EstadoDeAccion = EstadoDeAccion.LISTA, fallo: FalloDeDetalle? = null, aviso: String? = null, soloLectura: Boolean = false, errorDeComprobante: Int? = null, trabajando: Boolean = false) {
     // mientras se manda a la papelera o se restaura no se edita (y el botón de la acción queda "…ando")
     val enviando = accion.ocupada
     Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
@@ -140,6 +155,11 @@ fun DetallePantalla(estado: DetalleEstado, acciones: AccionesDeDetalle, accion: 
                     }
                 }
             }
+            // en la papelera o en una copia solo se mira
+            val editable = !estado.enPapelera && !soloLectura
+            if (estado.ubicacion != null || editable) TarjetaDeUbicacion(estado.ubicacion, editable && !enviando, acciones)
+            // los comprobantes los ve cualquiera; agregar y quitar, solo quien puede editar
+            if (estado.comprobantes.isNotEmpty() || editable) TarjetaDeComprobantes(estado.comprobantes, editable && !enviando, trabajando, errorDeComprobante, acciones)
             // la papelera, lejos de la acción de abajo (así un toque de más no la manda)
             if (!estado.enPapelera && !soloLectura) {
                 if (fallo == FalloDeDetalle.PAPELERA) {
@@ -173,6 +193,42 @@ fun DetallePantalla(estado: DetalleEstado, acciones: AccionesDeDetalle, accion: 
                 BotonPrincipal(stringResource(R.string.detalle_editar_boton), { if (!enviando) acciones.alEditar() }, Modifier.fillMaxWidth(), habilitado = !enviando)
             }
         }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TarjetaDeUbicacion(u: UbicacionEnPantalla?, editable: Boolean, acciones: AccionesDeDetalle) {
+    var quitando by rememberSaveable { mutableStateOf(false) }
+    Tarjeta {
+        Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+            Text(stringResource(R.string.detalle_ubicacion), style = Tema.texto.cuerpo, color = Tema.colores.etiqueta)
+            val detalle = if (u == null) stringResource(R.string.ubicacion_sin) else u.detalle ?: stringResource(R.string.ubicacion_a_mano)
+            Text(detalle, style = Tema.texto.aviso, color = Tema.colores.apagado)
+        }
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tema.espacios.l)) {
+            if (u != null) BotonDeTexto(stringResource(R.string.lugares_mapa)) { acciones.alVerEnElMapa(u.enElMapa) }
+            if (editable) BotonDeTexto(stringResource(if (u == null) R.string.ubicacion_agregar else R.string.ubicacion_cambiar), acciones.alCambiarUbicacion)
+            if (editable && u != null) BotonDeTexto(stringResource(R.string.ubicacion_quitar)) { quitando = true }
+        }
+    }
+    if (quitando) {
+        DialogoDeConfirmar(
+            stringResource(R.string.ubicacion_quitar_titulo), stringResource(R.string.ubicacion_quitar_texto),
+            seguir = stringResource(R.string.ubicacion_conservar), salir = stringResource(R.string.ubicacion_quitar),
+            alSeguir = { quitando = false },
+            alSalir = {
+                quitando = false
+                acciones.alQuitarUbicacion()
+            },
+        )
+    }
+}
+
+@Composable
+private fun BotonDeTexto(texto: String, alTocar: () -> Unit) {
+    TextButton(alTocar, Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(end = Tema.espacios.s)) {
+        Text(texto, style = Tema.texto.fuerte, color = Tema.colores.principal)
     }
 }
 

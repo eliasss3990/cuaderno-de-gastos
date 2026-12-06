@@ -69,6 +69,8 @@ class ViajeViewModel(
             lleno = (f?.celulares?.count { !it.revocado } ?: 0) >= MAXIMO_DE_CELULARES,
             soyOrganizador = integrantes.any { it.id == mio && it.esOrganizador },
             sinFamilia = sin, sincronizacion = texto, tono = tono,
+            fijosPorPagar = l.gastosFijos().count { it.pagadoEn == null },
+            categorias = l.categorias().count { !it.archivada },
         )
     }.getOrElse { ViajeEstado(cargando = false, noSePudoLeer = true) }
 

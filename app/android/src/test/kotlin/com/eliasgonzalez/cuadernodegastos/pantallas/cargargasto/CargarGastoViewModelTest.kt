@@ -25,6 +25,8 @@ import org.junit.Before
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(sdk = [34])
 class CargarGastoViewModelTest {
     private val hilo = UnconfinedTestDispatcher()
     // 2027-02-18 13:52 en Asunción
@@ -41,6 +43,112 @@ class CargarGastoViewModelTest {
     }
 
     private fun vm() = CargarGastoViewModel({ LectorDelViaje(almacen) }, { "yo" }, { b, _, _, _ -> registrados += b; respuesta }, hilo = hilo, nuevoId = { "018f3a6e-2000-7000-8000-0000000000aa" }, ahoraMs = { ahora })
+
+    private val anotados = mutableListOf<Pair<String, String>>()
+    private var resultadoDePreparar: (String) -> com.eliasgonzalez.cuadernodegastos.adjuntos.ResultadoDePreparar = { id ->
+        val archivo = java.io.File.createTempFile(id, ".jpg").apply { writeBytes(ByteArray(10)) }
+        com.eliasgonzalez.cuadernodegastos.adjuntos.ResultadoDePreparar.Listo(
+            com.eliasgonzalez.cuadernodegastos.adjuntos.Preparado(com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.AdjuntoPreparado("image/jpeg", 10, "ab".repeat(32), false), archivo, null),
+        )
+    }
+    private var ids = 0
+    private var anotarFalla = false
+
+    private fun vmConComprobantes() = CargarGastoViewModel(
+        { LectorDelViaje(almacen) }, { "yo" }, { b, _, _, _ -> registrados += b; respuesta }, hilo = hilo, nuevoId = { "018f3a6e-2000-7000-8000-0000000000${(0xa0 + ++ids).toString(16)}" }, ahoraMs = { ahora },
+        preparar = { _, id -> resultadoDePreparar(id) }, agregarAdjunto = { _, gasto, p -> if (anotarFalla) false else { anotados += gasto to p.datos.mime; true } },
+    )
+
+    @Test
+    fun losComprobantesSeEligenSeQuitanYSeAnotanConElGastoGuardado() {
+        val v = vmConComprobantes()
+        val uri = android.net.Uri.parse("content://x/1")
+        v.alElegirComprobante(uri)
+        v.alElegirComprobante(uri)
+        v.alElegirComprobante(uri)
+        // el cuarto no entra
+        v.alElegirComprobante(uri)
+        assertEquals(3, v.estado.value.comprobantes.size)
+        assertTrue(v.estado.value.cargoAlgo)
+        val quitado = v.estado.value.comprobantes.first().id
+        v.alQuitarComprobante(quitado)
+        assertEquals(2, v.estado.value.comprobantes.size)
+        v.alElegirMoneda("BRL")
+        for (c in "50") v.alTocarTecla(c)
+        v.alGuardar()
+        assertTrue(v.estado.value.listo)
+        // cada comprobante se anota para el gasto que quedó guardado, y no antes
+        assertEquals(List(2) { v.estado.value.guardado!!.id to "image/jpeg" }, anotados)
+    }
+
+    @Test
+    fun siUnComprobanteNoSeAnotaElGastoQuedaGuardadoYSeDiceYSeReintenta() {
+        val v = vmConComprobantes()
+        v.alElegirComprobante(android.net.Uri.parse("content://x/1"))
+        v.alElegirMoneda("BRL")
+        for (c in "50") v.alTocarTecla(c)
+        anotarFalla = true
+        v.alGuardar()
+        // no se cierra como si nada: se dice, y el gasto no se vuelve a crear al reintentar
+        assertEquals(false, v.estado.value.listo)
+        assertEquals(R.string.comprobante_no_se_anoto, v.estado.value.mensaje)
+        assertEquals(1, registrados.size)
+        anotarFalla = false
+        v.alGuardar()
+        assertTrue(v.estado.value.listo)
+        assertEquals(1, anotados.size)
+    }
+
+    @Test
+    fun alQuitarSePuedeDeshacerYElAnteriorYaNoVuelve() {
+        val v = vmConComprobantes()
+        val uri = android.net.Uri.parse("content://x/1")
+        v.alElegirComprobante(uri)
+        v.alElegirComprobante(uri)
+        val (a, b) = v.estado.value.comprobantes.map { it.id }
+        v.alQuitarComprobante(a)
+        assertTrue(v.estado.value.comprobanteQuitado)
+        v.alDeshacerQuitar()
+        assertEquals(listOf(b, a).toSet(), v.estado.value.comprobantes.map { it.id }.toSet())
+        v.alQuitarComprobante(a)
+        v.alQuitarComprobante(b)
+        // el último quitado se puede traer de vuelta; el anterior no
+        v.alDeshacerQuitar()
+        assertEquals(listOf(b), v.estado.value.comprobantes.map { it.id })
+        v.alVencerQuitar()
+        assertEquals(false, v.estado.value.comprobanteQuitado)
+    }
+
+    @Test
+    fun yaGuardadoNoSeAgreganMasComprobantes() {
+        val v = vmConComprobantes()
+        v.alElegirComprobante(android.net.Uri.parse("content://x/1"))
+        v.alElegirMoneda("BRL")
+        for (c in "50") v.alTocarTecla(c)
+        v.alGuardar()
+        assertTrue(v.estado.value.listo)
+        v.alElegirComprobante(android.net.Uri.parse("content://x/2"))
+        assertEquals(1, v.estado.value.comprobantes.size)
+    }
+
+    @Test
+    fun unComprobanteQueNoSePuedeUsarSeDiceYNoQuedaEnLaLista() {
+        val v = vmConComprobantes()
+        resultadoDePreparar = { com.eliasgonzalez.cuadernodegastos.adjuntos.ResultadoDePreparar.DemasiadoGrande }
+        v.alElegirComprobante(android.net.Uri.parse("content://x/1"))
+        assertEquals(emptyList<Comprobante>(), v.estado.value.comprobantes)
+        assertEquals(R.string.comprobante_grande, v.estado.value.errorDeComprobante)
+        resultadoDePreparar = { com.eliasgonzalez.cuadernodegastos.adjuntos.ResultadoDePreparar.TipoNoPermitido }
+        v.alElegirComprobante(android.net.Uri.parse("content://x/2"))
+        assertEquals(R.string.comprobante_tipo, v.estado.value.errorDeComprobante)
+    }
+
+    @Test
+    fun sinComprobantesNadaSeAnotaYUnaPantallaSinSoporteLosIgnora() {
+        val v = vm()
+        v.alElegirComprobante(android.net.Uri.parse("content://x/1"))
+        assertEquals(emptyList<Comprobante>(), v.estado.value.comprobantes)
+    }
 
     @Before
     fun antes() {
@@ -115,6 +223,19 @@ class CargarGastoViewModelTest {
         assertTrue(v.estado.value.listo)
         // Hoy recibe el gasto para ofrecer deshacer
         assertEquals(GastoGuardado("018f3a6e-2000-7000-8000-0000000000aa", "R$ 137,50", "2027-02-17"), v.estado.value.guardado)
+    }
+
+    @Test
+    fun soloUnGastoNuevoYBienGuardadoRecibeLaUbicacion() {
+        val confirmados = mutableListOf<String>()
+        val v = CargarGastoViewModel({ LectorDelViaje(almacen) }, { "yo" }, { _, _, _, _ -> respuesta }, hilo = hilo, nuevoId = { "nuevo" }, ahoraMs = { ahora }, alConfirmarNuevo = { confirmados += it })
+        respuesta = Resultado.Rechazada(Razon.FORMATO)
+        v.alTocarTecla('5')
+        v.alGuardar()
+        assertTrue(confirmados.isEmpty())
+        respuesta = Resultado.Aceptada(1)
+        v.alGuardar()
+        assertEquals(listOf("nuevo"), confirmados)
     }
 
     @Test

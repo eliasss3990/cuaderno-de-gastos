@@ -232,6 +232,7 @@ object Validacion {
 
     private val CAMPOS_FIJO = mapOf(
         "nombre" to nombre,
+        "categoria_id" to anulable(uuidOOtro),
         "moneda" to codigoMoneda,
         "monto_unitario_minor" to montoNoNegativo,
         "cantidad" to entero(1, 100000),
@@ -323,8 +324,8 @@ object Validacion {
         "currency.update" to Esquema("trip_currency", codigoMoneda, mapOf("tope_minor" to anulable(montoNoNegativo), "efectivo_inicial_minor" to anulable(montoNoNegativo)), minimoUno = true),
         "member.join" to Esquema("member", uuid, mapOf("apodo" to apodo, "color" to color, "emoji" to emoji, "es_organizador" to binario), listOf("apodo", "color", "emoji", "es_organizador")),
         "member.update" to Esquema("member", uuid, mapOf("apodo" to apodo, "color" to color, "emoji" to emoji), minimoUno = true),
-        "category.create" to Esquema("category", uuidOOtro, mapOf("nombre" to nombre, "color" to color, "emoji" to emoji), listOf("nombre", "color", "emoji")),
-        "category.update" to Esquema("category", uuidOOtro, mapOf("nombre" to nombre, "color" to color, "emoji" to emoji), minimoUno = true),
+        "category.create" to Esquema("category", uuidOOtro, mapOf("nombre" to nombre, "color" to color, "emoji" to emoji, "orden" to entero(0, 1000000)), listOf("nombre", "color", "emoji")),
+        "category.update" to Esquema("category", uuidOOtro, mapOf("nombre" to nombre, "color" to color, "emoji" to emoji, "orden" to entero(0, 1000000)), minimoUno = true),
         "category.archive" to Esquema("category", uuidOOtro, mapOf("archivada" to binario), listOf("archivada"), cruzada = noArchivarOtro),
         "expense.create" to Esquema("expense", uuid, CAMPOS_GASTO, listOf("monto_minor", "moneda", "categoria_id", "cuando_ocurrio", "dia_imputado")),
         "expense.update" to Esquema("expense", uuid, CAMPOS_GASTO + CAMPOS_UBICACION, minimoUno = true, cruzada = ubicacionEnPareja),

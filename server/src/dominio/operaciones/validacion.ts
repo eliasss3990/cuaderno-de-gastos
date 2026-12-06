@@ -184,6 +184,7 @@ const CAMPOS_UBICACION = {
 
 const CAMPOS_FIJO = {
   nombre,
+  categoria_id: anulable(uuidOOtro),
   moneda: codigoMoneda,
   monto_unitario_minor: montoNoNegativo,
   cantidad: entero(1, 100000),
@@ -261,8 +262,8 @@ const ESQUEMAS: ReadonlyMap<string, Esquema> = new Map<string, Esquema>([
   ["currency.update", { entidad: "trip_currency", id: codigoMoneda, campos: { tope_minor: anulable(montoNoNegativo), efectivo_inicial_minor: anulable(montoNoNegativo) }, obligatorios: [], minimoUno: true }],
   ["member.join", { entidad: "member", id: uuid, campos: { apodo, color, emoji, es_organizador: binario }, obligatorios: ["apodo", "color", "emoji", "es_organizador"] }],
   ["member.update", { entidad: "member", id: uuid, campos: { apodo, color, emoji }, obligatorios: [], minimoUno: true }],
-  ["category.create", { entidad: "category", id: uuidOOtro, campos: { nombre, color, emoji }, obligatorios: ["nombre", "color", "emoji"] }],
-  ["category.update", { entidad: "category", id: uuidOOtro, campos: { nombre, color, emoji }, obligatorios: [], minimoUno: true }],
+  ["category.create", { entidad: "category", id: uuidOOtro, campos: { nombre, color, emoji, orden: entero(0, 1000000) }, obligatorios: ["nombre", "color", "emoji"] }],
+  ["category.update", { entidad: "category", id: uuidOOtro, campos: { nombre, color, emoji, orden: entero(0, 1000000) }, obligatorios: [], minimoUno: true }],
   ["category.archive", { entidad: "category", id: uuidOOtro, campos: { archivada: binario }, obligatorios: ["archivada"], cruzada: noArchivarOtro }],
   ["expense.create", { entidad: "expense", id: uuid, campos: CAMPOS_GASTO, obligatorios: ["monto_minor", "moneda", "categoria_id", "cuando_ocurrio", "dia_imputado"] }],
   ["expense.update", { entidad: "expense", id: uuid, campos: { ...CAMPOS_GASTO, ...CAMPOS_UBICACION }, obligatorios: [], minimoUno: true, cruzada: ubicacionEnPareja }],

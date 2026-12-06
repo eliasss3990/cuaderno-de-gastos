@@ -25,7 +25,7 @@ object ArmadoDeViaje {
         when (EstadoDelViaje.estado(PlanDelViaje(v.estadoManual, v.fechaInicio, v.fechaFin, v.zonaHoraria), ahoraMs)) {
             EstadoViaje.PLANIFICADO -> "Por empezar"
             EstadoViaje.EN_CURSO -> "En curso"
-            EstadoViaje.CERRADO -> "Terminado"
+            EstadoViaje.CERRADO -> "Cerrado"
         }
 
     fun fechas(v: Viaje, ahoraMs: Long): String {

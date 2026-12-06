@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path name="fotos" path="fotos/" />
+    <!-- la copia de un comprobante que se abre con el visor del sistema -->
+    <cache-path name="ver" path="ver/" />
+</paths>

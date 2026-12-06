@@ -1,6 +1,47 @@
 // El grafo de navegación: solo conecta rutas con pantallas y les da sus dependencias; cada pantalla vive en su carpeta.
 package com.eliasgonzalez.cuadernodegastos.ui.navegacion
 
+import com.eliasgonzalez.cuadernodegastos.adjuntos.PreparadorDeAdjuntos
+import androidx.compose.runtime.State
+import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CambioDeEstado
+import com.eliasgonzalez.cuadernodegastos.dominio.base.EstadoViaje
+import com.eliasgonzalez.cuadernodegastos.dominio.base.EstadoDelViaje
+import com.eliasgonzalez.cuadernodegastos.pantallas.viaje.estado.EstadoEnRuta
+import com.eliasgonzalez.cuadernodegastos.pantallas.viaje.estado.EstadoDelViajeViewModel
+import com.eliasgonzalez.cuadernodegastos.pantallas.categorias.AccionesDeCategorias
+import com.eliasgonzalez.cuadernodegastos.pantallas.categorias.CategoriasPantalla
+import com.eliasgonzalez.cuadernodegastos.pantallas.categorias.CategoriasViewModel
+import androidx.navigation.navArgument
+import com.eliasgonzalez.cuadernodegastos.pantallas.fijos.AccionesDeFijo
+import com.eliasgonzalez.cuadernodegastos.pantallas.fijos.FijoPantalla
+import com.eliasgonzalez.cuadernodegastos.pantallas.fijos.FijoViewModel
+import com.eliasgonzalez.cuadernodegastos.pantallas.fijos.FijosPantalla
+import com.eliasgonzalez.cuadernodegastos.pantallas.fijos.FijosViewModel
+import com.eliasgonzalez.cuadernodegastos.pantallas.nuevoviaje.PlanLeido
+import com.eliasgonzalez.cuadernodegastos.dominio.gastos.PlanEditable
+import com.eliasgonzalez.cuadernodegastos.dominio.gastos.EdicionDelPlan
+import com.eliasgonzalez.cuadernodegastos.pantallas.nuevoviaje.EdicionDePlan
+import androidx.compose.runtime.key
+import com.eliasgonzalez.cuadernodegastos.pantallas.ubicacion.Vista
+import com.eliasgonzalez.cuadernodegastos.pantallas.ubicacion.Eleccion
+import com.eliasgonzalez.cuadernodegastos.pantallas.ubicacion.AccionesDelMapa
+import androidx.compose.runtime.produceState
+import com.eliasgonzalez.cuadernodegastos.sincronizacion.Sincronizacion
+import com.eliasgonzalez.cuadernodegastos.dominio.operaciones.Resultado
+import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.PuntoDeArranque
+import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Coordenadas
+import com.eliasgonzalez.cuadernodegastos.pantallas.ubicacion.MapaLibre
+import com.eliasgonzalez.cuadernodegastos.pantallas.ubicacion.ControlDelMapa
+import com.eliasgonzalez.cuadernodegastos.pantallas.ubicacion.EstadoDelMapa
+import com.eliasgonzalez.cuadernodegastos.pantallas.ubicacion.ElegirUbicacionPantalla
+import com.eliasgonzalez.cuadernodegastos.ubicacion.RegistroDeUbicacion
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import android.content.Context
+import com.eliasgonzalez.cuadernodegastos.ubicacion.tienePermisoDeUbicacion
+import com.eliasgonzalez.cuadernodegastos.ubicacion.PERMISOS_DE_UBICACION
+import android.widget.Toast
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.abrirEnMapa
 import com.eliasgonzalez.cuadernodegastos.pantallas.resumen.ResumenViewModel
 import com.eliasgonzalez.cuadernodegastos.pantallas.resumen.ResumenPantalla
 import com.eliasgonzalez.cuadernodegastos.pantallas.resumen.AccionesDeResumen
@@ -104,7 +145,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
     val app = LocalContext.current.applicationContext as CuadernoApp
     val celular = android.os.Build.MODEL
     val accesibilidad = LocalContext.current.getSystemService(AccessibilityManager::class.java)
-    // un solo aviso para toda la app: lo ven Hoy, Gastos y la papelera (no se pierde al pasar de una a otra)
+    // un solo aviso para toda la app: lo ven Hoy, Gastos, Resumen y la papelera (no se pierde al pasar de una a otra)
     val avisos = viewModel {
         AvisosViewModel(
             deshacerAlta = { viaje, id -> app.sincronizacion.registrar(viaje) { sinc -> CargaDeGastos.deshacerAlta(id, Ids.nuevo(), sinc.nuevaMarca()) } },
@@ -117,6 +158,8 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
     var pestanaDeGastos by rememberSaveable { mutableIntStateOf(0) }
     // la moneda elegida en el resumen se recuerda aunque se vaya a otra pestaña
     var monedaDelResumen by rememberSaveable { mutableStateOf<String?>(null) }
+    var pestanaDelResumen by rememberSaveable { mutableIntStateOf(0) }
+    var lugaresAbiertos by rememberSaveable { mutableStateOf(listOf<String>()) }
     // en un viaje revocado, si ya se eligió mirar la copia
     var viendoCopia by rememberSaveable { mutableStateOf("") }
     // el servidor ya no acepta esta versión, pero se eligió seguir (anotando sin sincronizar)
@@ -161,6 +204,122 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     alGuardar = vm::alGuardar,
                 ),
             )
+        }
+        composable(Rutas.CATEGORIAS) { entrada ->
+            val viaje = entrada.arguments?.getString("viaje").orEmpty()
+            val s = app.sincronizacion
+            val vm = viewModel { CategoriasViewModel({ s.lector(viaje) }, s.cambios, { s.guardarPlan(viaje, it) }, { Ids.nuevo() }) }
+            val e by vm.estado.collectAsState()
+            val accesibilidadDeCategorias = LocalContext.current.getSystemService(AccessibilityManager::class.java)
+            // con la hoja abierta el aviso no se ve: su tiempo corre desde que se cierra
+            LaunchedEffect(e.mensaje, e.hoja == null) {
+                if (e.mensaje != null && e.hoja == null) {
+                    // con "Deshacer" hace falta tiempo para leer y decidir
+                    delay(duracionDelAviso(accesibilidadDeCategorias, if (e.mensaje == R.string.categoria_orden_cambiado) DURACION_CON_DESHACER else ControlDeAvisos.DURACION))
+                    vm.alVencerElAviso()
+                }
+            }
+            CategoriasPantalla(
+                e,
+                AccionesDeCategorias(
+                    alVolver = { salirDe(nav, Rutas.CATEGORIAS) },
+                    alNueva = vm::alNueva,
+                    alAbrir = vm::alAbrir,
+                    alRecuperar = vm::alRecuperar,
+                    alCambiarNombre = vm::alCambiarNombre,
+                    alElegirEmoji = vm::alElegirEmoji,
+                    alElegirColor = vm::alElegirColor,
+                    alGuardar = vm::alGuardar,
+                    alArchivar = vm::alArchivar,
+                    alCerrarHoja = vm::alCerrarHoja,
+                    alSeguirEditando = vm::alSeguirEditando,
+                    alDescartar = vm::alDescartar,
+                    alReordenar = vm::alReordenar,
+                    alMover = vm::alMover,
+                    alDeshacerOrden = vm::alDeshacerOrden,
+                ),
+                soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
+            )
+        }
+        composable(Rutas.FIJOS) { entrada ->
+            val viaje = entrada.arguments?.getString("viaje").orEmpty()
+            val s = app.sincronizacion
+            val vm = viewModel { FijosViewModel({ s.lector(viaje) }, s.cambios, ahoraMs = { s.ahora(viaje) }, guardar = { s.guardarPlan(viaje, it) }) }
+            val e by vm.estado.collectAsState()
+            val accesibilidadDeFijos = LocalContext.current.getSystemService(AccessibilityManager::class.java)
+            LaunchedEffect(e.aviso) {
+                if (e.aviso != null) {
+                    delay(duracionDelAviso(accesibilidadDeFijos))
+                    vm.alVencerElAviso()
+                }
+            }
+            FijosPantalla(
+                e,
+                alPagar = vm::alPagar,
+                alDeshacer = vm::alDeshacer,
+                alVolver = { salirDe(nav, Rutas.FIJOS) },
+                alNuevo = { if (nav.currentDestination?.route == Rutas.FIJOS) nav.navigate(Rutas.fijo(viaje)) },
+                alAbrir = { id -> if (nav.currentDestination?.route == Rutas.FIJOS) nav.navigate(Rutas.fijo(viaje, id)) },
+                soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
+            )
+        }
+        composable(Rutas.FIJO, arguments = listOf(navArgument("id") { nullable = true })) { entrada ->
+            val viaje = entrada.arguments?.getString("viaje").orEmpty()
+            val id = entrada.arguments?.getString("id")
+            val s = app.sincronizacion
+            val vm = viewModel { FijoViewModel({ s.lector(viaje) }, { s.ahora(viaje) }, { s.guardarPlan(viaje, it) }, { Ids.nuevo() }, editar = id) }
+            val e by vm.estado.collectAsState()
+            val contexto = LocalContext.current
+            LaunchedEffect(e.listo) {
+                if (e.listo) {
+                    Toast.makeText(contexto, if (e.borrando) R.string.fijo_borrado else R.string.fijo_guardado, Toast.LENGTH_SHORT).show()
+                    salirDe(nav, Rutas.FIJO)
+                }
+            }
+            FijoPantalla(
+                e,
+                AccionesDeFijo(
+                    alCerrar = { salirDe(nav, Rutas.FIJO) },
+                    alCambiarNombre = vm::alCambiarNombre,
+                    alElegirMoneda = vm::alElegirMoneda,
+                    alCambiarMonto = vm::alCambiarMonto,
+                    alCambiarCantidad = vm::alCambiarCantidad,
+                    alUsarLosDias = vm::alUsarLosDias,
+                    alCambiarUnidad = vm::alCambiarUnidad,
+                    alElegirEstado = vm::alElegirEstado,
+                    alElegirMetodo = vm::alElegirMetodo,
+                    alCambiarAlias = vm::alCambiarAlias,
+                    alCambiarLugar = vm::alCambiarLugar,
+                    alCambiarNota = vm::alCambiarNota,
+                    alElegirCategoria = vm::alElegirCategoria,
+                    alGuardar = vm::alGuardar,
+                    alBorrar = vm::alBorrar,
+                ),
+            )
+        }
+        composable(Rutas.PLAN) { entrada ->
+            val viaje = entrada.arguments?.getString("viaje").orEmpty()
+            val s = app.sincronizacion
+            val vm = viewModel {
+                NuevoViajeViewModel(
+                    app.viajes::crear, celular, java.time.ZoneId.systemDefault().id,
+                    edicion = object : EdicionDePlan {
+                        override fun leer() = s.lector(viaje).let { l -> l.viaje()?.let { PlanLeido(it, l.monedas(), l.gastos(), l.gastosFijos(), s.ahora(viaje)) } }
+
+                        override fun guardar(viaje: String, antes: PlanEditable, despues: PlanEditable, cierra: Boolean) =
+                            s.guardarPlan(viaje, EdicionDelPlan.cambios(viaje, antes, despues, cierra))
+                    },
+                )
+            }
+            val e by vm.estado.collectAsState()
+            val contexto = LocalContext.current
+            LaunchedEffect(e.entrarA) {
+                if (e.entrarA != null) {
+                    Toast.makeText(contexto, R.string.plan_guardado, Toast.LENGTH_SHORT).show()
+                    salirDe(nav, Rutas.PLAN)
+                }
+            }
+            NuevoViajePantalla(e, accionesDelPlan(vm) { salirDe(nav, Rutas.PLAN) })
         }
         composable(Rutas.UNIRSE) {
             val vm = viewModel { UnirseViewModel(app.viajes::unirse, celular) }
@@ -230,10 +389,34 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                 PantallaDeActualizar(actualizador, obligatoria = true, alSalir = { sinActualizar = true })
                 return@composable
             }
+            var viajeCerrado by rememberSaveable { mutableStateOf(false) }
+            var paraCargar by rememberSaveable { mutableStateOf(false) }
+            var abriendoCarga by remember { mutableStateOf(false) }
+            val cerradoAhora by cerradoDelViaje(app, viaje)
             HoyPantalla(
                 e,
                 AccionesDeHoy(
-                    alCargarGasto = { if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.cargarGasto(viaje)) },
+                    alCargarGasto = {
+                        if (!abriendoCarga) {
+                            abriendoCarga = true
+                            alcance.launch {
+                                try {
+                                    val cerrado = withContext(Dispatchers.IO) { estaCerrado(app, viaje) }
+                                    // se mira después de leer: otro toque u otra pestaña pudieron cambiar de pantalla
+                                    if (nav.currentDestination?.route == Rutas.HOY) {
+                                        if (cerrado) {
+                                            paraCargar = true
+                                            viajeCerrado = true
+                                        } else {
+                                            nav.navigate(Rutas.cargarGasto(viaje))
+                                        }
+                                    }
+                                } finally {
+                                    abriendoCarga = false
+                                }
+                            }
+                        }
+                    },
                     alDeshacerGasto = avisos::alDeshacer,
                     alAbrirPapelera = { if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.papelera(viaje)) },
                     alAbrirGasto = { id -> if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.detalle(viaje, id)) },
@@ -255,7 +438,23 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     },
                 ),
                 aviso, soloLectura = revocado != null, versionNueva = actualizacion?.version?.takeIf { revocado == null }, hayQueActualizar = rechazada && actualizador != null && revocado == null,
+                alVerCerrado = if (cerradoAhora) ({ paraCargar = false; viajeCerrado = true }) else null,
             )
+            if (viajeCerrado) {
+                EstadoEnRuta(
+                    estadoDelViajeVm(app, viaje),
+                    alCambiarFechas = {
+                        viajeCerrado = false
+                        if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.plan(viaje))
+                    },
+                    alSalir = { viajeCerrado = false },
+                    // reabierto: sigue a lo que se quería hacer
+                    alGuardar = {
+                        viajeCerrado = false
+                        if (paraCargar && nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.cargarGasto(viaje))
+                    },
+                )
+            }
         }
         composable(Rutas.GASTOS, enterTransition = { EnterTransition.None }, popExitTransition = { ExitTransition.None }) { entrada ->
             val viaje = entrada.arguments?.getString("viaje").orEmpty()
@@ -270,12 +469,37 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
             val e by vm.estado.collectAsState()
             // solo una lista buena (un error de lectura no reemplaza lo último que se vio)
             LaunchedEffect(e) { if (!e.cargando && !e.noSePudoLeer) ultimaListaDeGastos = e to viaje }
+            var viajeCerrado by rememberSaveable { mutableStateOf(false) }
+            var paraCargar by rememberSaveable { mutableStateOf(false) }
+            var abriendoCarga by remember { mutableStateOf(false) }
+            val cerradoAhora by cerradoDelViaje(app, viaje)
+            val alcance = rememberCoroutineScope()
             GastosPantalla(
                 e, pestanaDeGastos,
                 AccionesDeGastos(
                     alElegirPestana = { pestanaDeGastos = it },
                     alAbrirGasto = { id -> if (nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.detalle(viaje, id)) },
-                    alCargarGasto = { if (nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.cargarGasto(viaje)) },
+                    alCargarGasto = {
+                        if (!abriendoCarga) {
+                            abriendoCarga = true
+                            alcance.launch {
+                                try {
+                                    val cerrado = withContext(Dispatchers.IO) { estaCerrado(app, viaje) }
+                                    // se mira después de leer: otro toque u otra pestaña pudieron cambiar de pantalla
+                                    if (nav.currentDestination?.route == Rutas.GASTOS) {
+                                        if (cerrado) {
+                                            paraCargar = true
+                                            viajeCerrado = true
+                                        } else {
+                                            nav.navigate(Rutas.cargarGasto(viaje))
+                                        }
+                                    }
+                                } finally {
+                                    abriendoCarga = false
+                                }
+                            }
+                        }
+                    },
                     // Hoy queda siempre debajo: volver a Hoy es sacar Gastos
                     alIrA = { p ->
                         if (p == 0) salirDe(nav, Rutas.GASTOS)
@@ -291,11 +515,28 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     },
                 ),
                 aviso, soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
+                alVerCerrado = if (cerradoAhora) ({ paraCargar = false; viajeCerrado = true }) else null,
             )
+            if (viajeCerrado) {
+                EstadoEnRuta(
+                    estadoDelViajeVm(app, viaje),
+                    alCambiarFechas = {
+                        viajeCerrado = false
+                        if (nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.plan(viaje))
+                    },
+                    alSalir = { viajeCerrado = false },
+                    // reabierto: sigue a lo que se quería hacer
+                    alGuardar = {
+                        viajeCerrado = false
+                        if (paraCargar && nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.cargarGasto(viaje))
+                    },
+                )
+            }
         }
         composable(Rutas.RESUMEN, enterTransition = { EnterTransition.None }, popExitTransition = { ExitTransition.None }) { entrada ->
             val viaje = entrada.arguments?.getString("viaje").orEmpty()
             val s = app.sincronizacion
+            val contexto = LocalContext.current
             val vm = viewModel { ResumenViewModel({ s.lector(viaje) }, s.cambios, s.estados.map { it[viaje] }) }
             val e by vm.estado.collectAsState()
             ResumenPantalla(
@@ -309,13 +550,18 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                         }
                     },
                     alElegirMoneda = { monedaDelResumen = it },
+                    alElegirPestana = { pestanaDelResumen = it },
+                    alAbrirLugar = { c -> lugaresAbiertos = if (c in lugaresAbiertos) lugaresAbiertos - c else lugaresAbiertos + c },
+                    alDeshacer = avisos::alDeshacer,
+                    alAbrirMapa = { que -> if (!abrirEnMapa(contexto, que)) Toast.makeText(contexto, R.string.lugares_sin_mapa, Toast.LENGTH_LONG).show() },
+                    alAbrirGasto = { id -> if (nav.currentDestination?.route == Rutas.RESUMEN) nav.navigate(Rutas.detalle(viaje, id)) },
                     alProbarAhora = { s.sincronizarAhora(viaje) },
                     alSalirDeLaCopia = {
                         viendoCopia = ""
                         salirDe(nav, Rutas.RESUMEN)
                     },
                 ),
-                soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
+                soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado, pestana = pestanaDelResumen, lugaresAbiertos = lugaresAbiertos, aviso = aviso,
             )
         }
         composable(Rutas.VIAJE, enterTransition = { EnterTransition.None }, popExitTransition = { ExitTransition.None }) { entrada ->
@@ -326,6 +572,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     { s.lector(viaje) }, { s.integrante(viaje) }, { s.pendientes(viaje) }, s.cambios, s.estados.map { it[viaje] },
                     pedirFamilia = { s.credenciales(viaje)?.let(app.identidad::familia) },
                     revocar = { d -> s.credenciales(viaje)?.let { app.identidad.revocar(it, d) } },
+                    ahoraMs = { s.ahora(viaje) },
                 )
             }
             val e by vm.estado.collectAsState()
@@ -335,6 +582,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                 vm.alVerSacado()
                 vm.actualizar()
             }
+            var viendoEstado by rememberSaveable { mutableStateOf(false) }
             ViajePantalla(
                 e,
                 AccionesDeViaje(
@@ -346,6 +594,10 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                         }
                     },
                     alInvitar = { if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.invitar(viaje)) },
+                    alEditarPlan = { if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.plan(viaje)) },
+                    alVerFijos = { if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.fijos(viaje)) },
+                    alVerEstado = { viendoEstado = true },
+                    alVerCategorias = { if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.categorias(viaje)) },
                     alReemplazar = { m -> if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.invitar(viaje, m)) },
                     alSacar = vm::alSacar,
                     alActualizar = vm::actualizar,
@@ -356,6 +608,17 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                 ),
                 sacado, soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
             )
+            if (viendoEstado) {
+                EstadoEnRuta(
+                    estadoDelViajeVm(app, viaje),
+                    alCambiarFechas = {
+                        viendoEstado = false
+                        if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.plan(viaje))
+                    },
+                    alSalir = { viendoEstado = false },
+                    alGuardar = { viendoEstado = false },
+                )
+            }
         }
         composable(Rutas.INVITAR) { entrada ->
             val viaje = entrada.arguments?.getString("viaje").orEmpty()
@@ -448,6 +711,13 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     { s.lector(viaje) }, gasto, s.cambios,
                     aLaPapelera = { id -> s.registrar(viaje) { sinc -> CargaDeGastos.aLaPapelera(id, Ids.nuevo(), sinc.nuevaMarca()) } },
                     restaurar = { id -> s.registrar(viaje) { sinc -> CargaDeGastos.restaurar(id, Ids.nuevo(), sinc.nuevaMarca()) } },
+                    comprobantes = { g -> s.comprobantes(viaje, g) },
+                    miniatura = { a -> s.miniatura(viaje, a) },
+                    abrirComprobante = { a -> s.abrirAdjunto(viaje, a) },
+                    quitarComprobante = { a -> s.quitarAdjunto(viaje, a) },
+                    preparar = { uri, id -> PreparadorDeAdjuntos(app.contentResolver, java.io.File(app.cacheDir, "adjuntos-nuevos")).preparar(uri, id) },
+                    agregarComprobante = { adjunto, p -> s.agregarAdjunto(viaje, "EXPENSE", gasto, p, adjunto) },
+                    copiaParaVer = { archivo -> copiaParaVer(app, archivo) },
                 )
             }
             val e by vm.estado.collectAsState()
@@ -480,19 +750,97 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     cambios = false
                 }
             }
+            val contextoDelMapa = LocalContext.current
+            val alcanceDelDetalle = rememberCoroutineScope()
             BackHandler(enabled = enviando) {}
+            val paraVer by vm.paraVer.collectAsState()
+            val errorDeComprobante by vm.errorDeComprobante.collectAsState()
+            val trabajando by vm.trabajandoConComprobante.collectAsState()
+            // un comprobante bajado se abre con el visor del sistema (una copia pasajera, que se limpia sola)
+            LaunchedEffect(paraVer) {
+                paraVer?.let { (uri, tipo) ->
+                    vm.alAbrirlo()
+                    if (!abrirComprobanteConElVisor(contextoDelMapa, uri, tipo)) Toast.makeText(contextoDelMapa, R.string.comprobante_sin_visor, Toast.LENGTH_LONG).show()
+                }
+            }
             DetallePantalla(
                 e,
                 AccionesDeDetalle(
+                    alCambiarUbicacion = { if (nav.currentDestination?.route == Rutas.DETALLE && !enviando) nav.navigate(Rutas.ubicacion(viaje, gasto)) },
+                    alQuitarUbicacion = { alcanceDelDetalle.launch { guardarUbicacion(contextoDelMapa, s, viaje, gasto, null) } },
+                    alVerEnElMapa = { que -> if (!abrirEnMapa(contextoDelMapa, que)) Toast.makeText(contextoDelMapa, R.string.lugares_sin_mapa, Toast.LENGTH_LONG).show() },
                     // mientras se manda a la papelera no se sale (si no, se perdería el aviso con deshacer)
                     alVolver = { if (!enviando) salirDe(nav, Rutas.DETALLE) },
                     alEditar = { if (nav.currentDestination?.route == Rutas.DETALLE) nav.navigate(Rutas.editar(viaje, gasto)) },
                     alEnviarAPapelera = vm::alEnviarAPapelera,
                     alRestaurar = vm::alRestaurar,
+                    alVerComprobantes = vm::alVerComprobantes,
+                    alAbrirComprobante = vm::alAbrirComprobante,
+                    alQuitarComprobante = vm::alQuitarComprobante,
+                    alAgregarComprobante = vm::alAgregarComprobante,
+                    alDescartarErrorDeComprobante = vm::alDescartarErrorDeComprobante,
+                    alRomperseLaMiniatura = vm::alRomperseLaMiniatura,
                 ),
-                accion = accion, fallo = fallo,
+                accion = accion, fallo = fallo, errorDeComprobante = errorDeComprobante, trabajando = trabajando,
                 aviso = if (cambios) stringResource(R.string.detalle_cambios_guardados) else null, soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
             )
+        }
+        composable(Rutas.UBICACION) { entrada ->
+            val viaje = entrada.arguments?.getString("viaje").orEmpty()
+            val gasto = entrada.arguments?.getString("gasto").orEmpty()
+            val s = app.sincronizacion
+            val contexto = LocalContext.current
+            val alcance = rememberCoroutineScope()
+            // null mientras se busca dónde abrir el mapa
+            // (leído, dónde abrir, si ese punto es del propio gasto)
+            val inicio by produceState<Triple<Boolean, Coordenadas?, Boolean>?>(null) {
+                value = withContext(Dispatchers.IO) {
+                    val l = s.lector(viaje)
+                    val propio = runCatching { l.gastos().any { it.id == gasto && it.coordenadas != null } }.getOrDefault(false)
+                    Triple(true, runCatching { PuntoDeArranque.para(l, gasto) }.getOrNull(), propio)
+                }
+            }
+            var mapa by remember { mutableStateOf(EstadoDelMapa.CARGANDO) }
+            var intento by remember { mutableIntStateOf(0) }
+            // lo movido sobrevive a girar el celular
+            var quedo by rememberSaveable { mutableStateOf<List<Double>?>(null) }
+            val vista = quedo?.let { Vista(it[0], it[1], it[2]) }
+            val control = remember(intento) { ControlDelMapa() }
+            var guardando by remember { mutableStateOf(false) }
+            val punto = inicio?.second
+            val delGasto = inicio?.third == true
+            ElegirUbicacionPantalla(
+                mapa,
+                Eleccion.falta(vista, punto, delGasto),
+                AccionesDelMapa(
+                    alVolver = { salirDe(nav, Rutas.UBICACION) },
+                    alAcercar = { control.acercar() },
+                    alAlejar = { control.alejar() },
+                    alProbarDeNuevo = {
+                        mapa = EstadoDelMapa.CARGANDO
+                        intento++
+                    },
+                    alUsar = {
+                        // lo que está bajo el pin ahora, no donde frenó la última vez
+                        val vista = control.vista()
+                        if (vista != null && !guardando && Eleccion.falta(vista, punto, delGasto) == null) {
+                            // sin mover la que ya tenía, no se cambia nada (no pasa a "marcada a mano")
+                            if (delGasto && !Eleccion.movido(vista, punto, true)) {
+                                salirDe(nav, Rutas.UBICACION)
+                            } else {
+                                guardando = true
+                                alcance.launch {
+                                    if (guardarUbicacion(contexto, s, viaje, gasto, vista.lat to vista.lon)) salirDe(nav, Rutas.UBICACION) else guardando = false
+                                }
+                            }
+                        }
+                    },
+                ),
+            ) { m ->
+                inicio?.let {
+                    key(intento) { MapaLibre(it.second, vista, control, { e -> mapa = e }, { v -> quedo = listOf(v.lat, v.lon, v.zoom) }, m) }
+                }
+            }
         }
         composable(Rutas.CARGAR_GASTO) { entrada ->
             val viaje = entrada.arguments?.getString("viaje").orEmpty()
@@ -503,9 +851,13 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     yo = { s.credenciales(viaje)?.integrante },
                     registrar = { _, _, _, operacion -> s.registrar(viaje) { sinc -> operacion(sinc.nuevaMarca()) } },
                     ahoraMs = { s.ahora(viaje) },
+                    alConfirmarNuevo = { gasto -> app.ubicacion.alConfirmar(viaje, gasto) },
+                    preparar = { uri, id -> PreparadorDeAdjuntos(app.contentResolver, java.io.File(app.cacheDir, "adjuntos-nuevos")).preparar(uri, id) },
+                    agregarAdjunto = { adjunto, gasto, p -> s.agregarAdjunto(viaje, "EXPENSE", gasto, p, adjunto) },
                 )
             }
             val e by vm.estado.collectAsState()
+            PedirPermisoDeUbicacion(app.ubicacion)
             FormularioDeGasto(e, vm, alCerrar = { salirDe(nav, Rutas.CARGAR_GASTO) }) { g ->
                 // la pantalla de abajo (Hoy o Gastos) muestra el aviso con deshacer; solo si todavía está acá
                 if (nav.currentDestination?.route == Rutas.CARGAR_GASTO) {
@@ -539,6 +891,43 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
     }
 }
 
+private fun accionesDelPlan(vm: NuevoViajeViewModel, alCerrar: () -> Unit) = AccionesDeNuevoViaje(
+    alCerrar = alCerrar,
+    alVolver = alCerrar,
+    alCambiarNombre = vm::alCambiarNombre,
+    alElegirInicio = vm::alElegirInicio,
+    alElegirFin = vm::alElegirFin,
+    alCambiarSinFin = vm::alCambiarSinFin,
+    alCambiarMoneda = vm::alCambiarMoneda,
+    alCambiarTope = vm::alCambiarTope,
+    alCambiarEfectivo = vm::alCambiarEfectivo,
+    alCambiarObjetivos = vm::alCambiarObjetivos,
+    alGuardar = vm::alGuardar,
+)
+
+/** Guarda la ubicación elegida (o la quita); si no se puede, lo dice. */
+private suspend fun guardarUbicacion(contexto: Context, s: Sincronizacion, viaje: String, gasto: String, punto: Pair<Double, Double>?): Boolean {
+    val r = withContext(Dispatchers.IO) { runCatching { s.fijarUbicacion(viaje, gasto, punto) }.getOrNull() }
+    val bien = r is Resultado.Aceptada || r == Resultado.Duplicada
+    if (!bien) Toast.makeText(contexto, R.string.ubicacion_no_se_pudo, Toast.LENGTH_LONG).show()
+    return bien
+}
+
+/** El permiso de ubicación se pide la primera vez que se carga un gasto; no se muestra nada más. */
+@Composable
+private fun PedirPermisoDeUbicacion(registro: RegistroDeUbicacion) {
+    val contexto = LocalContext.current
+    val recordado = remember { contexto.getSharedPreferences("ubicacion", Context.MODE_PRIVATE) }
+    val permiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
+        // quien dijo que no, no vuelve a ver el pedido; con «solo esta vez» se vuelve a preguntar cuando Android lo retira
+        if (r.isNotEmpty() && r.values.none { it }) recordado.edit().putBoolean("pedido", true).apply()
+        registro.alDarPermiso()
+    }
+    LaunchedEffect(Unit) {
+        if (!tienePermisoDeUbicacion(contexto) && !recordado.getBoolean("pedido", false)) permiso.launch(PERMISOS_DE_UBICACION)
+    }
+}
+
 /** Cargar o editar: la misma pantalla con las acciones del ViewModel. */
 @Composable
 private fun FormularioDeGasto(e: CargarGastoEstado, vm: CargarGastoViewModel, alCerrar: () -> Unit, alGuardado: (GastoGuardado) -> Unit) {
@@ -559,21 +948,70 @@ private fun FormularioDeGasto(e: CargarGastoEstado, vm: CargarGastoViewModel, al
             alCambiarNota = vm::alCambiarNota,
             alElegirDia = vm::alElegirDia,
             alMostrarMas = vm::alMostrarMas,
+            alElegirComprobante = vm::alElegirComprobante,
+            alQuitarComprobante = vm::alQuitarComprobante,
+            alDeshacerQuitar = vm::alDeshacerQuitar,
+            alVencerQuitar = vm::alVencerQuitar,
             alGuardar = vm::alGuardar,
         ),
     )
 }
 
 /** 4 s, o más si la accesibilidad del celular lo pide (antes de Android 10 no hay duración recomendada). */
-private fun duracionDelAviso(accesibilidad: AccessibilityManager): Long =
+private fun duracionDelAviso(accesibilidad: AccessibilityManager, base: Long = ControlDeAvisos.DURACION): Long =
     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
         accesibilidad.getRecommendedTimeoutMillis(
-            ControlDeAvisos.DURACION.toInt(),
+            base.toInt(),
             AccessibilityManager.FLAG_CONTENT_ICONS or AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_CONTROLS,
         ).toLong()
     } else {
-        ControlDeAvisos.DURACION
+        base
     }
+
+private const val DURACION_CON_DESHACER = 8_000L
+
+@Composable
+private fun estadoDelViajeVm(app: CuadernoApp, viaje: String): EstadoDelViajeViewModel {
+    val s = app.sincronizacion
+    return viewModel(key = "estado") { EstadoDelViajeViewModel(viaje, { s.lector(viaje) }, s.cambios, { s.guardarPlan(viaje, it) }, { s.ahora(viaje) }) }
+}
+
+/** Bloquea. Si no se puede leer, no se frena la carga: ella misma lo dice. */
+private fun estaCerrado(app: CuadernoApp, viaje: String): Boolean = runCatching {
+    app.sincronizacion.lector(viaje).viaje()?.let { EstadoDelViaje.estado(CambioDeEstado.plan(it), app.sincronizacion.ahora(viaje)) == EstadoViaje.CERRADO }
+}.getOrNull() == true
+
+/** Se vuelve a mirar con cada cambio y al volver a la pantalla. */
+@Composable
+private fun cerradoDelViaje(app: CuadernoApp, viaje: String): State<Boolean> {
+    val cambios by app.sincronizacion.cambios.collectAsState()
+    return produceState(false, viaje, cambios) { value = withContext(Dispatchers.IO) { estaCerrado(app, viaje) } }
+}
+
+/** Una copia pasajera del comprobante en la caché, para prestársela al visor (bloquea); null si no se pudo. Las anteriores se borran. */
+private fun copiaParaVer(app: CuadernoApp, archivo: java.io.File): Pair<android.net.Uri, java.io.File>? = try {
+    val carpeta = java.io.File(app.cacheDir, "ver").apply { mkdirs() }
+    carpeta.listFiles()?.forEach { it.delete() }
+    val copia = java.io.File(carpeta, archivo.name)
+    archivo.copyTo(copia, overwrite = true)
+    androidx.core.content.FileProvider.getUriForFile(app, app.packageName + ".fotos", copia) to copia
+} catch (_: java.io.IOException) {
+    null
+} catch (_: IllegalArgumentException) {
+    null
+}
+
+/** Abre un comprobante con el visor del sistema (false si no hay con qué abrirlo o no se pudo). */
+private fun abrirComprobanteConElVisor(contexto: android.content.Context, uri: android.net.Uri, tipo: String): Boolean = try {
+    contexto.startActivity(
+        android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(uri, tipo).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+    )
+    true
+} catch (_: android.content.ActivityNotFoundException) {
+    false
+} catch (_: SecurityException) {
+    false
+}
 
 /** El detalle sabe por acá que volvió de editar con cambios. */
 private const val CAMBIOS_GUARDADOS = "cambios_guardados"

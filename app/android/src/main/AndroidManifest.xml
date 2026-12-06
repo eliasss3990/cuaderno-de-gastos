@@ -3,6 +3,12 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- para guardar dónde se anotó cada gasto -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- para terminar de tomarla si se sale de la app enseguida de anotar -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <!-- para instalar la versión nueva que la app baja (Android además pide que la persona lo habilite) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
@@ -25,6 +31,11 @@
             </intent-filter>
         </activity>
 
+        <service
+            android:name=".ubicacion.ServicioDeUbicacion"
+            android:exported="false"
+            android:foregroundServiceType="location" />
+
         <!-- le presta al instalador del sistema el archivo bajado, y solo ese -->
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -34,6 +45,17 @@
             <meta-data
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/rutas_de_actualizacion" />
+        </provider>
+
+        <!-- le presta a la cámara el archivo donde dejar la foto, y solo ese -->
+        <provider
+            android:name=".adjuntos.FotosFileProvider"
+            android:authorities="${applicationId}.fotos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/rutas_de_fotos" />
         </provider>
     </application>
 </manifest>

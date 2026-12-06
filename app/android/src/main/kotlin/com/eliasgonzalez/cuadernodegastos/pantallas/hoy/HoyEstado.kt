@@ -16,6 +16,16 @@ data class TotalEnPantalla(
     val nivel: Nivel?,
 )
 
+/** Una línea del plan antes de salir. */
+data class RenglonDelPlan(val nombre: String, val monto: String)
+
+data class PlanEnPantalla(val codigo: String, val renglones: List<RenglonDelPlan>, val comprometido: String, val porcentaje: Long?, val nivel: Nivel?)
+
+data class AntesEnPantalla(val faltan: String, val empieza: String, val plan: List<PlanEnPantalla>, val preparacion: List<GastoEnPantalla>)
+
+/** [grave]: ya se pasaron. */
+data class AlertaEnPantalla(val titulo: String, val detalle: String, val grave: Boolean)
+
 data class HoyEstado(
     val cargando: Boolean = true,
     val titulo: String = "",
@@ -34,4 +44,7 @@ data class HoyEstado(
     /** Algo del plan no se pudo guardar nunca. */
     val planRechazado: Boolean = false,
     val espera: Espera = Espera.BAJANDO,
+    /** Antes de salir se muestra esto en lugar del total del día. */
+    val antes: AntesEnPantalla? = null,
+    val alertas: List<AlertaEnPantalla> = emptyList(),
 )

@@ -2,6 +2,10 @@
 // hilo principal; lo que decide qué viaja está en CargaDeGastos (dominio).
 package com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto
 
+import kotlinx.coroutines.sync.withLock
+import com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.AltaDeAdjunto
+import com.eliasgonzalez.cuadernodegastos.adjuntos.ResultadoDePreparar
+import com.eliasgonzalez.cuadernodegastos.adjuntos.Preparado
 import com.eliasgonzalez.cuadernodegastos.dominio.operaciones.Operacion
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Gasto
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Moneda
@@ -53,7 +57,23 @@ class CargarGastoViewModel(
     private val ahoraMs: () -> Long = System::currentTimeMillis,
     /** El gasto a editar, o null para cargar uno nuevo. */
     private val editar: String? = null,
+    /** Se confirmó un gasto nuevo: le falta su ubicación (al editar no se toma). */
+    private val alConfirmarNuevo: ((String) -> Unit)? = null,
+    /** Deja listo un comprobante elegido (bloquea: se usa en `hilo`); null: esta pantalla no ofrece comprobantes. */
+    private val preparar: ((android.net.Uri, String) -> ResultadoDePreparar)? = null,
+    /** Anota un comprobante ya preparado para el gasto nuevo (bloquea); false si no se pudo. */
+    /** Anota un comprobante ya preparado (su id, el del gasto, el comprobante): con el mismo id un reintento no duplica el alta. */
+    private val agregarAdjunto: ((String, String, Preparado) -> Boolean)? = null,
 ) : ViewModel() {
+    /** Los comprobantes ya preparados, que esperan a que el gasto se guarde. */
+    private val listos = java.util.concurrent.ConcurrentHashMap<String, Preparado>()
+
+    /** El último quitado, por si se arrepiente (6 s); los anteriores ya se borraron. */
+    private var quitado: Pair<Comprobante, Preparado>? = null
+
+    /** De a uno: una foto grande decodificada ocupa decenas de MB. */
+    private val unoALaVez = kotlinx.coroutines.sync.Mutex()
+
     // editando se sabe desde antes de cargar (el teclado del monto arranca cerrado, sin aparecer y irse)
     private val _estado = MutableStateFlow(CargarGastoEstado(inicial = if (editar != null) emptyList() else null))
 
@@ -93,9 +113,9 @@ class CargarGastoViewModel(
         // editando, su categoría va aunque esté archivada (si no, no se vería cuál tiene)
         val categorias = l.categorias().filter { !it.archivada || it.id == g?.categoriaId }
         val d = CargaDeGastos.porDefecto(gastos, monedas.map { it.codigo }, categorias.map { it.id }.toSet(), yo(), viaje.zonaHoraria, ahoraMs(), viaje.fechaFin)
-        // "Otro" va siempre, al final
-        val opciones = categorias.filter { it.id != CargaDeGastos.OTRO }.map { OpcionDeCategoria(it.id, it.nombre, it.emoji) } +
-            (categorias.firstOrNull { it.id == CargaDeGastos.OTRO }?.let { OpcionDeCategoria(it.id, it.nombre, it.emoji) } ?: OpcionDeCategoria(CargaDeGastos.OTRO, "Otro", "📦"))
+        // "Otro" va siempre, en el orden de la pantalla de Categorías
+        val opciones = categorias.map { OpcionDeCategoria(it.id, it.nombre, it.emoji) } +
+            if (categorias.any { it.id == CargaDeGastos.OTRO }) emptyList() else listOf(OpcionDeCategoria(CargaDeGastos.OTRO, "Otro", "📦"))
         val nuevo = CargarGastoEstado(
             cargando = false,
             monedas = monedas,
@@ -193,10 +213,92 @@ class CargarGastoViewModel(
 
     fun alMostrarMas() = cambiar { it.copy(mostrarMas = !it.mostrarMas) }
 
+    /** Se eligió un comprobante (foto, galería o archivo): se prepara aparte. [temporal]: lo que dejó la cámara, se borra al terminar. */
+    fun alElegirComprobante(uri: android.net.Uri, temporal: java.io.File? = null) {
+        val prepara = preparar
+        val actual = _estado.value
+        if (prepara == null || editar != null || actual.listo || actual.enviando || actual.comprobantes.size >= AltaDeAdjunto.MAXIMO_POR_DUENO) {
+            temporal?.delete()
+            return
+        }
+        val id = nuevoId()
+        _estado.update { it.copy(comprobantes = it.comprobantes + Comprobante(id), errorDeComprobante = null) }
+        viewModelScope.launch {
+            val r = unoALaVez.withLock { withContext(hilo) { runCatching { prepara(uri, id) }.getOrDefault(ResultadoDePreparar.NoSePudoLeer).also { temporal?.delete() } } }
+            _estado.update { e ->
+                when (r) {
+                    is ResultadoDePreparar.Listo -> {
+                        // lo quitaron mientras se preparaba: no queda nada
+                        if (e.comprobantes.none { it.id == id }) {
+                            r.preparado.archivo.delete()
+                            r.preparado.miniatura?.delete()
+                            e
+                        } else {
+                            listos[id] = r.preparado
+                            e.copy(comprobantes = e.comprobantes.map { if (it.id == id) it.copy(esPdf = r.preparado.datos.mime == "application/pdf", miniatura = r.preparado.miniatura?.path, preparando = false) else it })
+                        }
+                    }
+                    else -> e.copy(
+                        comprobantes = e.comprobantes.filter { it.id != id },
+                        errorDeComprobante = when (r) {
+                            ResultadoDePreparar.DemasiadoGrande -> R.string.comprobante_grande
+                            ResultadoDePreparar.TipoNoPermitido -> R.string.comprobante_tipo
+                            else -> R.string.comprobante_no_se_pudo
+                        },
+                    )
+                }
+            }
+        }
+    }
+
+    /** Lo saca de la lista; queda guardado unos segundos para poder deshacerlo (el anterior ya no). */
+    fun alQuitarComprobante(id: String) {
+        if (_estado.value.enviando) return
+        val c = _estado.value.comprobantes.firstOrNull { it.id == id } ?: return
+        borrarQuitado()
+        val p = listos.remove(id)
+        quitado = p?.let { c to it }
+        _estado.update { e -> e.copy(comprobantes = e.comprobantes.filter { it.id != id }, errorDeComprobante = null, comprobanteQuitado = p != null) }
+    }
+
+    fun alDeshacerQuitar() {
+        val (c, p) = quitado ?: return
+        if (_estado.value.comprobantes.size >= AltaDeAdjunto.MAXIMO_POR_DUENO || _estado.value.enviando) return
+        quitado = null
+        listos[c.id] = p
+        _estado.update { e -> e.copy(comprobantes = e.comprobantes + c, comprobanteQuitado = false) }
+    }
+
+    /** Pasó el tiempo de arrepentirse: los archivos se borran. */
+    fun alVencerQuitar() {
+        borrarQuitado()
+        _estado.update { it.copy(comprobanteQuitado = false) }
+    }
+
+    private fun borrarQuitado() {
+        quitado?.second?.let { p ->
+            p.archivo.delete()
+            p.miniatura?.delete()
+        }
+        quitado = null
+    }
+
+    override fun onCleared() {
+        borrarQuitado()
+        // los que no llegaron a anotarse (la persona salió sin guardar) no quedan en el celular
+        for (p in listos.values) {
+            p.archivo.delete()
+            p.miniatura?.delete()
+        }
+        listos.clear()
+    }
+
     fun alGuardar() {
         val e = _estado.value
         // ya guardado (un segundo toque mientras se cierra la pantalla): no se guarda otra vez
         if (e.enviando || e.cargando || e.listo) return
+        // un comprobante que todavía se está preparando: se espera (son unos segundos)
+        if (e.comprobantes.any { it.preparando }) return
         val m = e.monedaElegida ?: return
         val b = borrador(e) ?: return _estado.update { it.copy(errorDelMonto = R.string.gasto_monto_falta) }
         val monto = b.montoMinor
@@ -249,6 +351,21 @@ class CargarGastoViewModel(
                         }
                     }
                     Resultado.Rechazada(Razon.FORMATO)
+                }
+            }
+            // la ubicación se agrega después, sin demorar el guardado
+            if (editar == null && (r is Resultado.Aceptada || r == Resultado.Duplicada)) {
+                alConfirmarNuevo?.invoke(id)
+                // los comprobantes se anotan una vez guardado el gasto (el alta del adjunto necesita al dueño)
+                val aAnotar = listos.entries.toList()
+                if (aAnotar.isNotEmpty()) {
+                    withContext(hilo) {
+                        for ((idDelAdjunto, p) in aAnotar) {
+                            if (runCatching { agregarAdjunto?.invoke(idDelAdjunto, id, p) }.getOrNull() == true) listos.remove(idDelAdjunto)
+                        }
+                    }
+                    // el gasto quedó guardado pero algún comprobante no: se dice, y volver a guardar lo reintenta (sin repetir el gasto)
+                    if (listos.isNotEmpty()) return@launch _estado.update { it.copy(enviando = false, mensaje = R.string.comprobante_no_se_anoto) }
                 }
             }
             when {

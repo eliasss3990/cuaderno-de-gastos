@@ -1,6 +1,13 @@
 // Resumen del viaje: el uso del tope y, de a una moneda, en qué, quién y cuándo se gastó.
 package com.eliasgonzalez.cuadernodegastos.pantallas.resumen
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.AvisoDeGastos
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.AvisoDeAbajo
+import androidx.compose.ui.Alignment
+import com.eliasgonzalez.cuadernodegastos.pantallas.resumen.partes.TarjetaDeLugar
+import androidx.compose.runtime.key
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.items
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.Tarjeta
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
@@ -45,18 +52,39 @@ data class AccionesDeResumen(
     val alElegirMoneda: (String) -> Unit = {},
     val alProbarAhora: () -> Unit = {},
     val alSalirDeLaCopia: () -> Unit = {},
+    val alElegirPestana: (Int) -> Unit = {},
+    /** Recibe las coordenadas o el nombre del lugar. */
+    val alAbrirMapa: (String) -> Unit = {},
+    val alAbrirGasto: (String) -> Unit = {},
+    /** Abre o cierra los gastos de un lugar. */
+    val alAbrirLugar: (String) -> Unit = {},
+    val alDeshacer: () -> Unit = {},
 )
 
 @Composable
-fun ResumenPantalla(estado: ResumenEstado, moneda: String?, acciones: AccionesDeResumen, soloLectura: Boolean = false) = CompositionLocalProvider(LocalSoloLectura provides soloLectura) {
+fun ResumenPantalla(estado: ResumenEstado, moneda: String?, acciones: AccionesDeResumen, soloLectura: Boolean = false, pestana: Int = 0, lugaresAbiertos: List<String> = emptyList(), aviso: AvisoDeGastos? = null) = CompositionLocalProvider(LocalSoloLectura provides soloLectura) {
     val detalle = estado.detalles.firstOrNull { it.codigo == moneda } ?: estado.detalles.firstOrNull { it.codigo == estado.monedaInicial } ?: estado.detalles.firstOrNull()
     Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
         BarraSuperior(stringResource(R.string.pestana_resumen))
         if (soloLectura) FranjaDeCopia(acciones.alSalirDeLaCopia)
+        val pestanas = @Composable { m: Modifier ->
+            ChipDeOpcion(stringResource(R.string.resumen_totales), pestana == 0, { acciones.alElegirPestana(0) }, m, llenar = true)
+            ChipDeOpcion(stringResource(R.string.resumen_lugares), pestana == 1, { acciones.alElegirPestana(1) }, m, llenar = true)
+        }
+        val ancho = Modifier.fillMaxWidth().padding(horizontal = Tema.espacios.l).padding(bottom = Tema.espacios.s).selectableGroup()
+        if (LocalDensity.current.fontScale >= 1.3f) {
+            Column(ancho, verticalArrangement = Arrangement.spacedBy(Tema.espacios.xs)) { pestanas(Modifier.fillMaxWidth()) }
+        } else {
+            Row(ancho, horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) { pestanas(Modifier.weight(1f)) }
+        }
+        // cada pestaña recuerda hasta dónde se bajó
+        val desplazamientos = listOf(rememberLazyListState(), rememberLazyListState())
         Box(Modifier.weight(1f).fillMaxWidth()) {
+            key(pestana) {
             LazyColumn(
                 Modifier.fillMaxSize().wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l),
                 verticalArrangement = Arrangement.spacedBy(Tema.espacios.m),
+                state = desplazamientos[pestana],
             ) {
                 if (estado.noSePudoLeer) {
                     item { Text(stringResource(R.string.no_se_pudo_leer), style = Tema.texto.cuerpo, color = Tema.colores.apagado, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 32.dp)) }
@@ -67,6 +95,19 @@ fun ResumenPantalla(estado: ResumenEstado, moneda: String?, acciones: AccionesDe
                     return@LazyColumn
                 }
                 if (estado.cargando) return@LazyColumn
+                if (pestana == 1) {
+                    if (estado.lugares.isEmpty()) {
+                        item { Text(stringResource(R.string.lugares_vacio), style = Tema.texto.cuerpo, color = Tema.colores.apagado, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 32.dp)) }
+                    }
+                    // con prefijo: un lugar llamado como otra clave de la lista no la rompe
+                    items(estado.lugares, key = { "lugar:${it.clave}" }) {
+                        // "ver todos" se guarda junto con lo abierto: sobrevive al cambio de pestaña
+                        val completo = "todos:${it.clave}"
+                        TarjetaDeLugar(it, it.clave in lugaresAbiertos, completo in lugaresAbiertos, { acciones.alAbrirLugar(completo) }, { acciones.alAbrirLugar(it.clave) }, acciones.alAbrirMapa, acciones.alAbrirGasto)
+                    }
+                    item(key = "final") { Box(Modifier.heightIn(min = Tema.espacios.xs)) }
+                    return@LazyColumn
+                }
                 item(key = "tope") { TarjetaDelTope(estado.topes) }
                 if (estado.fijos.isNotEmpty()) item(key = "fijos") { TarjetaDeFijos(estado.fijos) }
                 // todas las monedas a la vez: va antes del selector, que solo cambia lo que está debajo
@@ -97,6 +138,9 @@ fun ResumenPantalla(estado: ResumenEstado, moneda: String?, acciones: AccionesDe
                 }
                 item(key = "final") { Box(Modifier.heightIn(min = Tema.espacios.xs)) }
             }
+            }
+            // lo que se mandó a la papelera desde un detalle abierto acá, con su deshacer
+            AvisoDeAbajo(aviso, acciones.alDeshacer, Modifier.align(Alignment.BottomCenter).widthIn(max = 600.dp).fillMaxWidth().padding(Tema.espacios.l))
         }
         BarraDelViaje(activa = 2, alIrA = acciones.alIrA)
     }
