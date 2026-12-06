@@ -1,5 +1,6 @@
 package com.eliasgonzalez.cuadernodegastos.pantallas.detallegasto
 
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -38,7 +39,8 @@ class DetallePantallaTest {
         compose.setContent { TemaCuaderno { DetallePantalla(gasto, AccionesDeDetalle(alEditar = { editar++ }, alEnviarAPapelera = { papelera++ })) } }
         compose.onRoot().captureRoboImage("build/capturas/detalle-gasto.png")
         compose.onNodeWithText("Editar").performClick()
-        compose.onNodeWithText("Enviar a la papelera").performClick()
+        // el botón queda más abajo (tarjetas de ubicación, comprobantes y atajo): se desplaza hasta él
+        compose.onNodeWithText("Enviar a la papelera").performScrollTo().performClick()
         assertEquals(1 to 1, editar to papelera)
     }
 

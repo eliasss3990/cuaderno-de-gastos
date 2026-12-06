@@ -550,4 +550,15 @@
     <string name="comprobante_quitar_foto">Quitar foto</string>
     <string name="comprobante_quitar_pdf">Quitar PDF</string>
     <string name="comprobante_quitar_titulo_n">¿Quitar %1$s?</string>
+    <string name="atajos_titulo">Atajos</string>
+    <string name="atajo_registrar">Registrar %1$s por %2$s</string>
+    <string name="atajo_no_se_pudo">No se pudo registrar el gasto. Probá de nuevo.</string>
+    <string name="atajo_explica">Un gasto que se repite: un toque desde Hoy lo registra de nuevo, con el mismo monto.</string>
+    <string name="atajo_guardar_como">Guardar como atajo</string>
+    <string name="atajo_nombre_titulo">Nombre del atajo</string>
+    <string name="atajo_nombre">Nombre</string>
+    <string name="atajo_guardar">Guardar atajo</string>
+    <string name="atajo_guardado">Atajo guardado. Lo ves en Hoy.</string>
+    <string name="atajo_lleno">Ya hay 6 atajos. Quitá uno para agregar otro.</string>
+    <string name="atajo_no_se_guardo">No se pudo guardar el atajo. Probá de nuevo.</string>
 </resources>

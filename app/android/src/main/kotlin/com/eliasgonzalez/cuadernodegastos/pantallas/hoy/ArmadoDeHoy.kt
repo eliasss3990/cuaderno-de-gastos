@@ -64,6 +64,7 @@ object ArmadoDeHoy {
             enPapelera = r.enPapelera,
             tono = tono,
             alertas = r.alertas.map(::alerta),
+            atajos = r.atajos.map { AtajoEnPantalla(it.atajo.id, it.atajo.nombre, junto(Dinero.formatear(it.atajo.montoMinor, it.moneda)), it.categoria?.emoji ?: "📦") },
             antes = r.antes?.let { antesDeSalir(it, it.monedas.associateBy { m -> m.codigo }, zona) },
         )
     }

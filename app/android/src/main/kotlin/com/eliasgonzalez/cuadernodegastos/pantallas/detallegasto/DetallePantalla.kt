@@ -77,10 +77,11 @@ data class AccionesDeDetalle(
     val alAgregarComprobante: (android.net.Uri, java.io.File?) -> Unit = { _, _ -> },
     val alDescartarErrorDeComprobante: () -> Unit = {},
     val alRomperseLaMiniatura: (String) -> Unit = {},
+    val alGuardarComoAtajo: (String) -> Unit = {},
 )
 
 @Composable
-fun DetallePantalla(estado: DetalleEstado, acciones: AccionesDeDetalle, accion: EstadoDeAccion = EstadoDeAccion.LISTA, fallo: FalloDeDetalle? = null, aviso: String? = null, soloLectura: Boolean = false, errorDeComprobante: Int? = null, trabajando: Boolean = false) {
+fun DetallePantalla(estado: DetalleEstado, acciones: AccionesDeDetalle, accion: EstadoDeAccion = EstadoDeAccion.LISTA, fallo: FalloDeDetalle? = null, aviso: String? = null, soloLectura: Boolean = false, errorDeComprobante: Int? = null, trabajando: Boolean = false, mensajeDeAtajo: Int? = null) {
     // mientras se manda a la papelera o se restaura no se edita (y el botón de la acción queda "…ando")
     val enviando = accion.ocupada
     Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
@@ -165,6 +166,8 @@ fun DetallePantalla(estado: DetalleEstado, acciones: AccionesDeDetalle, accion: 
                 estado.comprobantes, editable && !enviando, trabajando, errorDeComprobante,
                 AccionesDeComprobantes(acciones.alVerComprobantes, acciones.alAbrirComprobante, acciones.alQuitarComprobante, acciones.alAgregarComprobante, acciones.alRomperseLaMiniatura),
             )
+            // un gasto que se repite: un toque desde Hoy lo registra de nuevo
+            if (editable && !enviando) TarjetaDeAtajo(estado.nombreDeAtajo, mensajeDeAtajo, acciones.alGuardarComoAtajo)
             // la papelera, lejos de la acción de abajo (así un toque de más no la manda)
             if (!estado.enPapelera && !soloLectura) {
                 if (fallo == FalloDeDetalle.PAPELERA) {

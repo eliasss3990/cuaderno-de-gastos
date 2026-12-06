@@ -1,6 +1,8 @@
 // El grafo de navegación: solo conecta rutas con pantallas y les da sus dependencias; cada pantalla vive en su carpeta.
 package com.eliasgonzalez.cuadernodegastos.ui.navegacion
 
+import com.eliasgonzalez.cuadernodegastos.dominio.base.Dinero
+import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeAtajos
 import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.AccionesDeComprobantes
 import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.ComprobantesEnPantalla
 import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.ComprobantesDelDueno
@@ -424,6 +426,8 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
             var viajeCerrado by rememberSaveable { mutableStateOf(false) }
             var paraCargar by rememberSaveable { mutableStateOf(false) }
             var abriendoCarga by remember { mutableStateOf(false) }
+            var atajoEnCurso by remember { mutableStateOf(false) }
+            val contextoDeHoy = LocalContext.current
             val cerradoAhora by cerradoDelViaje(app, viaje)
             HoyPantalla(
                 e,
@@ -450,6 +454,23 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                         }
                     },
                     alDeshacerGasto = avisos::alDeshacer,
+                    alTocarAtajo = { id ->
+                        if (!atajoEnCurso) {
+                            atajoEnCurso = true
+                            alcance.launch {
+                                try {
+                                    val r = withContext(Dispatchers.IO) { registrarAtajo(app, viaje, id) }
+                                    when {
+                                        r == null -> Toast.makeText(contextoDeHoy, R.string.atajo_no_se_pudo, Toast.LENGTH_LONG).show()
+                                        r.first == null -> viajeCerrado = true
+                                        else -> avisos.mostrar(viaje, AvisoDeGastos.Guardado(r.first!!, r.second, null))
+                                    }
+                                } finally {
+                                    atajoEnCurso = false
+                                }
+                            }
+                        }
+                    },
                     alAbrirPapelera = { if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.papelera(viaje)) },
                     alAbrirGasto = { id -> if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.detalle(viaje, id)) },
                     alActualizar = { if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.ACTUALIZAR) },
@@ -471,6 +492,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                 ),
                 aviso, soloLectura = revocado != null, versionNueva = actualizacion?.version?.takeIf { revocado == null }, hayQueActualizar = rechazada && actualizador != null && revocado == null,
                 alVerCerrado = if (cerradoAhora) ({ paraCargar = false; viajeCerrado = true }) else null,
+                atajoEnCurso = atajoEnCurso,
             )
             if (viajeCerrado) {
                 EstadoEnRuta(
@@ -750,8 +772,10 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     preparar = { uri, id -> PreparadorDeAdjuntos(app.contentResolver, java.io.File(app.cacheDir, "adjuntos-nuevos")).preparar(uri, id) },
                     agregarComprobante = { adjunto, p -> s.agregarAdjunto(viaje, "EXPENSE", gasto, p, adjunto) },
                     copiaParaVer = { archivo -> copiaParaVer(app, archivo) },
+                    guardarAtajo = { nombre -> guardarComoAtajo(app, viaje, gasto, nombre) },
                 )
             }
+            val mensajeDeAtajo by vm.mensajeDeAtajo.collectAsState()
             val e by vm.estado.collectAsState()
             val accion by vm.accion.collectAsState()
             val enviando = accion.ocupada
@@ -812,8 +836,9 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     alAgregarComprobante = vm::alAgregarComprobante,
                     alDescartarErrorDeComprobante = vm::alDescartarErrorDeComprobante,
                     alRomperseLaMiniatura = vm::alRomperseLaMiniatura,
+                    alGuardarComoAtajo = vm::alGuardarComoAtajo,
                 ),
-                accion = accion, fallo = fallo, errorDeComprobante = errorDeComprobante, trabajando = trabajando,
+                accion = accion, fallo = fallo, errorDeComprobante = errorDeComprobante, trabajando = trabajando, mensajeDeAtajo = mensajeDeAtajo,
                 aviso = if (cambios) stringResource(R.string.detalle_cambios_guardados) else null, soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
             )
         }
@@ -1012,6 +1037,39 @@ private fun estadoDelViajeVm(app: CuadernoApp, viaje: String): EstadoDelViajeVie
 private fun estaCerrado(app: CuadernoApp, viaje: String): Boolean = runCatching {
     app.sincronizacion.lector(viaje).viaje()?.let { EstadoDelViaje.estado(CambioDeEstado.plan(it), app.sincronizacion.ahora(viaje)) == EstadoViaje.CERRADO }
 }.getOrNull() == true
+
+/**
+ * Registra el gasto de un atajo (bloquea): el id del gasto y su monto para el aviso; el id es null si el viaje está cerrado
+ * (se ofrece reabrirlo); null entero si no se pudo.
+ */
+private fun registrarAtajo(app: CuadernoApp, viaje: String, atajo: String): Pair<String?, String>? = runCatching {
+    val s = app.sincronizacion
+    val l = s.lector(viaje)
+    val a = l.atajos().firstOrNull { it.id == atajo } ?: return@runCatching null
+    val v = l.viaje() ?: return@runCatching null
+    val ahora = s.ahora(viaje)
+    if (EstadoDelViaje.estado(CambioDeEstado.plan(v), ahora) == EstadoViaje.CERRADO) return@runCatching null to ""
+    // una moneda deshabilitada no se ofrece al cargar a mano: tampoco con un atajo
+    val moneda = l.monedas().firstOrNull { it.habilitada && it.moneda.codigo == a.moneda }?.moneda ?: return@runCatching null
+    val gasto = Ids.nuevo()
+    val hoy = CargaDeAtajos.dia(EstadoDelViaje.diaEn(ahora, v.zonaHoraria), v.fechaFin)
+    val r = s.registrar(viaje) { sinc -> CargaDeAtajos.gastoDesde(a, ahora, hoy, Ids.nuevo(), gasto, sinc.nuevaMarca()) }
+    if (r !is Resultado.Aceptada && r != Resultado.Duplicada) return@runCatching null
+    // el gasto ya está guardado: si la ubicación falla, no se avisa de un error (el toque siguiente lo duplicaría)
+    runCatching { app.ubicacion.alConfirmar(viaje, gasto) }
+    gasto to Dinero.formatear(a.montoMinor, moneda)
+}.getOrNull()
+
+/** Guarda un gasto como atajo (bloquea): null si salió bien, o el recurso de lo que pasó (lleno, falló). */
+private fun guardarComoAtajo(app: CuadernoApp, viaje: String, gasto: String, nombre: String): Int? {
+    val s = app.sincronizacion
+    val l = s.lector(viaje)
+    val atajos = l.atajos()
+    if (atajos.size >= CargaDeAtajos.MAXIMO) return R.string.atajo_lleno
+    val g = l.gastos().firstOrNull { it.id == gasto && !it.eliminado } ?: return R.string.atajo_no_se_guardo
+    val cambios = CargaDeAtajos.desdeGasto(g, Ids.nuevo(), nombre, CargaDeAtajos.ordenSiguiente(atajos))
+    return if (s.guardarPlan(viaje, cambios)) null else R.string.atajo_no_se_guardo
+}
 
 /** Se vuelve a mirar con cada cambio y al volver a la pantalla. */
 @Composable
