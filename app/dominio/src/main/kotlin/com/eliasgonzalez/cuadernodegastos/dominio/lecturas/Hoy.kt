@@ -15,6 +15,9 @@ data class TotalDeHoy(
     val previsto: ContraLimite?,
 )
 
+/** Un atajo con su moneda y su categoría (para mostrar su monto y su ícono). */
+data class AtajoDeHoy(val atajo: Atajo, val moneda: Moneda, val categoria: Categoria?)
+
 data class GastoDeHoy(val gasto: Gasto, val categoria: Categoria?, val autor: Integrante?)
 
 data class ResumenDeHoy(
@@ -37,6 +40,8 @@ data class ResumenDeHoy(
     val antes: AntesDeSalir? = null,
     /** A lo sumo una por moneda con tope; ninguna antes de salir ni con el viaje cerrado. */
     val alertas: List<AlertaDeTope> = emptyList(),
+    /** Los atajos del viaje (los de una moneda que el viaje ya no ofrece —quitada o deshabilitada— no se muestran). */
+    val atajos: List<AtajoDeHoy> = emptyList(),
 )
 
 /** Lo que hay que mirar del tope de una moneda, de lo más grave a lo menos. */
@@ -114,6 +119,7 @@ object Hoy {
         return ResumenDeHoy(
             viaje = viaje,
             alertas = alertas,
+            atajos = lector.atajos().mapNotNull { a -> lector.monedas().firstOrNull { it.habilitada && it.moneda.codigo == a.moneda }?.let { m -> AtajoDeHoy(a, m.moneda, categorias[a.categoriaId]) } },
             antes = antes,
             hoy = hoy,
             diaDelViaje = dia,

@@ -25,6 +25,8 @@ data class DetalleEstado(
     val enPapelera: Boolean = false,
     val ubicacion: UbicacionEnPantalla? = null,
     val comprobantes: List<ComprobanteEnDetalle> = emptyList(),
+    /** El nombre que se ofrece al guardar este gasto como atajo. */
+    val nombreDeAtajo: String = "",
 )
 
 /** [detalle]: "Tomada por el celular (± 12 m)", o null si se marcó a mano; [enElMapa]: "lat,lon". */

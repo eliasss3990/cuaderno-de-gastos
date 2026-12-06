@@ -23,6 +23,9 @@ data class PlanEnPantalla(val codigo: String, val renglones: List<RenglonDelPlan
 
 data class AntesEnPantalla(val faltan: String, val empieza: String, val plan: List<PlanEnPantalla>, val preparacion: List<GastoEnPantalla>)
 
+/** Un atajo en Hoy: el texto del botón y su ícono. */
+data class AtajoEnPantalla(val id: String, val nombre: String, val monto: String, val emoji: String)
+
 /** [grave]: ya se pasaron. */
 data class AlertaEnPantalla(val titulo: String, val detalle: String, val grave: Boolean)
 
@@ -47,4 +50,5 @@ data class HoyEstado(
     /** Antes de salir se muestra esto en lugar del total del día. */
     val antes: AntesEnPantalla? = null,
     val alertas: List<AlertaEnPantalla> = emptyList(),
+    val atajos: List<AtajoEnPantalla> = emptyList(),
 )

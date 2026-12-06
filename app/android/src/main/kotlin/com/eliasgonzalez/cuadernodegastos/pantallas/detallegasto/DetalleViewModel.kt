@@ -54,6 +54,8 @@ class DetalleViewModel(
     private val agregarComprobante: ((String, Preparado) -> Boolean)? = null,
     /** Una copia pasajera del archivo para prestársela al visor del sistema (bloquea): su dirección y la copia, para borrarla después. */
     private val copiaParaVer: (File) -> Pair<Uri, File>? = { null },
+    /** Guarda este gasto como atajo con ese nombre (bloquea): null si salió bien, o el recurso de lo que pasó. */
+    private val guardarAtajo: (String) -> Int? = { null },
     private val nuevoId: () -> String = { Ids.nuevo() },
     private val hilo: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
@@ -110,6 +112,24 @@ class DetalleViewModel(
     fun alDescartarErrorDeComprobante() = comp.alDescartarElError()
 
     override fun onCleared() = comp.alSalir()
+
+    /** Recurso del resultado de «Guardar como atajo» (guardado, lleno o falló), o null. */
+    private val _mensajeDeAtajo = MutableStateFlow<Int?>(null)
+    val mensajeDeAtajo: StateFlow<Int?> = _mensajeDeAtajo
+
+    private var guardandoAtajo = false
+
+    fun alGuardarComoAtajo(nombre: String) {
+        // un solo guardado a la vez (dos seguidos crearían dos atajos iguales)
+        if (guardandoAtajo) return
+        guardandoAtajo = true
+        _mensajeDeAtajo.value = null
+        viewModelScope.launch {
+            val r = withContext(hilo) { runCatching { guardarAtajo(nombre) }.getOrDefault(R.string.atajo_no_se_guardo) }
+            _mensajeDeAtajo.value = r ?: R.string.atajo_guardado
+            guardandoAtajo = false
+        }
+    }
 
     private val _accion = MutableStateFlow(EstadoDeAccion.LISTA)
 
