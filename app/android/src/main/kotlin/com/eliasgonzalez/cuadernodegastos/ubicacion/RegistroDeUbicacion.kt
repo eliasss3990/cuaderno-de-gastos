@@ -35,6 +35,8 @@ class RegistroDeUbicacion(
     private val horaMs: () -> Long = System::currentTimeMillis,
     /** Hay gastos esperando: hace falta seguir aunque se salga de la app (se llama estando a la vista). */
     private val alQuedarEsperando: () -> Unit = {},
+    /** La persona puede apagar la ubicación desde Ajustes: apagada no se lee ni se anota nada. */
+    private val habilitada: () -> Boolean = { true },
 ) {
     private class Espera(val viaje: String, val gasto: String, val confirmado: Long) {
         var vencimiento: Job? = null
@@ -68,6 +70,7 @@ class RegistroDeUbicacion(
 
     /** Se confirmó un gasto nuevo. */
     fun alConfirmar(viaje: String, gasto: String) {
+        if (!habilitada()) return
         val espera = Espera(viaje, gasto, ahoraMs())
         if (ReglasDeUbicacion.suficiente(mejor(espera))) return registrar(espera)
         escuchar()
@@ -82,8 +85,25 @@ class RegistroDeUbicacion(
         alQuedarEsperando()
     }
 
+    /**
+     * Se encendió o apagó desde Ajustes. Apagada: se corta la lectura y se descartan los gastos que esperaban (nadie escribe
+     * una ubicación después de pedir que no se tome); encendida y a la vista: se vuelve a escuchar.
+     */
+    fun alCambiarHabilitada(valor: Boolean) {
+        if (valor) {
+            if (aLaVista) escuchar()
+            return
+        }
+        esperas.forEach { it.vencimiento?.cancel() }
+        esperas.clear()
+        recientes.clear()
+        contar()
+        cortar?.invoke()
+        cortar = null
+    }
+
     private fun escuchar() {
-        if (cortar == null) cortar = fuente.escuchar(::alLeer)
+        if (cortar == null && habilitada()) cortar = fuente.escuchar(::alLeer)
     }
 
     private fun alLeer(l: LecturaDeUbicacion) {
@@ -106,6 +126,7 @@ class RegistroDeUbicacion(
     }
 
     private fun registrar(e: Espera) {
+        if (!habilitada()) return
         val l = mejor(e)?.let { it.copy(tomadaEn = horaMs() - (ahoraMs() - it.tomadaEn)) } ?: return
         // si no se pudo (el viaje ya no está), el gasto queda sin ubicación
         // cuenta hasta que queda escrita: el servicio no se suelta antes

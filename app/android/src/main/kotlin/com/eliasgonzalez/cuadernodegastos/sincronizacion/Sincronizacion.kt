@@ -54,9 +54,12 @@ class Sincronizacion(
     /** Donde van los archivos de los adjuntos (una carpeta por viaje; fuera de las copias de seguridad). */
     private val carpetaDeAdjuntos: java.io.File? = null,
     private val tiempos: TiemposDelCoordinador = TiemposDelCoordinador(),
+    /** La persona pidió subir los comprobantes solo con Wi-Fi: con datos móviles se espera (las bajadas no se frenan). */
+    private val subirSoloConWifi: () -> Boolean = { false },
+    private val hayWifi: () -> Boolean = { true },
 ) : AutoCloseable {
     /** Lo de un viaje: su almacén, su ciclo y su coordinador (con su planificador). */
-    class DelViaje(val almacen: AlmacenSqlite, val sinc: Sincronizador, val ciclo: Ciclo, val coordinador: Coordinador, val planificador: PlanificadorDeHilos, val adjuntos: GestorDeAdjuntos?, val correr: () -> FinDelCiclo, val aparte: PlanificadorDeHilos)
+    class DelViaje(val almacen: AlmacenSqlite, val sinc: Sincronizador, val ciclo: Ciclo, val coordinador: Coordinador, val planificador: PlanificadorDeHilos, val adjuntos: GestorDeAdjuntos?, val correr: () -> FinDelCiclo, val aparte: PlanificadorDeHilos, val subirAdjuntos: () -> Unit = {})
 
     private val _estados = MutableStateFlow<Map<String, EstadoDeSincronizacion>>(emptyMap())
 
@@ -161,7 +164,9 @@ class Sincronizacion(
                 proximaSubida?.cancelar()
                 proximaSubida = aparte.despues(ms) {
                     runCatching { adjuntos.limpiar() }
-                    val otraVez = runCatching { adjuntos.subirPendientes() }.getOrDefault(60_000L)
+                    // sin Wi-Fi y pedido solo con Wi-Fi: no se sube nada, se vuelve a mirar en un minuto
+                    // (si no hay nada esperando no se vuelve a mirar: no se despierta cada minuto para nada)
+                    val otraVez = if (subirSoloConWifi() && !hayWifi()) 60_000L.takeIf { adjuntos.hayPendientes() } else runCatching { adjuntos.subirPendientes() }.getOrDefault(60_000L)
                     if (otraVez != null) programarAdjuntos(otraVez)
                 }
             }
@@ -180,7 +185,7 @@ class Sincronizacion(
             alCambiarEstado = { avisar(viaje, it) },
             tiempos = tiempos,
         )
-        DelViaje(almacen, sinc, ciclo, coordinador, planificador, adjuntos, completo, aparte).also { porViaje[viaje] = it }
+        DelViaje(almacen, sinc, ciclo, coordinador, planificador, adjuntos, completo, aparte, { programarAdjuntos(0) }).also { porViaje[viaje] = it }
     }
 
     private fun en(accion: () -> Unit) {
@@ -220,6 +225,9 @@ class Sincronizacion(
 
     /** El celular se quedó sin ninguna red: el indicador de cada viaje pasa a "Sin conexión" en el acto. */
     fun alPerderLaRed() = aCadaUno { it.coordinador.alPerderLaRed() }
+
+    /** Que los comprobantes esperando se suban ya (por ejemplo, al apagar «solo con Wi-Fi»). */
+    fun subirAdjuntosAhora() = en { for (v in viajes()) delViaje(v)?.subirAdjuntos?.invoke() }
 
     fun sincronizarAhora(viaje: String) = en { delViaje(viaje)?.let { d -> d.planificador.despues(0) { d.coordinador.sincronizarAhora() } } }
 

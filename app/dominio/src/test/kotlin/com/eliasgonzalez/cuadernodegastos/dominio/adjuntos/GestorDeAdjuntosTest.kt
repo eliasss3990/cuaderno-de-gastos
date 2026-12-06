@@ -109,6 +109,16 @@ class GestorDeAdjuntosTest {
     }
 
     @Test
+    fun hayPendientesSoloMientrasUnComprobanteEsperaSubirse() {
+        assertFalse(gestor.hayPendientes())
+        nuevo()
+        assertTrue(gestor.hayPendientes())
+        confirmar()
+        gestor.subirPendientes()
+        assertFalse(gestor.hayPendientes())
+    }
+
+    @Test
     fun noSubeHastaQueElServidorAceptoElAltaYDespuesSubeLaMiniaturaYElArchivo() {
         nuevo()
         assertTrue(gestor.subirPendientes() != null)

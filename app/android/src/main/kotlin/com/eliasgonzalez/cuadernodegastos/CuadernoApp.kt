@@ -38,6 +38,8 @@ import com.eliasgonzalez.cuadernodegastos.sesion.CifradorKeystore
 import com.eliasgonzalez.cuadernodegastos.sesion.Tokens
 import com.eliasgonzalez.cuadernodegastos.sincronizacion.Sincronizacion
 import com.eliasgonzalez.cuadernodegastos.sincronizacion.TrabajoPeriodico
+import com.eliasgonzalez.cuadernodegastos.ajustes.AjustesDelCelular
+import com.eliasgonzalez.cuadernodegastos.ajustes.hayRedSinTarifa
 import com.eliasgonzalez.cuadernodegastos.viajes.PuertosDeLaApp
 import com.eliasgonzalez.cuadernodegastos.viajes.ServicioDeViajes
 import java.util.concurrent.Executors
@@ -66,8 +68,13 @@ class CuadernoApp : Application() {
             // fuera de las copias de seguridad: un comprobante eliminado no puede volver desde la nube
             carpetaDeAdjuntos = java.io.File(noBackupFilesDir, "adjuntos"),
             tiempos = TiemposDelCoordinador(BuildConfig.CIERRE_EN_SEGUNDO_PLANO_MS, BuildConfig.CONSULTA_DE_RESPALDO_MS),
+            subirSoloConWifi = { ajustes.soloWifi.value },
+            hayWifi = { hayRedSinTarifa(this) },
         )
     }
+
+    /** Lo que cada persona elige en su celular. */
+    val ajustes: AjustesDelCelular by lazy { AjustesDelCelular(getSharedPreferences(AjustesDelCelular.ARCHIVO, Context.MODE_PRIVATE)) }
 
     /** Para lo que tiene que terminar y avisar aunque se salga de la pantalla. */
     val alcance: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -83,6 +90,7 @@ class CuadernoApp : Application() {
             UbicacionDelCelular(this), alcance, android.os.SystemClock::elapsedRealtime,
             { viaje, gasto, lectura -> sincronizacion.ubicar(viaje, gasto, lectura) },
             alQuedarEsperando = { ServicioDeUbicacion.arrancar(this) },
+            habilitada = { ajustes.ubicacion.value },
         )
     }
 
