@@ -56,7 +56,8 @@ data class AccionesDeAjustes(
 )
 
 @Composable
-fun AjustesPantalla(estado: AjustesEstado, acciones: AccionesDeAjustes, soloLectura: Boolean = false) {
+fun AjustesPantalla(estado: AjustesEstado, acciones: AccionesDeAjustes, soloLectura: Boolean = false, miPerfil: MiPerfilEstado = MiPerfilEstado(), accionesDePerfil: AccionesDeMiPerfil = AccionesDeMiPerfil()) {
+    miPerfil.hoja?.let { HojaDeMiPerfil(it, accionesDePerfil) }
     var pedido by rememberSaveable { mutableStateOf(false) }
     // el aviso dura un rato: no queda diciendo «se sincroniza» para siempre
     androidx.compose.runtime.LaunchedEffect(pedido) { if (pedido) { kotlinx.coroutines.delay(4_000); pedido = false } }
@@ -66,6 +67,7 @@ fun AjustesPantalla(estado: AjustesEstado, acciones: AccionesDeAjustes, soloLect
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l),
             verticalArrangement = Arrangement.spacedBy(Tema.espacios.m),
         ) {
+            // arriba del todo no: lo que se cambia más seguido son los interruptores
             Tarjeta(titulo = stringResource(R.string.ajustes_en_este_celular)) {
                 Column {
                     Fila(
@@ -83,6 +85,7 @@ fun AjustesPantalla(estado: AjustesEstado, acciones: AccionesDeAjustes, soloLect
                     Fila(stringResource(R.string.ajustes_solo_wifi), estado.soloWifi, acciones.alCambiarSoloWifi, stringResource(R.string.ajustes_solo_wifi_detalle))
                 }
             }
+            if (!soloLectura) miPerfil.perfil?.let { TarjetaMiPerfil(it, accionesDePerfil.alAbrir) }
             if (!soloLectura) Tarjeta(titulo = stringResource(R.string.ajustes_sincronizacion)) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
