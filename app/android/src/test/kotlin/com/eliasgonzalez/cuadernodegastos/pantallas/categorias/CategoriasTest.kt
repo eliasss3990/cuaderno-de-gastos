@@ -1,11 +1,13 @@
 package com.eliasgonzalez.cuadernodegastos.pantallas.categorias
 
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import com.eliasgonzalez.cuadernodegastos.R
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Hlc
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Reloj
@@ -150,7 +152,106 @@ class CategoriasTest {
     @Test
     fun enUnaCopiaNoSeInvitaATocar() {
         compose.setContent { TemaCuaderno { CategoriasPantalla(CategoriasEstado(cargando = false, activas = listOf(CategoriaEnLista("a", "Comida", "🍽️", "#FDE3D3", 0, false))), AccionesDeCategorias(), soloLectura = true) } }
-        compose.onNodeWithText("Tocá una para cambiarla", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Arrastrá las rayitas", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun arrastrarDesdeElAgarreReordenaYEnUnaCopiaNoHayAgarre() {
+        val tres = listOf("a" to "Uno", "b" to "Dos", "c" to "Tres").map { CategoriaEnLista(it.first, it.second, "🎁", "#FFF0CC", 0, false) }
+        var quedo = emptyList<String>()
+        val copia = androidx.compose.runtime.mutableStateOf(false)
+        compose.setContent { TemaCuaderno { CategoriasPantalla(CategoriasEstado(cargando = false, activas = tres), AccionesDeCategorias(alReordenar = { quedo = it }), soloLectura = copia.value) } }
+        compose.onNodeWithContentDescription("Mover Uno").performTouchInput {
+            down(center)
+            repeat(10) { moveBy(androidx.compose.ui.geometry.Offset(0f, 60f)) }
+            up()
+        }
+        compose.waitForIdle()
+        assertEquals(listOf("b", "c", "a"), quedo)
+        assertEquals(listOf("b", "a", "c"), mover(listOf("a", "b", "c"), 0, 1))
+        copia.value = true
+        compose.onNodeWithContentDescription("Mover Uno").assertDoesNotExist()
+    }
+
+    @Test
+    fun moverOfreceDeshacerYNoSePierdeUnSegundoMovimiento() {
+        val v = vm()
+        v.alNueva()
+        v.alCambiarNombre("Comida")
+        v.alGuardar()
+        val antes = v.estado.value.activas.map { it.id }
+        v.alMover(antes.first(), 1)
+        assertEquals(antes.reversed(), v.estado.value.activas.map { it.id })
+        assertEquals(R.string.categoria_orden_cambiado, v.estado.value.mensaje)
+        v.alDeshacerOrden()
+        assertEquals(antes, v.estado.value.activas.map { it.id })
+        assertEquals(R.string.categoria_orden_deshecho, v.estado.value.mensaje)
+        bien = false
+        v.alMover(antes.first(), 1)
+        assertEquals(1, v.estado.value.fallosDeOrden)
+        assertEquals(antes, v.estado.value.activas.map { it.id })
+    }
+
+    @Test
+    fun variosMovimientosSeguidosSeDeshacenJuntosYNingunoSePierde() {
+        val lento = kotlinx.coroutines.test.StandardTestDispatcher()
+        var demorar = false
+        val despacho = object : kotlinx.coroutines.CoroutineDispatcher() {
+            override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) {
+                if (demorar) lento.dispatch(context, block) else block.run()
+            }
+        }
+        val v = CategoriasViewModel({ LectorDelViaje(almacen) }, cambios, { c: List<CambioDePlan> ->
+            c.forEach { x -> procesar(x::operacion) }
+            cambios.value++
+            true
+        }, { "018f3a6e-4000-7000-8000-00000000000${++ids}" }, despacho)
+        for (nombre in listOf("Aaa", "Bbb")) {
+            v.alNueva()
+            v.alCambiarNombre(nombre)
+            v.alGuardar()
+        }
+        val antes = v.estado.value.activas.map { it.id }
+        demorar = true
+        // el segundo llega mientras el primero todavía se guarda
+        v.alReordenar(listOf(antes[1], antes[0], antes[2]))
+        v.alReordenar(listOf(antes[1], antes[2], antes[0]))
+        demorar = false
+        lento.scheduler.advanceUntilIdle()
+        assertEquals(listOf(antes[1], antes[2], antes[0]), v.estado.value.activas.map { it.id })
+        v.alDeshacerOrden()
+        assertEquals(antes, v.estado.value.activas.map { it.id })
+    }
+
+    @Test
+    fun loQueLlegaDeOtroCelularDuranteElArrastreNoSeGuardaComoPropio() {
+        assertEquals(listOf("a", "b", "nueva", "otro"), conLasDeAhora(listOf("a", "b", "otro"), listOf("a", "b", "nueva", "otro")))
+        assertEquals(listOf("b", "a", "nueva", "otro"), conLasDeAhora(listOf("b", "a", "otro"), listOf("a", "b", "nueva", "otro")))
+        val dos = listOf("a" to "Uno", "b" to "Dos").map { CategoriaEnLista(it.first, it.second, "🎁", "#FFF0CC", 0, false) }
+        val filas = androidx.compose.runtime.mutableStateOf(dos)
+        var guardados = 0
+        compose.setContent { TemaCuaderno { CategoriasPantalla(CategoriasEstado(cargando = false, activas = filas.value), AccionesDeCategorias(alReordenar = { guardados++ })) } }
+        // se toma "Uno" y se mueve apenas; mientras, llega una nueva
+        compose.onNodeWithContentDescription("Mover Uno").performTouchInput {
+            down(center)
+            moveBy(androidx.compose.ui.geometry.Offset(0f, 40f))
+        }
+        compose.runOnIdle { filas.value = dos + CategoriaEnLista("c", "Tres", "🎁", "#FFF0CC", 0, false) }
+        compose.onNodeWithContentDescription("Mover Uno").performTouchInput {
+            moveBy(androidx.compose.ui.geometry.Offset(0f, 2f))
+            up()
+        }
+        compose.runOnIdle { assertEquals(0, guardados) }
+    }
+
+    @Test
+    fun enLaHojaSeSubeYBajaSinArrastrar() {
+        var movido = 0
+        compose.setContent { TemaCuaderno { ContenidoDeLaHoja(HojaDeCategoria("a", "Comida", "🍽️", "#FDE3D3"), AccionesDeCategorias(alMover = { _, n -> movido = n }), lugar = 0, cuantas = 2) } }
+        compose.onNodeWithText("Ahora está 1.ª de 2").assertExists()
+        compose.onNodeWithText("Subir").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("Bajar").performClick()
+        assertEquals(1, movido)
     }
 
     @Test

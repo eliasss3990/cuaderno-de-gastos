@@ -31,6 +31,14 @@ object CargaDeCategorias {
 
     fun archivar(id: String, archivada: Boolean) = listOf(cambio("category.archive", id, mapOf("archivada" to JsonPrimitive(if (archivada) 1 else 0))))
 
+    /** Deja las de [ids] en ese orden: solo viajan las que cambian de lugar. */
+    fun reordenar(categorias: List<Categoria>, ids: List<String>): List<CambioDePlan> {
+        val porId = categorias.associateBy { it.id }
+        return ids.filter { it in porId }.mapIndexedNotNull { i, id ->
+            if (porId.getValue(id).orden == i.toLong()) null else cambio("category.update", id, mapOf("orden" to JsonPrimitive(i)))
+        }
+    }
+
     /** Si otra categoría a la vista ya se llama así (sin mirar mayúsculas ni tildes). */
     fun repetida(categorias: List<Categoria>, nombre: String, propia: String?): Boolean =
         categorias.any { !it.archivada && it.id != propia && Lugares.normalizar(it.nombre) == Lugares.normalizar(nombre) }

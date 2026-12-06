@@ -38,13 +38,15 @@ class CategoriasViewModel(
 
     private val lista = cambios.map { runCatching(::leer).getOrElse { CategoriasEstado(cargando = false, noSePudoLeer = true) } }.flowOn(hilo)
 
-    val estado: StateFlow<CategoriasEstado> = combine(lista, hoja, mensaje) { l, h, m -> l.copy(hoja = h, mensaje = m) }
+    private val fallosDeOrden = MutableStateFlow(0)
+
+    val estado: StateFlow<CategoriasEstado> = combine(lista, hoja, mensaje, fallosDeOrden) { l, h, m, f -> l.copy(hoja = h, mensaje = m, fallosDeOrden = f) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, CategoriasEstado())
 
     private fun leer(): CategoriasEstado {
         val l = lector()
         val usos = (l.gastos().filter { !it.eliminado }.map { it.categoriaId } + l.gastosFijos().mapNotNull { it.categoriaId }).groupingBy { it }.eachCount()
-        val todas = l.categorias().sortedBy { it.id == CargaDeGastos.OTRO }
+        val todas = l.categorias()
         fun fila(c: com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Categoria) = CategoriaEnLista(c.id, c.nombre, c.emoji, c.color, usos[c.id] ?: 0, c.id == CargaDeGastos.OTRO)
         return CategoriasEstado(cargando = false, activas = todas.filter { !it.archivada }.map(::fila), archivadas = todas.filter { it.archivada }.map(::fila))
     }
@@ -123,6 +125,62 @@ class CategoriasViewModel(
             if (!guardar(CargaDeCategorias.archivar(id, true))) return@enviar R.string.categoria_no_se_guardo
             mensaje.value = R.string.categoria_archivada
             null
+        }
+    }
+
+    // lo último pedido mientras se guarda: no se pierde ningún movimiento
+    private var pedido: List<String>? = null
+    private var ordenando = false
+
+    /** El orden de antes del último cambio, para poder deshacerlo. */
+    private var ordenAnterior: List<String>? = null
+
+    /** Se movió una categoría: [ids] es la lista como quedó. */
+    fun alReordenar(ids: List<String>) = ordenar(ids, ofrecerDeshacer = true)
+
+    /** Sube (-1) o baja (1) una categoría desde su hoja. */
+    fun alMover(id: String, pasos: Int) {
+        val ids = (pedido ?: estado.value.activas.map { it.id })
+        val desde = ids.indexOf(id)
+        val nuevo = mover(ids, desde, desde + pasos)
+        if (nuevo != ids) alReordenar(nuevo)
+    }
+
+    fun alDeshacerOrden() {
+        val previo = ordenAnterior ?: return
+        ordenAnterior = null
+        ordenar(previo, ofrecerDeshacer = false)
+    }
+
+    private fun ordenar(ids: List<String>, ofrecerDeshacer: Boolean) {
+        pedido = ids
+        if (ordenando) return
+        ordenando = true
+        // varios movimientos seguidos se deshacen juntos: vale el orden de antes del primero
+        if (ofrecerDeshacer && (mensaje.value != R.string.categoria_orden_cambiado || ordenAnterior == null)) ordenAnterior = estado.value.activas.map { it.id }
+        mensaje.value = null
+        viewModelScope.launch {
+            var cambio = false
+            var bien = true
+            while (bien) {
+                val quiero = pedido ?: break
+                val r = withContext(hilo) {
+                    runCatching {
+                        val cambios = CargaDeCategorias.reordenar(lector().categorias(), quiero)
+                        if (cambios.isEmpty()) false else if (guardar(cambios)) true else null
+                    }.getOrNull()
+                }
+                if (r == null) bien = false else cambio = cambio || r
+                if (pedido === quiero) pedido = null
+            }
+            pedido = null
+            if (!bien) {
+                fallosDeOrden.value++
+                mensaje.value = R.string.categoria_no_se_guardo
+            } else if (cambio) {
+                mensaje.value = if (ofrecerDeshacer) R.string.categoria_orden_cambiado else R.string.categoria_orden_deshecho
+            }
+            ordenando = false
         }
     }
 

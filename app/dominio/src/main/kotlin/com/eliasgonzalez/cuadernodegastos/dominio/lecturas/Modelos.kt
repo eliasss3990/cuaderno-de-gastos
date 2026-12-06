@@ -25,7 +25,7 @@ data class MonedaDelPlan(
 
 data class Integrante(val id: String, val apodo: String, val color: String, val emoji: String, val esOrganizador: Boolean)
 
-data class Categoria(val id: String, val nombre: String, val color: String, val emoji: String, val archivada: Boolean)
+data class Categoria(val id: String, val nombre: String, val color: String, val emoji: String, val archivada: Boolean, val orden: Long? = null)
 
 data class Gasto(
     val id: String,

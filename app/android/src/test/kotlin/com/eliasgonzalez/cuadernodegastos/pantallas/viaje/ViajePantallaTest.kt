@@ -138,4 +138,14 @@ class ViajePantallaTest {
         compose.onNodeWithText("Mamá").assertExists()
         for (texto in listOf("Samsung A25", "Al día", "sin enviar", "No sabemos")) compose.onNodeWithText(texto, substring = true).assertDoesNotExist()
     }
+
+    @Test
+    fun lasSeccionesDelViajeConSuDato() {
+        var fijos = 0
+        compose.setContent { com.eliasgonzalez.cuadernodegastos.ui.tema.TemaCuaderno { ViajePantalla(familia.copy(fijosPorPagar = 1, categorias = 3), AccionesDeViaje(alVerFijos = { fijos++ })) } }
+        compose.onRoot().captureRoboImage("build/capturas/viaje-reagrupado.png")
+        compose.onNodeWithText("3 categorías").assertExists()
+        compose.onNodeWithText("1 por pagar").performClick()
+        assertEquals(1, fijos)
+    }
 }

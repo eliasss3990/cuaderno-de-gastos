@@ -95,9 +95,9 @@ class CargarGastoViewModel(
         // editando, su categoría va aunque esté archivada (si no, no se vería cuál tiene)
         val categorias = l.categorias().filter { !it.archivada || it.id == g?.categoriaId }
         val d = CargaDeGastos.porDefecto(gastos, monedas.map { it.codigo }, categorias.map { it.id }.toSet(), yo(), viaje.zonaHoraria, ahoraMs(), viaje.fechaFin)
-        // "Otro" va siempre, al final
-        val opciones = categorias.filter { it.id != CargaDeGastos.OTRO }.map { OpcionDeCategoria(it.id, it.nombre, it.emoji) } +
-            (categorias.firstOrNull { it.id == CargaDeGastos.OTRO }?.let { OpcionDeCategoria(it.id, it.nombre, it.emoji) } ?: OpcionDeCategoria(CargaDeGastos.OTRO, "Otro", "📦"))
+        // "Otro" va siempre, en el orden de la pantalla de Categorías
+        val opciones = categorias.map { OpcionDeCategoria(it.id, it.nombre, it.emoji) } +
+            if (categorias.any { it.id == CargaDeGastos.OTRO }) emptyList() else listOf(OpcionDeCategoria(CargaDeGastos.OTRO, "Otro", "📦"))
         val nuevo = CargarGastoEstado(
             cargando = false,
             monedas = monedas,

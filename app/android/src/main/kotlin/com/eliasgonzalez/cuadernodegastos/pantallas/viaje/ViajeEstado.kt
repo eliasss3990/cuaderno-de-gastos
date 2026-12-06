@@ -36,4 +36,6 @@ data class ViajeEstado(
     val sinFamilia: SinFamilia = SinFamilia.PIDIENDO,
     val sincronizacion: String = "",
     val tono: Tono = Tono.BIEN,
+    val fijosPorPagar: Int = 0,
+    val categorias: Int = 0,
 )
