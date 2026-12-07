@@ -43,4 +43,12 @@ class ComponentesComunesTest {
             .filter { Regex("""Dinero\.parsear\(|substringBefore\(','\)""").containsMatchIn(it.readText()) }.map { it.name }
         assertEquals("usar Dinero.minorEscrito / Dinero.enOtraMoneda: $sueltas", emptyList<String>(), sueltas)
     }
+
+    @Test
+    fun losBotonesDeLasConfirmacionesUsanLosTextosComunes() {
+        // «Conservar» y «Borrar» se escriben una sola vez (confirmar_conservar / confirmar_borrar): nada de uno por pantalla
+        val res = listOf("src/main/res/values/strings.xml", "android/src/main/res/values/strings.xml").map { File(it) }.first { it.isFile }.readText()
+        val propios = Regex("""<string name="(\w*(?:conservar|borrar_si))">""").findAll(res).map { it.groupValues[1] }.filter { it != "confirmar_conservar" }.toList()
+        assertEquals("usar confirmar_conservar / confirmar_borrar: $propios", emptyList<String>(), propios)
+    }
 }

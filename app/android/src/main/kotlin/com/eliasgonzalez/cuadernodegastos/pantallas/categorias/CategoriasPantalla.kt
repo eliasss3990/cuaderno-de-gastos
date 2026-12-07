@@ -231,7 +231,7 @@ fun ContenidoDeLaHoja(h: HojaDeCategoria, acciones: AccionesDeCategorias, lugar:
     }
     if (archivando) {
         DialogoDeConfirmar(
-            stringResource(R.string.categoria_archivar_titulo, h.nombreGuardado), stringResource(if (h.hayCambios) R.string.categoria_archivar_texto_con_cambios else R.string.categoria_archivar_texto), stringResource(R.string.fijo_conservar), stringResource(R.string.categoria_archivar_si),
+            stringResource(R.string.categoria_archivar_titulo, h.nombreGuardado), stringResource(if (h.hayCambios) R.string.categoria_archivar_texto_con_cambios else R.string.categoria_archivar_texto), stringResource(R.string.confirmar_conservar), stringResource(R.string.categoria_archivar_si),
             alSeguir = { archivando = false }, alSalir = { archivando = false; acciones.alArchivar() },
         )
     }

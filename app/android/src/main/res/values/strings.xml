@@ -154,10 +154,11 @@
     <string name="efectivo_corregir">Corregir o borrar</string>
     <string name="efectivo_guardar_cambios">Guardar cambios</string>
     <string name="efectivo_borrar">Borrar movimiento</string>
+    <string name="confirmar_conservar">Conservar</string>
+    <string name="confirmar_borrar">Borrar</string>
+    <string name="confirmar_alcance">Se borra para toda la familia y no se puede deshacer.</string>
+    <string name="efectivo_borrar_detalle">%1$s. El saldo se vuelve a calcular sin él.</string>
     <string name="efectivo_borrar_titulo">¿Borrar este movimiento?</string>
-    <string name="efectivo_borrar_texto">%1$s. Se borra para toda la familia y no se puede deshacer: el saldo se vuelve a calcular sin él.</string>
-    <string name="efectivo_conservar">Conservar</string>
-    <string name="efectivo_borrar_si">Borrar</string>
     <string name="efectivo_ajustar_de">Ajustar: %s</string>
     <string name="efectivo_cambie_plata">Cambié plata</string>
     <string name="efectivo_saque_cajero">Saqué del cajero</string>
@@ -474,7 +475,6 @@
     <string name="ubicacion_quitar">Quitar</string>
     <string name="ubicacion_quitar_titulo">¿Quitar la ubicación?</string>
     <string name="ubicacion_quitar_texto">El gasto queda sin ubicación. Después podés marcarla en el mapa.</string>
-    <string name="ubicacion_conservar">Conservar</string>
     <string name="ubicacion_acercar">Acercar</string>
     <string name="ubicacion_alejar">Alejar</string>
     <string name="ubicacion_credito">OpenFreeMap © OpenMapTiles · Datos de OpenStreetMap</string>
@@ -525,10 +525,7 @@
     <string name="fijo_alias">Nombre de la tarjeta (opcional)</string>
     <string name="fijo_lugar">Lugar (opcional)</string>
     <string name="fijo_guardar">Guardar gasto fijo</string>
-    <string name="fijo_borrar">Borrar</string>
     <string name="fijo_borrar_titulo">¿Borrar «%s»?</string>
-    <string name="fijo_borrar_texto">Se borra para toda la familia y no se puede recuperar.</string>
-    <string name="fijo_conservar">Conservar</string>
     <string name="fijo_salir_texto">Lo que cargaste de este gasto fijo se pierde.</string>
     <string name="fijo_falta_nombre">Ponele un nombre.</string>
     <string name="fijo_falta_cantidad">La cantidad tiene que ser 1 o más.</string>
@@ -564,7 +561,6 @@
     <string name="atajo_borrar">Borrar atajo</string>
     <string name="atajo_borrar_titulo">¿Borrar «%s»?</string>
     <string name="atajo_borrar_texto">Los gastos que ya registraste con él quedan como están.</string>
-    <string name="atajo_borrar_si">Borrar</string>
     <string name="atajo_salir_texto">Tenés cambios sin guardar en este atajo.</string>
     <plurals name="viaje_atajos">
         <item quantity="one">%d atajo</item>
@@ -690,7 +686,6 @@
     <string name="comprobante_no_se_anoto_aca">No se pudo agregar el comprobante. Probá de nuevo.</string>
     <string name="comprobante_quitar_titulo">¿Quitar este comprobante?</string>
     <string name="comprobante_quitar_texto">Se quita para toda la familia. Esto no se puede deshacer.</string>
-    <string name="comprobante_conservar">Conservarlo</string>
     <string name="comprobante_sin_visor">No hay una aplicación para abrir ese archivo.</string>
     <string name="detalle_toca_para_ver">Tocá un comprobante para verlo.</string>
     <string name="comprobante_cargando">Cargando</string>

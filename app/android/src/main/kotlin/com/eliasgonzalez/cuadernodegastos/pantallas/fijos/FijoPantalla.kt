@@ -1,6 +1,7 @@
 // El formulario de un gasto fijo: monto por unidad × cantidad, si ya se pagó y cómo.
 package com.eliasgonzalez.cuadernodegastos.pantallas.fijos
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.DialogoDeBorrar
 import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.ComprobantesEnPantalla
 import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.TarjetaDeComprobantes
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.EstadoDeAccion
@@ -86,10 +87,7 @@ fun FijoPantalla(e: FijoEstado, acciones: AccionesDeFijo, comprobantes: Comproba
         )
     }
     if (borrando) {
-        DialogoDeConfirmar(
-            stringResource(R.string.fijo_borrar_titulo, e.nombre), stringResource(R.string.fijo_borrar_texto), stringResource(R.string.fijo_conservar), stringResource(R.string.fijo_borrar),
-            alSeguir = { borrando = false }, alSalir = { borrando = false; acciones.alBorrar() },
-        )
+        DialogoDeBorrar(stringResource(R.string.fijo_borrar_titulo, e.nombre), null, alConservar = { borrando = false }, alBorrar = { borrando = false; acciones.alBorrar() })
     }
     // un comprobante que se está subiendo o quitando: no se guarda ni se borra todavía (el alta llegaría con el dueño ya borrado)
     val ocupadoConUnComprobante = comprobantes?.trabajando == true

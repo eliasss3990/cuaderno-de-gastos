@@ -1,6 +1,7 @@
 // La lista de atajos del viaje y la hoja para editar uno.
 package com.eliasgonzalez.cuadernodegastos.pantallas.atajos
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.DialogoDeBorrar
 import androidx.compose.runtime.getValue
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.HojaDeApp
 import androidx.compose.foundation.background
@@ -118,9 +119,9 @@ fun AtajosPantalla(estado: AtajosEstado, acciones: AccionesDeAtajos, soloLectura
             )
         }
         if (borrando) {
-            DialogoDeConfirmar(
-                stringResource(R.string.atajo_borrar_titulo, h.nombre), stringResource(R.string.atajo_borrar_texto), stringResource(R.string.fijo_conservar), stringResource(R.string.atajo_borrar_si),
-                alSeguir = { borrando = false }, alSalir = { borrando = false; acciones.alBorrar() },
+            DialogoDeBorrar(
+                stringResource(R.string.atajo_borrar_titulo, h.nombre), stringResource(R.string.atajo_borrar_texto),
+                alConservar = { borrando = false }, alBorrar = { borrando = false; acciones.alBorrar() },
             )
         }
     }
