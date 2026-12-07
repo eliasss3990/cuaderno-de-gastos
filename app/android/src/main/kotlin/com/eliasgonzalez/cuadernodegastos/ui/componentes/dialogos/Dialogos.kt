@@ -8,7 +8,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.eliasgonzalez.cuadernodegastos.R
 import androidx.compose.ui.window.DialogProperties
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 
@@ -36,6 +38,18 @@ fun DialogoDeApp(
         containerColor = Tema.colores.superficie,
         titleContentColor = Tema.colores.tinta,
         textContentColor = Tema.colores.dato,
+    )
+}
+
+/**
+ * Confirmar que se BORRA algo. Siempre dice qué se borra (el [titulo] con su nombre, o el [detalle] con sus datos), el alcance
+ * («para toda la familia») y que no se puede deshacer, con los mismos botones «Conservar» y «Borrar».
+ */
+@Composable
+fun DialogoDeBorrar(titulo: String, detalle: String?, alConservar: () -> Unit, alBorrar: () -> Unit) {
+    DialogoDeConfirmar(
+        titulo, listOfNotNull(detalle, stringResource(R.string.confirmar_alcance)).joinToString(" "),
+        stringResource(R.string.confirmar_conservar), stringResource(R.string.confirmar_borrar), alConservar, alBorrar,
     )
 }
 

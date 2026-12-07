@@ -45,6 +45,14 @@ class ComponentesComunesTest {
     }
 
     @Test
+    fun losBotonesDeLasConfirmacionesUsanLosTextosComunes() {
+        // «Conservar» y «Borrar» se escriben una sola vez (confirmar_conservar / confirmar_borrar): nada de uno por pantalla
+        val res = listOf("src/main/res/values/strings.xml", "android/src/main/res/values/strings.xml").map { File(it) }.first { it.isFile }.readText()
+        val propios = Regex("""<string name="(\w*(?:conservar|borrar_si))">""").findAll(res).map { it.groupValues[1] }.filter { it != "confirmar_conservar" }.toList()
+        assertEquals("usar confirmar_conservar / confirmar_borrar: $propios", emptyList<String>(), propios)
+    }
+
+    @Test
     fun losSelectoresDeMonedaYDePagoSalenDeLosComunes() {
         // SelectorDeMoneda / SelectorDePago: los mismos chips y textos en todos los formularios (el de gasto usa chips a lo ancho a propósito)
         val aMano = fuentes().filter { !it.path.replace('\\', '/').contains("/pantallas/comun/") }

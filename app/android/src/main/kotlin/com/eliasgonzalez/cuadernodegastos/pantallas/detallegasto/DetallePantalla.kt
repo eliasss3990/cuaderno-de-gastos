@@ -227,7 +227,7 @@ private fun TarjetaDeUbicacion(u: UbicacionEnPantalla?, editable: Boolean, accio
     if (quitando) {
         DialogoDeConfirmar(
             stringResource(R.string.ubicacion_quitar_titulo), stringResource(R.string.ubicacion_quitar_texto),
-            seguir = stringResource(R.string.ubicacion_conservar), salir = stringResource(R.string.ubicacion_quitar),
+            seguir = stringResource(R.string.confirmar_conservar), salir = stringResource(R.string.ubicacion_quitar),
             alSeguir = { quitando = false },
             alSalir = {
                 quitando = false

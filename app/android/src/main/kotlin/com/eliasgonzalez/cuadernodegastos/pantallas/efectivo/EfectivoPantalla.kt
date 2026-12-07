@@ -1,6 +1,7 @@
 // La hoja para cargar un movimiento de efectivo: ajustar el saldo, cambiar plata o retirar del cajero.
 package com.eliasgonzalez.cuadernodegastos.pantallas.efectivo
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.DialogoDeBorrar
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.SelectorDeMoneda
 import androidx.compose.runtime.getValue
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.HojaDeApp
@@ -69,9 +70,9 @@ fun HojaDeEfectivo(h: HojaDeMovimiento, acciones: AccionesDeEfectivo) {
     }
     // los diálogos van afuera de la hoja: adentro se dibujan de borde a borde, distintos a los de las demás pantallas
     if (borrando) {
-        DialogoDeConfirmar(
-            stringResource(R.string.efectivo_borrar_titulo), stringResource(R.string.efectivo_borrar_texto, h.resumen), stringResource(R.string.efectivo_conservar), stringResource(R.string.efectivo_borrar_si),
-            alSeguir = { borrando = false }, alSalir = { borrando = false; acciones.alBorrar() },
+        DialogoDeBorrar(
+            stringResource(R.string.efectivo_borrar_titulo), stringResource(R.string.efectivo_borrar_detalle, h.resumen),
+            alConservar = { borrando = false }, alBorrar = { borrando = false; acciones.alBorrar() },
         )
     }
     if (h.preguntar) {

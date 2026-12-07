@@ -108,7 +108,7 @@ fun TarjetaDeComprobantes(comprobantes: List<ComprobanteEnDetalle>, editable: Bo
         val nombre = c?.let { x -> val n = comprobantes.take(comprobantes.indexOf(x) + 1).count { it.esPdf == x.esPdf }; if (x.esPdf) stringResource(R.string.comprobante_pdf_n, n) else stringResource(R.string.comprobante_foto_n, n) }.orEmpty()
         DialogoDeConfirmar(
             stringResource(R.string.comprobante_quitar_titulo_n, nombre), stringResource(R.string.comprobante_quitar_texto),
-            seguir = stringResource(R.string.comprobante_conservar), salir = stringResource(if (c?.esPdf == true) R.string.comprobante_quitar_pdf else R.string.comprobante_quitar_foto),
+            seguir = stringResource(R.string.confirmar_conservar), salir = stringResource(if (c?.esPdf == true) R.string.comprobante_quitar_pdf else R.string.comprobante_quitar_foto),
             alSeguir = { quitando = null },
             alSalir = {
                 quitando = null
