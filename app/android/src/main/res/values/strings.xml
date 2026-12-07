@@ -228,6 +228,7 @@
     <string name="perfil_no_se_guardo">No se pudo guardar. Probá de nuevo.</string>
     <string name="perfil_salir_texto">Tenés cambios sin guardar en tu perfil.</string>
     <string name="ajustes_fila_detalle">Ubicación, comprobantes y versión</string>
+    <string name="sello_anotado">ANOTADO</string>
     <string name="ajustes_espacio">ESPACIO</string>
     <string name="ajustes_espacio_ocupan">Se pueden liberar: %1$s</string>
     <string name="ajustes_espacio_detalle">Los que ya están en el servidor se pueden borrar de acá</string>
