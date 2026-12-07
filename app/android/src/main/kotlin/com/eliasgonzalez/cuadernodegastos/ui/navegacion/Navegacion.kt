@@ -288,12 +288,17 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                 ciclo.addObserver(oyente)
                 onDispose { ciclo.removeObserver(oyente) }
             }
+            // lo que ocupan los comprobantes ya subidos: se vuelve a calcular al abrir y después de liberar
+            val alcanceDeAjustes = androidx.compose.runtime.rememberCoroutineScope()
+            var revisado by remember { mutableStateOf(0) }
+            val espacio by produceState(0L, revisado) { value = withContext(Dispatchers.IO) { runCatching { app.sincronizacion.espacioLiberable() }.getOrDefault(0L) } }
             val s1 = app.sincronizacion
             val perfilVm = viewModel { MiPerfilViewModel({ s1.lector(viaje) }, s1.cambios, { s1.credenciales(viaje)?.integrante }, { s1.guardarPlan(viaje, it) }) }
             val perfil by perfilVm.estado.collectAsState()
             AjustesPantalla(
-                AjustesEstado(ubicacion, permiso, soloWifi, modoSerio, vibrar, BuildConfig.VERSION_NAME, app.actualizador != null),
+                AjustesEstado(ubicacion, permiso, soloWifi, modoSerio, vibrar, BuildConfig.VERSION_NAME, app.actualizador != null, espacio),
                 AccionesDeAjustes(
+                    alLiberarEspacio = { alcanceDeAjustes.launch(Dispatchers.IO) { runCatching { app.sincronizacion.liberarEspacio() }; withContext(Dispatchers.Main) { revisado++ } } },
                     alVolver = { salirDe(nav, Rutas.AJUSTES) },
                     alCambiarUbicacion = { v -> app.ajustes.ubicacionActiva(v); app.ubicacion.alCambiarHabilitada(v) },
                     alCambiarModoSerio = app.ajustes::modoSerio,
