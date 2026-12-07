@@ -186,6 +186,15 @@
     <string name="efectivo_sin_movimientos">Todavía no hay movimientos de efectivo. Los cambios de plata, los retiros del cajero y los ajustes a mano aparecen acá.</string>
     <string name="efectivo_negativo">El saldo da negativo: seguramente falta anotar un cambio, un retiro o un ajuste.</string>
     <string name="ajustes_titulo">Ajustes</string>
+    <string name="final_lamina_de">Lámina %1$d de %2$d</string>
+    <string name="final_tarjeta_titulo">Tu resumen final está listo</string>
+    <string name="final_tarjeta_ver">Verlo</string>
+    <string name="final_ver_resumen">Ver resumen final</string>
+    <string name="final_no_se_pudo">No se pudo armar el resumen. Probá de nuevo.</string>
+    <string name="final_compartir">Compartir como imagen</string>
+    <string name="final_compartir_titulo">Compartir el resumen</string>
+    <string name="final_no_se_pudo_compartir">No se pudo preparar la imagen. Probá de nuevo.</string>
+    <string name="final_sin_gastos">Todavía no hay gastos para resumir.</string>
     <string name="ajustes_modo_serio">Modo serio</string>
     <string name="ajustes_modo_serio_detalle">Sin frases graciosas ni vibración</string>
     <string name="ajustes_vibrar">Vibrar al guardar</string>

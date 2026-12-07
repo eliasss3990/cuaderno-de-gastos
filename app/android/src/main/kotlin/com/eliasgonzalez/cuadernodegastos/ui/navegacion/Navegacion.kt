@@ -24,6 +24,8 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.ajustes.AccionesDeMiPerfil
 import com.eliasgonzalez.cuadernodegastos.pantallas.ajustes.MiPerfilViewModel
 import com.eliasgonzalez.cuadernodegastos.BuildConfig
 import com.eliasgonzalez.cuadernodegastos.pantallas.buscar.AccionesDeBuscar
+import com.eliasgonzalez.cuadernodegastos.pantallas.resumenfinal.ResumenFinalRuta
+import com.eliasgonzalez.cuadernodegastos.pantallas.resumenfinal.ResumenFinalViewModel
 import com.eliasgonzalez.cuadernodegastos.pantallas.efectivo.AccionesDeEfectivo
 import com.eliasgonzalez.cuadernodegastos.pantallas.efectivo.EfectivoViewModel
 import com.eliasgonzalez.cuadernodegastos.pantallas.viajes.AccionesDeViajes
@@ -316,6 +318,12 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     alGuardar = perfilVm::alGuardar, alCerrar = perfilVm::alCerrar, alSeguirEditando = perfilVm::alSeguirEditando, alDescartar = perfilVm::alDescartar,
                 ),
             )
+        }
+        composable(Rutas.RESUMEN_FINAL) { entrada ->
+            val viaje = entrada.arguments?.getString("viaje").orEmpty()
+            val s = app.sincronizacion
+            val vm = viewModel { ResumenFinalViewModel({ s.lector(viaje) }, s.cambios) }
+            ResumenFinalRuta(vm)
         }
         composable(Rutas.VIAJES) {
             val cambiosDeViajes by app.sincronizacion.cambios.collectAsState(0L)
@@ -663,6 +671,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                 ),
                 aviso, soloLectura = revocado != null, versionNueva = actualizacion?.version?.takeIf { revocado == null }, hayQueActualizar = rechazada && actualizador != null && revocado == null,
                 alVerCerrado = if (cerradoAhora) ({ paraCargar = false; viajeCerrado = true }) else null,
+                alVerResumenFinal = { nav.navigate(Rutas.resumenFinal(viaje)) },
                 atajoEnCurso = atajoEnCurso,
             )
             if (viajeCerrado) {
