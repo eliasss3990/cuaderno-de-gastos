@@ -1,6 +1,8 @@
 // La hoja del estado del viaje: planificado, en curso o cerrado, el motivo y lo que se puede hacer.
 package com.eliasgonzalez.cuadernodegastos.pantallas.viaje.estado
 
+import androidx.compose.runtime.getValue
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.HojaDeApp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -10,11 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -47,7 +46,7 @@ data class AccionesDeEstado(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HojaDeEstado(estado: EstadoEnHoja, acciones: AccionesDeEstado) {
-    ModalBottomSheet(onDismissRequest = acciones.alSalir, containerColor = Tema.colores.superficie, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    HojaDeApp(alCerrar = acciones.alSalir) {
         ContenidoDelEstado(estado, acciones)
     }
 }

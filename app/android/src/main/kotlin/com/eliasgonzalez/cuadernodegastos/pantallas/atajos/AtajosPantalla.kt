@@ -1,6 +1,8 @@
 // La lista de atajos del viaje y la hoja para editar uno.
 package com.eliasgonzalez.cuadernodegastos.pantallas.atajos
 
+import androidx.compose.runtime.getValue
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.HojaDeApp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,17 +23,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -109,17 +105,9 @@ fun AtajosPantalla(estado: AtajosEstado, acciones: AccionesDeAtajos, soloLectura
         }
     }
     estado.hoja?.let { h ->
-        val actual by rememberUpdatedState(h)
-        val toques by rememberUpdatedState(acciones)
-        // mientras guarda o con cambios sin guardar no se deja ocultar: con cambios se pregunta
-        val puedeOcultarse = remember {
-            { v: SheetValue ->
-                if (v != SheetValue.Hidden || !(actual.enviando || actual.hayCambios)) true else { toques.alCerrarHoja(); false }
-            }
-        }
-        val hojaDeAbajo = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = puedeOcultarse)
         var borrando by rememberSaveable { mutableStateOf(false) }
-        ModalBottomSheet(onDismissRequest = acciones.alCerrarHoja, containerColor = Tema.colores.superficie, sheetState = hojaDeAbajo) {
+        // mientras guarda o con cambios sin guardar no se deja ocultar: con cambios se pregunta
+        HojaDeApp(alCerrar = acciones.alCerrarHoja, protegida = h.enviando || h.hayCambios) {
             ContenidoDeLaHoja(h, acciones, estado.atajos.indexOfFirst { it.id == h.id }, estado.atajos.size, alPedirBorrar = { borrando = true })
         }
         // los diálogos van afuera de la hoja: adentro se dibujan de borde a borde, distintos a los de las demás pantallas

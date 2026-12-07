@@ -1,28 +1,52 @@
-// Los diálogos de la app, con sus colores (no los de Material por defecto).
+// Los diálogos de la app, con sus colores (no los de Material por defecto) y el mismo tamaño en todos.
 package com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos
 
-import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.ui.Modifier
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
+
+/**
+ * La base de todos los diálogos de la app: mismos colores, márgenes y tamaño. Con ancho propio (y no el de la plataforma)
+ * mide igual dentro y fuera de una hoja: dentro de una hoja el de la plataforma salía de borde a borde. Tiene un mínimo
+ * (si no, con títulos cortos queda angosto), un máximo y márgenes a los costados.
+ */
+@Composable
+fun DialogoDeApp(
+    alCerrar: () -> Unit,
+    titulo: @Composable () -> Unit,
+    texto: @Composable () -> Unit,
+    botonDeAccion: @Composable () -> Unit,
+    botonDeSalida: @Composable () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = alCerrar,
+        modifier = Modifier.padding(horizontal = 40.dp).widthIn(min = 280.dp, max = 560.dp),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+        title = titulo,
+        text = texto,
+        confirmButton = botonDeAccion,
+        dismissButton = botonDeSalida,
+        containerColor = Tema.colores.superficie,
+        titleContentColor = Tema.colores.tinta,
+        textContentColor = Tema.colores.dato,
+    )
+}
 
 /** Confirmar algo que se pierde (salir sin guardar): seguir a la derecha y la salida en rojo. */
 @Composable
 fun DialogoDeConfirmar(titulo: String, texto: String, seguir: String, salir: String, alSeguir: () -> Unit, alSalir: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = alSeguir,
-        // el mínimo de ancho de un diálogo (si no, con títulos cortos queda angosto)
-        modifier = Modifier.widthIn(min = 280.dp),
-        title = { Text(titulo) },
-        text = { Text(texto) },
-        confirmButton = { TextButton(onClick = alSeguir) { Text(seguir, color = Tema.colores.principal) } },
-        dismissButton = { TextButton(onClick = alSalir) { Text(salir, color = Tema.colores.error) } },
-        containerColor = Tema.colores.superficie,
-        titleContentColor = Tema.colores.tinta,
-        textContentColor = Tema.colores.dato,
+    DialogoDeApp(
+        alCerrar = alSeguir,
+        titulo = { Text(titulo) },
+        texto = { Text(texto) },
+        botonDeAccion = { TextButton(onClick = alSeguir) { Text(seguir, color = Tema.colores.principal) } },
+        botonDeSalida = { TextButton(onClick = alSalir) { Text(salir, color = Tema.colores.error) } },
     )
 }

@@ -1,6 +1,8 @@
 // La hoja para cargar un movimiento de efectivo: ajustar el saldo, cambiar plata o retirar del cajero.
 package com.eliasgonzalez.cuadernodegastos.pantallas.efectivo
 
+import androidx.compose.runtime.getValue
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.HojaDeApp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -11,16 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.setValue
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.BotonDePeligro
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -54,16 +50,8 @@ data class AccionesDeEfectivo(
 @Composable
 fun HojaDeEfectivo(h: HojaDeMovimiento, acciones: AccionesDeEfectivo) {
     var borrando by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
-    val actual by rememberUpdatedState(h)
-    val toques by rememberUpdatedState(acciones)
     // mientras guarda o con algo escrito no se deja ocultar: con algo escrito se pregunta
-    val puedeOcultarse = remember {
-        { v: SheetValue -> if (v != SheetValue.Hidden || !(actual.enviando || actual.hayCambios)) true else { toques.alCerrar(); false } }
-    }
-    ModalBottomSheet(
-        onDismissRequest = acciones.alCerrar, containerColor = Tema.colores.superficie,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = puedeOcultarse),
-    ) {
+    HojaDeApp(alCerrar = acciones.alCerrar, protegida = h.enviando || h.hayCambios) {
         Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(Tema.espacios.l), verticalArrangement = Arrangement.spacedBy(Tema.espacios.m)) {
             val (titulo, etiquetaA, boton, explica) = when (h.tipo) {
                 TipoDeHoja.AJUSTAR -> listOf(R.string.efectivo_ajustar_titulo, R.string.efectivo_ahora_tengo, R.string.efectivo_ajustar_guardar, R.string.efectivo_ajustar_explica)

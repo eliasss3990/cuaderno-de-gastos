@@ -1,0 +1,38 @@
+package com.eliasgonzalez.cuadernodegastos.ui
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.io.File
+
+/**
+ * Los diálogos y las hojas de la app salen de un solo lugar (ui/componentes/dialogos): así se ven y se comportan igual en todas las
+ * pantallas. Esta prueba falla si alguien vuelve a dibujar uno «a mano» con el de Material.
+ */
+class ComponentesComunesTest {
+    private fun fuentes(): List<File> {
+        val base = listOf("src/main/kotlin", "android/src/main/kotlin").map { File(it) }.first { it.isDirectory }
+        return base.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+    }
+
+    private fun usosFueraDe(carpeta: String, patron: Regex) =
+        fuentes().filter { !it.path.replace('\\', '/').contains("/$carpeta/") }.filter { patron.containsMatchIn(it.readText()) }.map { it.name }
+
+    @Test
+    fun laPruebaEncuentraLasFuentes() {
+        // si no las encontrara, las otras dos pasarían en vacío
+        org.junit.Assert.assertTrue(fuentes().size > 50)
+    }
+
+    @Test
+    fun losDialogosSeDibujanSoloConLaBaseComun() {
+        // el selector de fecha es el de Material y tiene su propia forma
+        val crudos = usosFueraDe("ui/componentes/dialogos", Regex("""\bAlertDialog\(""")).filter { it != "ElegirFecha.kt" }
+        assertEquals("usar DialogoDeApp o DialogoDeConfirmar: $crudos", emptyList<String>(), crudos)
+    }
+
+    @Test
+    fun lasHojasSeDibujanSoloConHojaDeApp() {
+        val crudas = usosFueraDe("ui/componentes/dialogos", Regex("""\bModalBottomSheet\("""))
+        assertEquals("usar HojaDeApp: $crudas", emptyList<String>(), crudas)
+    }
+}
