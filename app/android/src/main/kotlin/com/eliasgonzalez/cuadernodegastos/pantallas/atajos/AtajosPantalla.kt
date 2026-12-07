@@ -118,8 +118,22 @@ fun AtajosPantalla(estado: AtajosEstado, acciones: AccionesDeAtajos, soloLectura
             }
         }
         val hojaDeAbajo = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = puedeOcultarse)
+        var borrando by rememberSaveable { mutableStateOf(false) }
         ModalBottomSheet(onDismissRequest = acciones.alCerrarHoja, containerColor = Tema.colores.superficie, sheetState = hojaDeAbajo) {
-            ContenidoDeLaHoja(h, acciones, estado.atajos.indexOfFirst { it.id == h.id }, estado.atajos.size)
+            ContenidoDeLaHoja(h, acciones, estado.atajos.indexOfFirst { it.id == h.id }, estado.atajos.size, alPedirBorrar = { borrando = true })
+        }
+        // los diálogos van afuera de la hoja: adentro se dibujan de borde a borde, distintos a los de las demás pantallas
+        if (h.preguntar) {
+            DialogoDeConfirmar(
+                stringResource(R.string.plan_salir_titulo), stringResource(R.string.atajo_salir_texto), stringResource(R.string.plan_seguir), stringResource(R.string.plan_salir),
+                alSeguir = acciones.alSeguirEditando, alSalir = acciones.alDescartar,
+            )
+        }
+        if (borrando) {
+            DialogoDeConfirmar(
+                stringResource(R.string.atajo_borrar_titulo, h.nombre), stringResource(R.string.atajo_borrar_texto), stringResource(R.string.fijo_conservar), stringResource(R.string.atajo_borrar_si),
+                alSeguir = { borrando = false }, alSalir = { borrando = false; acciones.alBorrar() },
+            )
         }
     }
 }
@@ -142,8 +156,7 @@ private fun FilaDeAtajo(a: AtajoEnLista, alTocar: (() -> Unit)?) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ContenidoDeLaHoja(h: HojaDeAtajo, acciones: AccionesDeAtajos, lugar: Int = -1, cuantos: Int = 0) {
-    var borrando by rememberSaveable { mutableStateOf(false) }
+fun ContenidoDeLaHoja(h: HojaDeAtajo, acciones: AccionesDeAtajos, lugar: Int = -1, cuantos: Int = 0, alPedirBorrar: () -> Unit = {}) {
     val delNombre = h.error == R.string.atajo_falta_nombre
     val delMonto = h.error == R.string.atajo_falta_monto
     Column(
@@ -181,19 +194,7 @@ fun ContenidoDeLaHoja(h: HojaDeAtajo, acciones: AccionesDeAtajos, lugar: Int = -
         }
         h.error?.takeIf { !delNombre && !delMonto }?.let { Text(stringResource(it), style = Tema.texto.error, color = Tema.colores.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
         BotonPrincipal(stringResource(R.string.atajo_guardar), acciones.alGuardar, Modifier.fillMaxWidth(), accion = if (h.enviando) EstadoDeAccion.EN_CURSO else EstadoDeAccion.LISTA, textoEnCurso = stringResource(R.string.plan_guardando))
-        BotonDePeligro(stringResource(R.string.atajo_borrar), { if (!h.enviando) borrando = true }, Modifier.fillMaxWidth())
-    }
-    if (h.preguntar) {
-        DialogoDeConfirmar(
-            stringResource(R.string.plan_salir_titulo), stringResource(R.string.atajo_salir_texto), stringResource(R.string.plan_seguir), stringResource(R.string.plan_salir),
-            alSeguir = acciones.alSeguirEditando, alSalir = acciones.alDescartar,
-        )
-    }
-    if (borrando) {
-        DialogoDeConfirmar(
-            stringResource(R.string.atajo_borrar_titulo, h.nombre), stringResource(R.string.atajo_borrar_texto), stringResource(R.string.fijo_conservar), stringResource(R.string.atajo_borrar_si),
-            alSeguir = { borrando = false }, alSalir = { borrando = false; acciones.alBorrar() },
-        )
+        BotonDePeligro(stringResource(R.string.atajo_borrar), { if (!h.enviando) alPedirBorrar() }, Modifier.fillMaxWidth())
     }
 }
 

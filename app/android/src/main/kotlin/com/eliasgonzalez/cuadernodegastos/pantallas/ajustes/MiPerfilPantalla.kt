@@ -114,11 +114,12 @@ fun HojaDeMiPerfil(h: HojaDePerfil, acciones: AccionesDeMiPerfil) {
             h.error?.takeIf { !delApodo }?.let { Text(stringResource(it), style = Tema.texto.error, color = Tema.colores.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
             BotonPrincipal(stringResource(R.string.perfil_guardar), acciones.alGuardar, Modifier.fillMaxWidth(), accion = if (h.enviando) EstadoDeAccion.EN_CURSO else EstadoDeAccion.LISTA, textoEnCurso = stringResource(R.string.plan_guardando))
         }
-        if (h.preguntar) {
-            DialogoDeConfirmar(
-                stringResource(R.string.plan_salir_titulo), stringResource(R.string.perfil_salir_texto), stringResource(R.string.plan_seguir), stringResource(R.string.plan_salir),
-                alSeguir = acciones.alSeguirEditando, alSalir = acciones.alDescartar,
-            )
-        }
+    }
+    // el diálogo va afuera de la hoja: adentro se dibuja de borde a borde, distinto al de las demás pantallas
+    if (h.preguntar) {
+        DialogoDeConfirmar(
+            stringResource(R.string.plan_salir_titulo), stringResource(R.string.perfil_salir_texto), stringResource(R.string.plan_seguir), stringResource(R.string.plan_salir),
+            alSeguir = acciones.alSeguirEditando, alSalir = acciones.alDescartar,
+        )
     }
 }

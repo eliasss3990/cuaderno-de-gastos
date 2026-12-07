@@ -154,4 +154,128 @@ class EfectivoCargaTest {
         compose.onNodeWithText("Guardar cambio").performClick()
         assertEquals(1, guardo)
     }
+
+    private fun cargarCambio(): String {
+        val v = vm()
+        v.alAbrir(TipoDeHoja.CAMBIO, "PYG")
+        v.alCambiarMonto(0, "322000")
+        v.alCambiarMonto(1, "230,00")
+        v.alCambiarNota("Casa de cambio")
+        v.alGuardar()
+        return LectorDelViaje(almacen).movimientosDeEfectivo().single().id
+    }
+
+    @Test
+    fun tocarUnMovimientoLoAbreConSusDatosYSinCambiosNoMandaNadaNiPregunta() {
+        val id = cargarCambio()
+        mandadas.clear()
+        val v = vm()
+        v.alAbrirMovimiento(id)
+        val h = v.hoja.value!!
+        assertEquals(listOf(TipoDeHoja.CAMBIO, "PYG", "322.000", "BRL", "230,00", "Casa de cambio", id), listOf(h.tipo, h.monedaA, h.montoA, h.monedaB, h.montoB, h.nota, h.editando))
+        assertEquals(false, h.hayCambios)
+        v.alGuardar()
+        assertEquals(null, v.hoja.value)
+        assertEquals(emptyList<CambioDePlan>(), mandadas)
+        v.alAbrirMovimiento(id)
+        v.alCerrar()
+        assertEquals(null, v.hoja.value)
+    }
+
+    @Test
+    fun corregirManda_unSoloUpdate_conLoQueCambioYElMovimientoQuedaIgualDeAntiguo() {
+        val id = cargarCambio()
+        val cuandoAntes = LectorDelViaje(almacen).movimientosDeEfectivo().single().cuando
+        mandadas.clear()
+        val v = vm()
+        v.alAbrirMovimiento(id)
+        v.alCambiarMonto(1, "240,50")
+        assertEquals(true, v.hoja.value!!.hayCambios)
+        v.alCerrar()
+        assertEquals(true, v.hoja.value!!.preguntar)
+        v.alSeguirEditando()
+        bien = false
+        v.alGuardar()
+        assertEquals(R.string.efectivo_no_se_guardo, v.hoja.value!!.error)
+        bien = true
+        v.alGuardar()
+        assertEquals(null, v.hoja.value)
+        assertEquals(listOf("cashmove.update"), mandadas.map { it.tipo })
+        assertEquals(setOf("moneda_entra", "monto_entra_minor"), mandadas.single().payload.keys)
+        val m = LectorDelViaje(almacen).movimientosDeEfectivo().single()
+        assertEquals(listOf(24_050L, cuandoAntes), listOf(m.montoEntraMinor, m.cuando))
+    }
+
+    @Test
+    fun borrarEsDefinitivoYUnMovimientoQueYaNoEstaNoAbreLaHoja() {
+        val id = cargarCambio()
+        val v = vm()
+        v.alAbrirMovimiento(id)
+        bien = false
+        v.alBorrar()
+        assertEquals(R.string.efectivo_no_se_guardo, v.hoja.value!!.error)
+        bien = true
+        v.alBorrar()
+        assertEquals(null, v.hoja.value)
+        assertEquals(0, LectorDelViaje(almacen).movimientosDeEfectivo().size)
+        v.alAbrirMovimiento(id)
+        assertEquals(null, v.hoja.value)
+    }
+
+    @Test
+    fun unaMonedaDeshabilitadaDespuesSigueSiendoLaDelMovimientoAlCorregirlo() {
+        val id = cargarCambio()
+        op("currency.disable", "trip_currency", "BRL", """{"habilitada":0}""")
+        val v = vm()
+        v.alAbrirMovimiento(id)
+        val h = v.hoja.value!!
+        assertEquals(listOf("PYG", "BRL"), listOf(h.monedaA, h.monedaB))
+        assertEquals(true, h.monedas.any { it.codigo == "BRL" })
+    }
+
+    @Test
+    fun laHojaDeCorreccionOfreceBorrarYGuardarCambios() {
+        var borro = 0
+        val h = HojaDeMovimiento(TipoDeHoja.RETIRO, listOf(OpcionDeMoneda("BRL", "R$ Real")), "BRL", "100,00", editando = "x", inicial = listOf("BRL", "100,00", "", "", ""), resumen = "Retiro del cajero · Recibí R$ 100,00")
+        compose.setContent { TemaCuaderno { HojaDeEfectivo(h, AccionesDeEfectivo(alBorrar = { borro++ })) } }
+        compose.onNodeWithText("Guardar cambios").assertExists()
+        compose.onNodeWithText("Se anota con la hora de ahora.").assertDoesNotExist()
+        compose.onNodeWithText("Borrar movimiento").performClick()
+        compose.onNodeWithText("¿Borrar este movimiento?").assertExists()
+        // dice cuál es y que vale para toda la familia, como las demás confirmaciones de borrar
+        compose.onNodeWithText("Retiro del cajero · Recibí R$ 100,00", substring = true).assertExists()
+        compose.onNodeWithText("para toda la familia", substring = true).assertExists()
+        compose.onNodeWithText("Conservar").assertExists()
+        compose.onNodeWithText("Borrar").performClick()
+        assertEquals(1, borro)
+    }
+
+    @Test
+    fun conUnaSolaMonedaEnElPlanSePuedeCorregirUnAjuste() {
+        op("currency.disable", "trip_currency", "PYG", """{"habilitada":0}""")
+        val v = vm()
+        v.alAbrir(TipoDeHoja.AJUSTAR, "BRL")
+        v.alCambiarMonto(0, "300")
+        v.alGuardar()
+        val id = LectorDelViaje(almacen).movimientosDeEfectivo().single().id
+        v.alAbrirMovimiento(id)
+        val h = v.hoja.value!!
+        assertEquals(listOf("BRL", "300,00", id), listOf(h.monedaA, h.montoA, h.editando))
+        v.alCambiarMonto(0, "350")
+        v.alGuardar()
+        assertEquals(35_000L, LectorDelViaje(almacen).movimientosDeEfectivo().single().saldoAjusteMinor)
+    }
+
+    @Test
+    fun siOtroCelularBorroElMovimientoConLaHojaAbiertaCorregirAvisaYNoSePierdeEnSilencio() {
+        val id = cargarCambio()
+        val v = vm()
+        v.alAbrirMovimiento(id)
+        v.alCambiarMonto(1, "999")
+        op("cashmove.delete", "cash_movement", id, "{}")
+        mandadas.clear()
+        v.alGuardar()
+        assertEquals(R.string.efectivo_ya_no_esta, v.hoja.value!!.error)
+        assertEquals(emptyList<CambioDePlan>(), mandadas)
+    }
 }

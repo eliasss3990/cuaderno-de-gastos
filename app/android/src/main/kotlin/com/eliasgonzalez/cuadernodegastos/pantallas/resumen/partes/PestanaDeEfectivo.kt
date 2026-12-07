@@ -1,7 +1,9 @@
 // La pestaña Efectivo del Resumen: una tarjeta por moneda con su saldo y la lista de movimientos.
 package com.eliasgonzalez.cuadernodegastos.pantallas.resumen.partes
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,7 +33,7 @@ import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.IconoRedondo
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.Tarjeta
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 
-fun LazyListScope.pestanaDeEfectivo(e: EfectivoEnPantalla, alAbrir: (TipoDeHoja, String?) -> Unit = { _, _ -> }, puedeCargar: Boolean = true) {
+fun LazyListScope.pestanaDeEfectivo(e: EfectivoEnPantalla, alAbrir: (TipoDeHoja, String?) -> Unit = { _, _ -> }, puedeCargar: Boolean = true, alAbrirMovimiento: (String) -> Unit = {}) {
     if (e.tarjetas.isEmpty()) {
         item(key = "sin-monedas") { Texto(stringResource(R.string.efectivo_sin_monedas)) }
         return
@@ -54,7 +56,7 @@ fun LazyListScope.pestanaDeEfectivo(e: EfectivoEnPantalla, alAbrir: (TipoDeHoja,
                 Column {
                     e.movimientos.forEachIndexed { i, f ->
                         if (i > 0) HorizontalDivider(color = Tema.colores.linea)
-                        Movimiento(f)
+                        Movimiento(f, if (puedeCargar) ({ alAbrirMovimiento(f.id) }) else null)
                     }
                 }
             }
@@ -83,8 +85,8 @@ private fun TarjetaDeSaldo(t: TarjetaDeEfectivo, alAjustar: (() -> Unit)?) {
 }
 
 @Composable
-private fun Movimiento(f: FilaDeMovimiento) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = Tema.espacios.s).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tema.espacios.m)) {
+private fun Movimiento(f: FilaDeMovimiento, alTocar: (() -> Unit)?) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).let { if (alTocar != null) it.clickable(role = Role.Button, onClickLabel = stringResource(R.string.efectivo_corregir), onClick = alTocar) else it }.padding(vertical = Tema.espacios.s).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tema.espacios.m)) {
         Text(f.emoji, style = Tema.texto.grande, modifier = Modifier.clearAndSetSemantics {})
         Column(Modifier.weight(1f)) {
             Text(f.titulo, style = Tema.texto.fuerte, color = Tema.colores.tinta)

@@ -59,4 +59,50 @@ class CargaDeEfectivoTest {
         assertTrue(aplicar(CargaDeEfectivo.cambio("018f3a6e-5000-7000-8000-000000000008", "BRL", 100, "BRL", 100, ahora)) is Resultado.Rechazada)
         assertTrue(aplicar(CargaDeEfectivo.retiro("018f3a6e-5000-7000-8000-000000000007", "BRL", 0, ahora)) is Resultado.Rechazada)
     }
+
+    private val cambio = "018f3a6e-5000-7000-8000-000000000011"
+
+    private fun elCambio() = LectorDelViaje(a).movimientosDeEfectivo().single { it.id == cambio }
+
+    @Test
+    fun corregirManda_soloLoQueCambia_ConMonedaYMontoJuntosYSePuedeAplicar() {
+        aplicar(CargaDeEfectivo.cambio(cambio, "PYG", 322_000, "BRL", 23_000, ahora, "Casa de cambio"))
+        val antes = CargaDeEfectivo.como(elCambio())!!
+        assertTrue(CargaDeEfectivo.edicion(cambio, antes, antes).isEmpty())
+        // solo la nota: no viajan montos
+        val soloNota = CargaDeEfectivo.edicion(cambio, antes, antes.copy(nota = "  Otra  ")).single()
+        assertEquals(setOf("nota"), soloNota.payload.keys)
+        // un monto: viaja con su moneda, y el otro lado no
+        val monto = CargaDeEfectivo.edicion(cambio, antes, antes.copy(montoB = 24_000)).single()
+        assertEquals(setOf("moneda_entra", "monto_entra_minor"), monto.payload.keys)
+        aplicar(soloNota)
+        aplicar(monto)
+        val m = elCambio()
+        assertEquals(listOf("Otra", 24_000L, 322_000L), listOf(m.nota, m.montoEntraMinor, m.montoSaleMinor))
+        // vaciar la nota la borra
+        aplicar(CargaDeEfectivo.edicion(cambio, CargaDeEfectivo.como(elCambio())!!, CargaDeEfectivo.como(elCambio())!!.copy(nota = "  ")).single())
+        assertEquals(null, elCambio().nota)
+    }
+
+    @Test
+    fun corregirUnAjusteYUnRetiroTocaSusCamposYElTipoNoCambia() {
+        aplicar(CargaDeEfectivo.ajuste("018f3a6e-5000-7000-8000-000000000012", "PYG", 1_000, ahora))
+        val antes = CargaDeEfectivo.como(LectorDelViaje(a).movimientosDeEfectivo().single())!!
+        val c = CargaDeEfectivo.edicion("018f3a6e-5000-7000-8000-000000000012", antes, antes.copy(montoA = 0)).single()
+        assertEquals(setOf("moneda_ajuste", "saldo_ajuste_minor"), c.payload.keys)
+        assertTrue(aplicar(c) is Resultado.Aceptada)
+        assertEquals(0L, LectorDelViaje(a).movimientosDeEfectivo().single().saldoAjusteMinor)
+        try {
+            CargaDeEfectivo.edicion("x", antes, antes.copy(tipo = com.eliasgonzalez.cuadernodegastos.dominio.lecturas.TipoDeMovimiento.RETIRO))
+            throw AssertionError("tenía que fallar")
+        } catch (_: IllegalArgumentException) {
+        }
+    }
+
+    @Test
+    fun borrarEsDefinitivoYElMovimientoDejaDeVerse() {
+        aplicar(CargaDeEfectivo.retiro(cambio, "BRL", 10_000, ahora))
+        assertTrue(aplicar(CargaDeEfectivo.borrar(cambio).single()) is Resultado.Aceptada)
+        assertEquals(0, LectorDelViaje(a).movimientosDeEfectivo().size)
+    }
 }

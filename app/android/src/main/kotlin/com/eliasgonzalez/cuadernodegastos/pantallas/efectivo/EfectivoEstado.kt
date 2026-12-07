@@ -19,7 +19,15 @@ data class HojaDeMovimiento(
     val enviando: Boolean = false,
     val preguntar: Boolean = false,
     val error: Int? = null,
+    /** Corrigiendo un movimiento que ya existe: su id (null: uno nuevo). */
+    val editando: String? = null,
+    /** Corrigiendo: cómo estaba al abrir (monedas, montos y nota), para saber si cambió algo. */
+    val inicial: List<String>? = null,
+    /** Corrigiendo: qué movimiento es («Cambio · Entregué R$ 100,00 · recibí ₲ 110.000»), para decirlo al confirmar el borrado. */
+    val resumen: String = "",
 ) {
-    /** Hay algo escrito que se perdería al cerrar. */
-    val hayCambios: Boolean get() = montoA.isNotEmpty() || montoB.isNotEmpty() || nota.isNotBlank()
+    private val actual: List<String> get() = listOf(monedaA, montoA, monedaB, montoB, nota.trim())
+
+    /** Hay algo que se perdería al cerrar (corrigiendo: algo distinto de como estaba). */
+    val hayCambios: Boolean get() = if (inicial != null) actual != inicial else montoA.isNotEmpty() || montoB.isNotEmpty() || nota.isNotBlank()
 }
