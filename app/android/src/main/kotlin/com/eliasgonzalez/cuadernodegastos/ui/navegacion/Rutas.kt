@@ -18,6 +18,7 @@ object Rutas {
     const val CATEGORIAS = "categorias/{viaje}"
     const val BUSCAR = "buscar/{viaje}"
     const val VIAJES = "viajes"
+    const val RESUMEN_FINAL = "resumen-final/{viaje}"
     const val AJUSTES = "ajustes/{viaje}"
     const val ATAJOS = "atajos/{viaje}"
     const val FIJO = "fijo/{viaje}?id={id}"
@@ -44,6 +45,8 @@ object Rutas {
     fun categorias(viaje: String) = "categorias/$viaje"
 
     fun buscar(viaje: String) = "buscar/$viaje"
+
+    fun resumenFinal(viaje: String) = "resumen-final/$viaje"
 
     fun ajustes(viaje: String) = "ajustes/$viaje"
 

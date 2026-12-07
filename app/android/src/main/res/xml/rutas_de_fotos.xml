@@ -3,4 +3,6 @@
     <cache-path name="fotos" path="fotos/" />
     <!-- la copia de un comprobante que se abre con el visor del sistema -->
     <cache-path name="ver" path="ver/" />
+    <!-- la lámina del resumen final hecha imagen, para compartirla -->
+    <cache-path name="resumen" path="resumen/" />
 </paths>

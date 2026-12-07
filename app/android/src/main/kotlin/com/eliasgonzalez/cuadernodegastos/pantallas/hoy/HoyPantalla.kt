@@ -4,6 +4,7 @@ package com.eliasgonzalez.cuadernodegastos.pantallas.hoy
 
 import androidx.compose.foundation.lazy.items
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.FranjaDeCerrado
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.TarjetaDeResumenFinal
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.Espera
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.EsperaDelViaje
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.LocalSoloLectura
@@ -67,7 +68,7 @@ private val margenDelVacio = 32.dp
 
 
 @Composable
-fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos? = null, soloLectura: Boolean = false, versionNueva: String? = null, hayQueActualizar: Boolean = false, alVerCerrado: (() -> Unit)? = null, atajoEnCurso: Boolean = false) = CompositionLocalProvider(LocalSoloLectura provides soloLectura) {
+fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos? = null, soloLectura: Boolean = false, versionNueva: String? = null, hayQueActualizar: Boolean = false, alVerCerrado: (() -> Unit)? = null, alVerResumenFinal: (() -> Unit)? = null, atajoEnCurso: Boolean = false) = CompositionLocalProvider(LocalSoloLectura provides soloLectura) {
     Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
             BarraSuperior(if (estado.descargando || estado.noSePudoLeer) stringResource(R.string.tu_viaje) else estado.titulo, alTocarTitulo = acciones.alElegirViaje, descripcionDelTitulo = stringResource(R.string.hoy_cambiar_de_viaje)) {
                 // en la copia ya lo dice la franja, y el indicador largo le quitaría lugar al nombre
@@ -75,6 +76,7 @@ fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos
             }
             if (soloLectura) FranjaDeCopia(acciones.alSalirDeLaCopia)
             if (!soloLectura && alVerCerrado != null) FranjaDeCerrado(alVerCerrado)
+            if (!soloLectura && alVerCerrado != null && alVerResumenFinal != null) TarjetaDeResumenFinal(alVerResumenFinal)
             // el botón de cargar flota sobre la lista, justo encima de las pestañas (crezcan o no con la letra)
             Box(Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(Modifier.fillMaxSize().padding(horizontal = Tema.espacios.l)) {
