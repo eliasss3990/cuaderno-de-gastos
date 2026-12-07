@@ -105,4 +105,24 @@ class CargaDeEfectivoTest {
         assertTrue(aplicar(CargaDeEfectivo.borrar(cambio).single()) is Resultado.Aceptada)
         assertEquals(0, LectorDelViaje(a).movimientosDeEfectivo().size)
     }
+
+    @Test
+    fun cambiarElDiaConservaLaHoraNuncaVaAlFuturoYSeAplica() {
+        val zona = java.time.ZoneId.of("America/Asuncion")
+        // un retiro de hoy a la hora de ahora, pasado al día 16: misma hora, otro día
+        val ref = ahora - 3_600_000
+        val ayer = CargaDeEfectivo.cuandoEnDia("2027-02-16", ref, zona, ahora)
+        val h = { ms: Long -> java.time.Instant.ofEpochMilli(ms).atZone(zona) }
+        assertEquals(h(ref).toLocalTime(), h(ayer).toLocalTime())
+        assertEquals("2027-02-16", h(ayer).toLocalDate().toString())
+        // al día de hoy con una hora que todavía no llegó: queda en ahora, no en el futuro
+        assertEquals(ahora, CargaDeEfectivo.cuandoEnDia(h(ahora).toLocalDate().toString(), ahora + 3_600_000, zona, ahora))
+
+        aplicar(CargaDeEfectivo.retiro(cambio, "BRL", 10_000, ahora))
+        val antes = CargaDeEfectivo.como(elCambio())!!
+        val cambios = CargaDeEfectivo.edicion(cambio, antes, antes, cuando = ayer)
+        assertEquals(1, cambios.size)
+        assertTrue(aplicar(cambios.single()) is Resultado.Aceptada)
+        assertEquals(ayer, elCambio().cuando)
+    }
 }
