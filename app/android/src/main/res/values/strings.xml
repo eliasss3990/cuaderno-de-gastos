@@ -228,6 +228,19 @@
     <string name="perfil_no_se_guardo">No se pudo guardar. Probá de nuevo.</string>
     <string name="perfil_salir_texto">Tenés cambios sin guardar en tu perfil.</string>
     <string name="ajustes_fila_detalle">Ubicación, comprobantes y versión</string>
+    <string name="resumen_dia_barra">Hoy</string>
+    <string name="resumen_dia_gastaron">HOY GASTARON</string>
+    <string name="resumen_dia_previsto">CONTRA LO PREVISTO</string>
+    <string name="resumen_dia_mas_peso">LO QUE MÁS PESÓ</string>
+    <string name="resumen_dia_vacio">Hoy todavía no hay gastos anotados.</string>
+    <string name="resumen_dia_no_se_pudo">No se pudo armar el resumen del día. Probá de nuevo.</string>
+    <string name="resumen_dia_sin_viaje">Todavía no se bajó el viaje a este celular.</string>
+    <string name="resumen_dia_ver">Ver el resumen del día</string>
+    <string-array name="dia_frases">
+        <item>¡Otro día anotado! La billetera suspira 💸</item>
+        <item>Día cerrado, cuentas claras 🧾</item>
+        <item>Todo anotado, a descansar 😴</item>
+    </string-array>
     <string name="sello_anotado">ANOTADO</string>
     <string name="ajustes_espacio">ESPACIO</string>
     <string name="ajustes_espacio_ocupan">Se pueden liberar: %1$s</string>

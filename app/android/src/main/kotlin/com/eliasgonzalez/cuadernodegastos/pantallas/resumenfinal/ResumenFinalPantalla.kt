@@ -31,6 +31,8 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import kotlinx.coroutines.launch
 import android.widget.Toast
 import androidx.compose.runtime.Composable
+import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.ResumenFinalDelViaje
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.CalculoDelViajeViewModel
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
@@ -149,10 +151,10 @@ private fun Tarjeta(t: TarjetaDeLamina) {
 
 /** Calcula el resumen del viaje y lo muestra; sin gastos (o si no se pudo leer) lo dice en vez de dejar la pantalla vacía. */
 @Composable
-fun ResumenFinalRuta(vm: ResumenFinalViewModel) {
+fun ResumenFinalRuta(vm: CalculoDelViajeViewModel<ResumenFinalDelViaje>) {
     val d by vm.dato.collectAsState()
     val serio = LocalModoSerio.current
-    val estado = remember(d.resumen, serio) { d.resumen?.let { ArmadoDeResumenFinal.armar(it, serio) } }
+    val estado = remember(d.valor, serio) { d.valor?.let { ArmadoDeResumenFinal.armar(it, serio) } }
     val contexto = LocalContext.current
     val titulo = stringResource(R.string.final_compartir_titulo)
     val fallo = stringResource(R.string.final_no_se_pudo_compartir)
