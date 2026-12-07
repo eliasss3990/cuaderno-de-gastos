@@ -148,7 +148,7 @@ class EfectivoCargaTest {
     @Test
     fun laHojaMuestraSusCamposYElBotonGuarda() {
         var guardo = 0
-        val h = HojaDeMovimiento(TipoDeHoja.CAMBIO, listOf(OpcionDeMoneda("PYG", "₲ Guaraní"), OpcionDeMoneda("BRL", "R$ Real")), "PYG", "322.000", "BRL", "230,00")
+        val h = HojaDeMovimiento(TipoDeHoja.CAMBIO, listOf(OpcionDeMoneda("PYG", "₲ Guaraní"), OpcionDeMoneda("BRL", "R$ Real")), "PYG", "322.000", "BRL", "230,00", dia = "2027-02-18", hoy = "2027-02-18")
         compose.setContent { TemaCuaderno { HojaDeEfectivo(h, AccionesDeEfectivo(alGuardar = { guardo++ })) } }
         compose.onNodeWithText("Entregué").assertExists()
         compose.onNodeWithText("Recibí").assertExists()
@@ -237,10 +237,11 @@ class EfectivoCargaTest {
     @Test
     fun laHojaDeCorreccionOfreceBorrarYGuardarCambios() {
         var borro = 0
-        val h = HojaDeMovimiento(TipoDeHoja.RETIRO, listOf(OpcionDeMoneda("BRL", "R$ Real")), "BRL", "100,00", editando = "x", inicial = listOf("BRL", "100,00", "", "", ""), resumen = "Retiro del cajero · Recibí R$ 100,00")
+        val h = HojaDeMovimiento(TipoDeHoja.RETIRO, listOf(OpcionDeMoneda("BRL", "R$ Real")), "BRL", "100,00", editando = "x", inicial = listOf("BRL", "100,00", "", "", "", "2027-02-18"), dia = "2027-02-18", hoy = "2027-02-18", resumen = "Retiro del cajero · Recibí R$ 100,00")
         compose.setContent { TemaCuaderno { HojaDeEfectivo(h, AccionesDeEfectivo(alBorrar = { borro++ })) } }
         compose.onNodeWithText("Guardar cambios").assertExists()
-        compose.onNodeWithText("Se anota con la hora de ahora.").assertDoesNotExist()
+        // corrigiendo también se puede cambiar el día
+        compose.onNodeWithText("18 de febrero (hoy)", substring = true).assertExists()
         compose.onNodeWithText("Borrar movimiento").performClick()
         compose.onNodeWithText("¿Borrar este movimiento?").assertExists()
         // dice cuál es y que vale para toda la familia, como las demás confirmaciones de borrar
@@ -278,5 +279,55 @@ class EfectivoCargaTest {
         v.alGuardar()
         assertEquals(R.string.efectivo_ya_no_esta, v.hoja.value!!.error)
         assertEquals(emptyList<CambioDePlan>(), mandadas)
+    }
+
+    private fun cuandoGuardado() = LectorDelViaje(almacen).movimientosDeEfectivo().single().cuando
+
+    @Test
+    fun unMovimientoNuevoPuedeAnotarseEnUnDiaAnteriorConLaHoraDeAhora() {
+        val v = vm()
+        v.alAbrir(TipoDeHoja.RETIRO, "BRL")
+        assertEquals(v.hoja.value!!.hoy, v.hoja.value!!.dia)
+        v.alCambiarMonto(0, "100")
+        v.alElegirDia(java.time.LocalDate.parse(v.hoja.value!!.hoy).minusDays(2).toString())
+        v.alGuardar()
+        val zona = java.time.ZoneId.of("America/Asuncion")
+        val guardado = java.time.Instant.ofEpochMilli(cuandoGuardado()).atZone(zona)
+        assertEquals(java.time.Instant.ofEpochMilli(ahora).atZone(zona).toLocalDate().minusDays(2), guardado.toLocalDate())
+        assertEquals(java.time.Instant.ofEpochMilli(ahora).atZone(zona).toLocalTime(), guardado.toLocalTime())
+    }
+
+    @Test
+    fun corregirElMontoNoMuevePorSiSoloLaHoraDelAlta_YCorregirElDiaSiLoMueve() {
+        val v = vm()
+        v.alAbrir(TipoDeHoja.RETIRO, "BRL")
+        v.alCambiarMonto(0, "100")
+        v.alGuardar()
+        val alta = cuandoGuardado()
+        mandadas.clear()
+        v.alAbrirMovimiento("018f3a6e-5000-7000-8000-000000000001")
+        v.alCambiarMonto(0, "120")
+        v.alGuardar()
+        assertEquals(false, mandadas.single().payload.containsKey("cuando"))
+        assertEquals(alta, cuandoGuardado())
+
+        mandadas.clear()
+        v.alAbrirMovimiento("018f3a6e-5000-7000-8000-000000000001")
+        v.alElegirDia(java.time.LocalDate.parse(v.hoja.value!!.hoy).minusDays(1).toString())
+        v.alGuardar()
+        assertEquals(true, mandadas.single().payload.containsKey("cuando"))
+        assertEquals(alta - 86_400_000, cuandoGuardado())
+    }
+
+    @Test
+    fun cambiarSoloElDiaCuentaComoUnCambioYNoPermiteCerrarSinPreguntar() {
+        val v = vm()
+        v.alAbrir(TipoDeHoja.RETIRO, "BRL")
+        v.alCambiarMonto(0, "100")
+        v.alGuardar()
+        v.alAbrirMovimiento("018f3a6e-5000-7000-8000-000000000001")
+        assertEquals(false, v.hoja.value!!.hayCambios)
+        v.alElegirDia(java.time.LocalDate.parse(v.hoja.value!!.hoy).minusDays(1).toString())
+        assertEquals(true, v.hoja.value!!.hayCambios)
     }
 }

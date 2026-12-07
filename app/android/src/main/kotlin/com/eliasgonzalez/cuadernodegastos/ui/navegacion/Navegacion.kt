@@ -804,7 +804,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                 viajeCerrado = cerradoDelResumen,
                 accionesDeEfectivo = AccionesDeEfectivo(
                     alAbrir = efectivoVm::alAbrir, alElegirMoneda = efectivoVm::alElegirMoneda, alCambiarMonto = efectivoVm::alCambiarMonto, alCambiarNota = efectivoVm::alCambiarNota,
-                    alGuardar = efectivoVm::alGuardar, alBorrar = efectivoVm::alBorrar, alAbrirMovimiento = efectivoVm::alAbrirMovimiento, alCerrar = efectivoVm::alCerrar, alSeguirEditando = efectivoVm::alSeguirEditando, alDescartar = efectivoVm::alDescartar,
+                    alGuardar = efectivoVm::alGuardar, alBorrar = efectivoVm::alBorrar, alElegirDia = efectivoVm::alElegirDia, alAbrirMovimiento = efectivoVm::alAbrirMovimiento, alCerrar = efectivoVm::alCerrar, alSeguirEditando = efectivoVm::alSeguirEditando, alDescartar = efectivoVm::alDescartar,
                 ),
             )
         }
