@@ -1,6 +1,8 @@
 // Lo que muestran la lista de atajos y la hoja de uno.
 package com.eliasgonzalez.cuadernodegastos.pantallas.atajos
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.OpcionDeMoneda
+
 data class AtajoEnLista(val id: String, val nombre: String, val detalle: String, val monto: String, val emoji: String, val color: String)
 
 data class OpcionDeCategoria(val id: String, val nombre: String, val emoji: String)
@@ -14,7 +16,7 @@ data class HojaDeAtajo(
     val metodo: String?,
     val lugar: String,
     /** Las monedas del viaje y las categorías elegibles. */
-    val monedas: List<String> = emptyList(),
+    val monedas: List<OpcionDeMoneda> = emptyList(),
     val categorias: List<OpcionDeCategoria> = emptyList(),
     val enviando: Boolean = false,
     val hayCambios: Boolean = false,

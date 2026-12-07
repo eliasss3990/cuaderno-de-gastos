@@ -1,6 +1,8 @@
 // El formulario de un gasto fijo: monto por unidad × cantidad, si ya se pagó y cómo.
 package com.eliasgonzalez.cuadernodegastos.pantallas.fijos
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.SelectorDePago
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.SelectorDeMoneda
 import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.ComprobantesEnPantalla
 import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.TarjetaDeComprobantes
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.EstadoDeAccion
@@ -42,7 +44,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.eliasgonzalez.cuadernodegastos.R
-import com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto.METODOS_DE_PAGO
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.BarraSuperior
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.IconoDeBarra
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.BotonDePeligro
@@ -112,11 +113,7 @@ fun FijoPantalla(e: FijoEstado, acciones: AccionesDeFijo, comprobantes: Comproba
                         for (c in e.categorias) ChipDeOpcion(c.nombre, c.id == e.categoria, { acciones.alElegirCategoria(c.id) }, emoji = c.emoji, desmarcable = true)
                     }
                 }
-                if (e.monedas.size > 1) {
-                    FlowRow(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
-                        for (m in e.monedas) ChipDeOpcion(m.texto, m.codigo == e.moneda, { acciones.alElegirMoneda(m.codigo) })
-                    }
-                }
+                SelectorDeMoneda(e.monedas, e.moneda, acciones.alElegirMoneda)
                 CampoDeTexto(
                     stringResource(R.string.fijo_monto), e.monto, acciones.alCambiarMonto, error = error("monto"), accion = ImeAction.Next, pedidoDeFoco = focoDelMonto,
                     prefijo = { Text("${e.simbolo} ", style = Tema.texto.valorDeCampo, color = Tema.colores.apagado) },
@@ -139,9 +136,7 @@ fun FijoPantalla(e: FijoEstado, acciones: AccionesDeFijo, comprobantes: Comproba
                     ChipDeOpcion(stringResource(R.string.fijo_pagado), e.pagado, { acciones.alElegirEstado(true) })
                 }
                 Text(stringResource(R.string.fijo_como), style = Tema.texto.etiqueta, color = Tema.colores.etiqueta)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
-                    for (m in METODOS_DE_PAGO) ChipDeOpcion(m.texto, m.codigo == e.metodo, { acciones.alElegirMetodo(m.codigo) }, desmarcable = true)
-                }
+                SelectorDePago(e.metodo, acciones.alElegirMetodo)
                 if (e.metodo == "CREDITO" || e.metodo == "DEBITO") CampoDeTexto(stringResource(R.string.fijo_alias), e.alias, acciones.alCambiarAlias, largoMaximo = MAXIMO_CORTO, accion = ImeAction.Next)
                 CampoDeTexto(stringResource(R.string.fijo_lugar), e.lugar, acciones.alCambiarLugar, largoMaximo = MAXIMO_CORTO, mayusculas = true, accion = ImeAction.Next)
                 CampoDeTexto(stringResource(R.string.gasto_nota), e.nota, acciones.alCambiarNota, largoMaximo = MAXIMO_NOTA, unaLinea = false, lineasMinimas = 2)

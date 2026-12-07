@@ -1,12 +1,11 @@
 // La hoja para cargar un movimiento de efectivo: ajustar el saldo, cambiar plata o retirar del cajero.
 package com.eliasgonzalez.cuadernodegastos.pantallas.efectivo
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.SelectorDeMoneda
 import androidx.compose.runtime.getValue
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.HojaDeApp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -21,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.selectableGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -30,7 +28,6 @@ import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.BotonPrincipal
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.EstadoDeAccion
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.campos.CampoDeTexto
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.DialogoDeConfirmar
-import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.ChipDeOpcion
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 
 data class AccionesDeEfectivo(
@@ -46,7 +43,7 @@ data class AccionesDeEfectivo(
     val alDescartar: () -> Unit = {},
 )
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HojaDeEfectivo(h: HojaDeMovimiento, acciones: AccionesDeEfectivo) {
     var borrando by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
@@ -85,15 +82,10 @@ fun HojaDeEfectivo(h: HojaDeMovimiento, acciones: AccionesDeEfectivo) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Campo(indice: Int, etiqueta: String, moneda: String, monto: String, h: HojaDeMovimiento, acciones: AccionesDeEfectivo) {
     Column(verticalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
-        if (h.monedas.size > 1) {
-            FlowRow(Modifier.fillMaxWidth().semantics { selectableGroup() }, horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
-                for (m in h.monedas) ChipDeOpcion(m.texto, m.codigo == moneda, { acciones.alElegirMoneda(indice, m.codigo) })
-            }
-        }
+        SelectorDeMoneda(h.monedas, moneda) { acciones.alElegirMoneda(indice, it) }
         CampoDeTexto(etiqueta, monto, { acciones.alCambiarMonto(indice, it) }, teclado = KeyboardType.Decimal, accion = ImeAction.Next)
     }
 }

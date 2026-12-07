@@ -1,6 +1,7 @@
 // Cargar un movimiento de efectivo: ajustar el saldo, cambiar plata o retirar del cajero.
 package com.eliasgonzalez.cuadernodegastos.pantallas.efectivo
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.opcionDeMoneda
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.eliasgonzalez.cuadernodegastos.R
@@ -11,7 +12,6 @@ import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CambioDePlan
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.TipoDeMovimiento
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeEfectivo
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.LectorDelViaje
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.Formatos
 import com.eliasgonzalez.cuadernodegastos.pantallas.resumen.ArmadoDeEfectivo
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -54,7 +54,7 @@ class EfectivoViewModel(
                     val a = monedaInicial?.takeIf { it in monedas } ?: habilitadas.first().moneda.codigo
                     val b = habilitadas.map { it.moneda.codigo }.firstOrNull { it != a } ?: a
                     idDelMovimiento = nuevoId()
-                    HojaDeMovimiento(tipo, habilitadas.map { OpcionDeMoneda(it.moneda.codigo, "${it.moneda.simbolo} ${Formatos.nombreDeMoneda(it.moneda.codigo)}") }, a, monedaB = b)
+                    HojaDeMovimiento(tipo, habilitadas.map { opcionDeMoneda(it.moneda) }, a, monedaB = b)
                 }.getOrNull()
             }
             _hoja.value = h
@@ -91,7 +91,7 @@ class EfectivoViewModel(
                     // «Recibí» solo cuenta en un cambio; con una sola moneda en el plan no hay otra distinta (no es un error)
                     val otra = b.monedaB ?: delPlan.map { it.moneda.codigo }.firstOrNull { it != b.monedaA } ?: b.monedaA
                     HojaDeMovimiento(
-                        tipo, delPlan.map { OpcionDeMoneda(it.moneda.codigo, "${it.moneda.simbolo} ${Formatos.nombreDeMoneda(it.moneda.codigo)}") },
+                        tipo, delPlan.map { opcionDeMoneda(it.moneda) },
                         b.monedaA, montoA, otra, montoB, nota,
                         resumen = ArmadoDeEfectivo.fila(m, monedas, ahoraMs(), java.time.ZoneId.of(l.viaje()?.zonaHoraria ?: "UTC")).let { "${it.titulo} · ${it.detalle}" },
                         editando = id, inicial = listOf(b.monedaA, montoA, otra, montoB, nota.trim()),

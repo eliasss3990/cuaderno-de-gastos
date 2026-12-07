@@ -1,6 +1,7 @@
 // La búsqueda: se vuelve a calcular cuando cambia lo escrito o llega un cambio del viaje.
 package com.eliasgonzalez.cuadernodegastos.pantallas.buscar
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.METODOS_DE_PAGO
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Dinero
@@ -8,7 +9,6 @@ import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Busqueda
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.CriteriosDeBusqueda
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.LectorDelViaje
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.ListaDeGastos
-import com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto.METODOS_DE_PAGO
 import com.eliasgonzalez.cuadernodegastos.pantallas.gastos.ArmadoDeGastos
 import com.eliasgonzalez.cuadernodegastos.pantallas.hoy.ArmadoDeHoy
 import kotlinx.coroutines.CoroutineDispatcher
