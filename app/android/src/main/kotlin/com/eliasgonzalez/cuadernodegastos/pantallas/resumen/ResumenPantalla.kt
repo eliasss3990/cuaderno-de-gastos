@@ -5,6 +5,7 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.comun.AvisoDeGastos
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.AvisoDeAbajo
 import androidx.compose.ui.Alignment
 import com.eliasgonzalez.cuadernodegastos.pantallas.resumen.partes.TarjetaDeLugar
+import com.eliasgonzalez.cuadernodegastos.pantallas.resumen.partes.pestanaDeEfectivo
 import androidx.compose.runtime.key
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
@@ -70,6 +71,7 @@ fun ResumenPantalla(estado: ResumenEstado, moneda: String?, acciones: AccionesDe
         val pestanas = @Composable { m: Modifier ->
             ChipDeOpcion(stringResource(R.string.resumen_totales), pestana == 0, { acciones.alElegirPestana(0) }, m, llenar = true)
             ChipDeOpcion(stringResource(R.string.resumen_lugares), pestana == 1, { acciones.alElegirPestana(1) }, m, llenar = true)
+            ChipDeOpcion(stringResource(R.string.resumen_efectivo), pestana == 2, { acciones.alElegirPestana(2) }, m, llenar = true)
         }
         val ancho = Modifier.fillMaxWidth().padding(horizontal = Tema.espacios.l).padding(bottom = Tema.espacios.s).selectableGroup()
         if (LocalDensity.current.fontScale >= 1.3f) {
@@ -78,7 +80,7 @@ fun ResumenPantalla(estado: ResumenEstado, moneda: String?, acciones: AccionesDe
             Row(ancho, horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) { pestanas(Modifier.weight(1f)) }
         }
         // cada pestaña recuerda hasta dónde se bajó
-        val desplazamientos = listOf(rememberLazyListState(), rememberLazyListState())
+        val desplazamientos = listOf(rememberLazyListState(), rememberLazyListState(), rememberLazyListState())
         Box(Modifier.weight(1f).fillMaxWidth()) {
             key(pestana) {
             LazyColumn(
@@ -95,6 +97,11 @@ fun ResumenPantalla(estado: ResumenEstado, moneda: String?, acciones: AccionesDe
                     return@LazyColumn
                 }
                 if (estado.cargando) return@LazyColumn
+                if (pestana == 2) {
+                    pestanaDeEfectivo(estado.efectivo)
+                    item(key = "final-efectivo") { Box(Modifier.heightIn(min = Tema.espacios.xs)) }
+                    return@LazyColumn
+                }
                 if (pestana == 1) {
                     if (estado.lugares.isEmpty()) {
                         item { Text(stringResource(R.string.lugares_vacio), style = Tema.texto.cuerpo, color = Tema.colores.apagado, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 32.dp)) }
