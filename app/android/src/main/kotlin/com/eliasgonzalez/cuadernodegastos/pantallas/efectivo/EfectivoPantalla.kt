@@ -2,6 +2,7 @@
 package com.eliasgonzalez.cuadernodegastos.pantallas.efectivo
 
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.DialogoDeBorrar
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.CampoDeDia
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.SelectorDeMoneda
 import androidx.compose.runtime.getValue
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.HojaDeApp
@@ -38,6 +39,7 @@ data class AccionesDeEfectivo(
     val alCambiarNota: (String) -> Unit = {},
     val alGuardar: () -> Unit = {},
     val alBorrar: () -> Unit = {},
+    val alElegirDia: (String) -> Unit = {},
     val alAbrirMovimiento: (String) -> Unit = {},
     val alCerrar: () -> Unit = {},
     val alSeguirEditando: () -> Unit = {},
@@ -59,8 +61,7 @@ fun HojaDeEfectivo(h: HojaDeMovimiento, acciones: AccionesDeEfectivo) {
             Text(stringResource(titulo), style = Tema.texto.tituloDeBarra, color = Tema.colores.tinta)
             Campo(0, stringResource(etiquetaA), h.monedaA, h.montoA, h, acciones)
             if (h.tipo == TipoDeHoja.CAMBIO) Campo(1, stringResource(R.string.efectivo_recibi), h.monedaB, h.montoB, h, acciones)
-            // corrigiendo, la hora es la del alta y no se toca
-            if (h.editando == null) Text(stringResource(R.string.efectivo_cuando_ahora), style = Tema.texto.aviso, color = Tema.colores.apagado)
+            CampoDeDia(h.dia, h.hoy, h.hoy, stringResource(R.string.efectivo_dia), stringResource(R.string.efectivo_dia_pregunta), stringResource(if (h.tipo == TipoDeHoja.AJUSTAR) R.string.efectivo_dia_ayuda_ajuste else R.string.efectivo_dia_ayuda), acciones.alElegirDia)
             CampoDeTexto(stringResource(R.string.efectivo_nota), h.nota, acciones.alCambiarNota, accion = ImeAction.Done, largoMaximo = 200)
             Text(stringResource(explica), style = Tema.texto.aviso, color = Tema.colores.apagado)
             h.error?.let { Text(stringResource(it), style = Tema.texto.error, color = Tema.colores.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }

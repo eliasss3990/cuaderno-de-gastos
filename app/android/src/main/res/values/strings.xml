@@ -169,7 +169,10 @@
     <string name="efectivo_entregue">Entregué</string>
     <string name="efectivo_recibi">Recibí</string>
     <string name="efectivo_nota">Nota (opcional)</string>
-    <string name="efectivo_cuando_ahora">Se anota con la hora de ahora.</string>
+    <string name="efectivo_dia">Día</string>
+    <string name="efectivo_dia_pregunta">¿Qué día fue?</string>
+    <string name="efectivo_dia_ayuda_ajuste">Tenías este saldo ese día: lo anotado después se suma o se resta. La hora se conserva.</string>
+    <string name="efectivo_dia_ayuda">Si lo anotás tarde, cambiá el día. La hora se conserva.</string>
     <string name="efectivo_ajustar_guardar">Guardar ajuste</string>
     <string name="efectivo_retiro_guardar">Guardar retiro</string>
     <string name="efectivo_cambio_guardar">Guardar cambio</string>

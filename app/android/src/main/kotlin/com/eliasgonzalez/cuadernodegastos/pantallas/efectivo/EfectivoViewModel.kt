@@ -40,6 +40,10 @@ class EfectivoViewModel(
     private var antes: BorradorDeMovimiento? = null
     private var abriendo = false
 
+    // la zona del viaje y el momento con que se abrió el movimiento que se corrige (para conservar su hora al cambiarle el día)
+    private var zona: java.time.ZoneId = java.time.ZoneId.of("UTC")
+    private var cuandoAntes = 0L
+
     /** [monedaInicial]: la de la tarjeta desde la que se abrió, si fue desde una. */
     fun alAbrir(tipo: TipoDeHoja, monedaInicial: String? = null) {
         if (_hoja.value != null || abriendo) return
@@ -51,10 +55,12 @@ class EfectivoViewModel(
                     val habilitadas = lector().monedas().filter { it.habilitada }
                     if (habilitadas.isEmpty()) return@runCatching null
                     monedas = habilitadas.associate { it.moneda.codigo to it.moneda }
+                    zona = java.time.ZoneId.of(lector().viaje()?.zonaHoraria ?: "UTC")
+                    val hoy = java.time.Instant.ofEpochMilli(ahoraMs()).atZone(zona).toLocalDate().toString()
                     val a = monedaInicial?.takeIf { it in monedas } ?: habilitadas.first().moneda.codigo
                     val b = habilitadas.map { it.moneda.codigo }.firstOrNull { it != a } ?: a
                     idDelMovimiento = nuevoId()
-                    HojaDeMovimiento(tipo, habilitadas.map { opcionDeMoneda(it.moneda) }, a, monedaB = b)
+                    HojaDeMovimiento(tipo, habilitadas.map { opcionDeMoneda(it.moneda) }, a, monedaB = b, dia = hoy, hoy = hoy)
                 }.getOrNull()
             }
             _hoja.value = h
@@ -80,6 +86,10 @@ class EfectivoViewModel(
                     fun texto(minor: Long, codigo: String) = Dinero.textoDeEntrada(minor, monedas.getValue(codigo))
                     antes = b
                     idDelMovimiento = id
+                    zona = java.time.ZoneId.of(l.viaje()?.zonaHoraria ?: "UTC")
+                    cuandoAntes = m.cuando
+                    val dia = java.time.Instant.ofEpochMilli(m.cuando).atZone(zona).toLocalDate().toString()
+                    val hoy = java.time.Instant.ofEpochMilli(ahoraMs()).atZone(zona).toLocalDate().toString()
                     val tipo = when (b.tipo) {
                         TipoDeMovimiento.AJUSTE -> TipoDeHoja.AJUSTAR
                         TipoDeMovimiento.RETIRO -> TipoDeHoja.RETIRO
@@ -94,7 +104,7 @@ class EfectivoViewModel(
                         tipo, delPlan.map { opcionDeMoneda(it.moneda) },
                         b.monedaA, montoA, otra, montoB, nota,
                         resumen = ArmadoDeEfectivo.fila(m, monedas, ahoraMs(), java.time.ZoneId.of(l.viaje()?.zonaHoraria ?: "UTC")).let { "${it.titulo} · ${it.detalle}" },
-                        editando = id, inicial = listOf(b.monedaA, montoA, otra, montoB, nota.trim()),
+                        editando = id, inicial = listOf(b.monedaA, montoA, otra, montoB, nota.trim(), dia), dia = dia, hoy = hoy, diaInicial = dia,
                     )
                 }.getOrNull()
             }
@@ -126,6 +136,8 @@ class EfectivoViewModel(
         val t = Dinero.formatearEntrada(texto, m)
         if (campo == 0) h.copy(montoA = t) else h.copy(montoB = t)
     }
+
+    fun alElegirDia(dia: String) = cambiar { it.copy(dia = dia) }
 
     fun alCambiarNota(texto: String) = cambiar { it.copy(nota = texto.take(200)) }
 
@@ -184,10 +196,12 @@ class EfectivoViewModel(
                         // otro celular pudo borrarlo con la hoja abierta: una corrección sobre uno borrado se perdería sin aviso
                         if (lector().movimientosDeEfectivo().none { it.id == h.editando }) return@runCatching null
                         val despues = BorradorDeMovimiento(previo.tipo, h.monedaA, a, if (previo.tipo == TipoDeMovimiento.CAMBIO) h.monedaB else null, if (previo.tipo == TipoDeMovimiento.CAMBIO) b else null, h.nota)
-                        val cambios = CargaDeEfectivo.edicion(h.editando, previo, despues)
+                        // el día solo se toca si cambió: así una corrección de monto no mueve la hora del alta
+                        val cuandoNuevo = if (h.dia != h.diaInicial) CargaDeEfectivo.cuandoEnDia(h.dia, cuandoAntes, zona, ahoraMs()) else null
+                        val cambios = CargaDeEfectivo.edicion(h.editando, previo, despues, cuandoNuevo)
                         return@runCatching cambios.isEmpty() || guardar(cambios)
                     }
-                    val cuando = ahoraMs()
+                    val cuando = CargaDeEfectivo.cuandoEnDia(h.dia, ahoraMs(), zona, ahoraMs())
                     val c = when (h.tipo) {
                         TipoDeHoja.AJUSTAR -> CargaDeEfectivo.ajuste(idDelMovimiento, h.monedaA, a, cuando, h.nota)
                         TipoDeHoja.RETIRO -> CargaDeEfectivo.retiro(idDelMovimiento, h.monedaA, a, cuando, h.nota)

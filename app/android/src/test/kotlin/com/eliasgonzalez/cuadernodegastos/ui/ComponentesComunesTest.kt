@@ -37,6 +37,14 @@ class ComponentesComunesTest {
     }
 
     @Test
+    fun elDiaConHoyYAyerSeEscribeSoloEnCampoDeDia() {
+        // «(hoy)» y «(ayer)» junto a una fecha: un solo campo común, no uno por pantalla
+        val sueltas = fuentes().filter { it.readText().contains("gasto_hoy_entre_parentesis") || it.readText().contains("gasto_ayer_entre_parentesis") }.map { it.name }
+            .filter { it != "CampoDeDia.kt" }
+        assertEquals("usar CampoDeDia: $sueltas", emptyList<String>(), sueltas)
+    }
+
+    @Test
     fun losCamposDeMontoLeenYEscribenSoloConLasFuncionesDeDinero() {
         // minorEscrito / textoDeEntrada / enOtraMoneda: una sola forma de leer, escribir y cambiar de moneda un monto tipeado
         val sueltas = fuentes().filter { it.path.replace('\\', '/').contains("/pantallas/") }
