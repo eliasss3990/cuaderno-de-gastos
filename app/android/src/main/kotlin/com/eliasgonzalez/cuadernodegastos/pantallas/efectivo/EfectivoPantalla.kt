@@ -16,6 +16,8 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.BotonDePeligro
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -41,6 +43,8 @@ data class AccionesDeEfectivo(
     val alCambiarMonto: (Int, String) -> Unit = { _, _ -> },
     val alCambiarNota: (String) -> Unit = {},
     val alGuardar: () -> Unit = {},
+    val alBorrar: () -> Unit = {},
+    val alAbrirMovimiento: (String) -> Unit = {},
     val alCerrar: () -> Unit = {},
     val alSeguirEditando: () -> Unit = {},
     val alDescartar: () -> Unit = {},
@@ -49,6 +53,7 @@ data class AccionesDeEfectivo(
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun HojaDeEfectivo(h: HojaDeMovimiento, acciones: AccionesDeEfectivo) {
+    var borrando by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     val actual by rememberUpdatedState(h)
     val toques by rememberUpdatedState(acciones)
     // mientras guarda o con algo escrito no se deja ocultar: con algo escrito se pregunta
@@ -68,18 +73,27 @@ fun HojaDeEfectivo(h: HojaDeMovimiento, acciones: AccionesDeEfectivo) {
             Text(stringResource(titulo), style = Tema.texto.tituloDeBarra, color = Tema.colores.tinta)
             Campo(0, stringResource(etiquetaA), h.monedaA, h.montoA, h, acciones)
             if (h.tipo == TipoDeHoja.CAMBIO) Campo(1, stringResource(R.string.efectivo_recibi), h.monedaB, h.montoB, h, acciones)
-            Text(stringResource(R.string.efectivo_cuando_ahora), style = Tema.texto.aviso, color = Tema.colores.apagado)
+            // corrigiendo, la hora es la del alta y no se toca
+            if (h.editando == null) Text(stringResource(R.string.efectivo_cuando_ahora), style = Tema.texto.aviso, color = Tema.colores.apagado)
             CampoDeTexto(stringResource(R.string.efectivo_nota), h.nota, acciones.alCambiarNota, accion = ImeAction.Done, largoMaximo = 200)
             Text(stringResource(explica), style = Tema.texto.aviso, color = Tema.colores.apagado)
             h.error?.let { Text(stringResource(it), style = Tema.texto.error, color = Tema.colores.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
-            BotonPrincipal(stringResource(boton), acciones.alGuardar, Modifier.fillMaxWidth(), accion = if (h.enviando) EstadoDeAccion.EN_CURSO else EstadoDeAccion.LISTA, textoEnCurso = stringResource(R.string.plan_guardando))
+            BotonPrincipal(stringResource(if (h.editando != null) R.string.efectivo_guardar_cambios else boton), acciones.alGuardar, Modifier.fillMaxWidth(), accion = if (h.enviando) EstadoDeAccion.EN_CURSO else EstadoDeAccion.LISTA, textoEnCurso = stringResource(R.string.plan_guardando))
+            if (h.editando != null) BotonDePeligro(stringResource(R.string.efectivo_borrar), { if (!h.enviando) borrando = true }, Modifier.fillMaxWidth())
         }
-        if (h.preguntar) {
-            DialogoDeConfirmar(
-                stringResource(R.string.plan_salir_titulo), stringResource(R.string.efectivo_salir_texto), stringResource(R.string.plan_seguir), stringResource(R.string.plan_salir),
-                alSeguir = acciones.alSeguirEditando, alSalir = acciones.alDescartar,
-            )
-        }
+    }
+    // los diálogos van afuera de la hoja: adentro se dibujan de borde a borde, distintos a los de las demás pantallas
+    if (borrando) {
+        DialogoDeConfirmar(
+            stringResource(R.string.efectivo_borrar_titulo), stringResource(R.string.efectivo_borrar_texto, h.resumen), stringResource(R.string.efectivo_conservar), stringResource(R.string.efectivo_borrar_si),
+            alSeguir = { borrando = false }, alSalir = { borrando = false; acciones.alBorrar() },
+        )
+    }
+    if (h.preguntar) {
+        DialogoDeConfirmar(
+            stringResource(R.string.plan_salir_titulo), stringResource(R.string.efectivo_salir_texto), stringResource(R.string.plan_seguir), stringResource(R.string.plan_salir),
+            alSeguir = acciones.alSeguirEditando, alSalir = acciones.alDescartar,
+        )
     }
 }
 

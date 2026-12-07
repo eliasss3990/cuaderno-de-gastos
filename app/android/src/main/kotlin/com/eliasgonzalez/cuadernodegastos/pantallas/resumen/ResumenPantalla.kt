@@ -103,7 +103,7 @@ fun ResumenPantalla(estado: ResumenEstado, moneda: String?, acciones: AccionesDe
                 if (estado.cargando) return@LazyColumn
                 if (pestana == 2) {
                     // con el viaje cerrado no se cargan movimientos (la ingesta los rechaza)
-                    pestanaDeEfectivo(estado.efectivo, accionesDeEfectivo.alAbrir, puedeCargar = !soloLectura && !viajeCerrado)
+                    pestanaDeEfectivo(estado.efectivo, accionesDeEfectivo.alAbrir, puedeCargar = !soloLectura && !viajeCerrado, alAbrirMovimiento = accionesDeEfectivo.alAbrirMovimiento)
                     item(key = "final-efectivo") { Box(Modifier.heightIn(min = Tema.espacios.xs)) }
                     return@LazyColumn
                 }

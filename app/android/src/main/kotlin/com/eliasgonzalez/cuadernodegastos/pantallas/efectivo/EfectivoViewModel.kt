@@ -7,10 +7,13 @@ import com.eliasgonzalez.cuadernodegastos.R
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Dinero
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Moneda
 import com.eliasgonzalez.cuadernodegastos.dominio.base.ResultadoParseo
+import com.eliasgonzalez.cuadernodegastos.dominio.gastos.BorradorDeMovimiento
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CambioDePlan
+import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.TipoDeMovimiento
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeEfectivo
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.LectorDelViaje
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.Formatos
+import com.eliasgonzalez.cuadernodegastos.pantallas.resumen.ArmadoDeEfectivo
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,11 +36,15 @@ class EfectivoViewModel(
     private var monedas: Map<String, Moneda> = emptyMap()
     // el mismo id en cada intento: reintentar tras un fallo no carga dos veces el movimiento
     private var idDelMovimiento = ""
+
+    /** Corrigiendo: cómo estaba el movimiento al abrir. */
+    private var antes: BorradorDeMovimiento? = null
     private var abriendo = false
 
     /** [monedaInicial]: la de la tarjeta desde la que se abrió, si fue desde una. */
     fun alAbrir(tipo: TipoDeHoja, monedaInicial: String? = null) {
         if (_hoja.value != null || abriendo) return
+        antes = null
         abriendo = true
         viewModelScope.launch {
             val h = withContext(hilo) {
@@ -49,6 +56,47 @@ class EfectivoViewModel(
                     val b = habilitadas.map { it.moneda.codigo }.firstOrNull { it != a } ?: a
                     idDelMovimiento = nuevoId()
                     HojaDeMovimiento(tipo, habilitadas.map { OpcionDeMoneda(it.moneda.codigo, "${it.moneda.simbolo} ${Formatos.nombreDeMoneda(it.moneda.codigo)}") }, a, monedaB = b)
+                }.getOrNull()
+            }
+            _hoja.value = h
+            abriendo = false
+        }
+    }
+
+    /** Tocar un movimiento de la lista: se abre con sus datos para corregirlo o borrarlo. */
+    fun alAbrirMovimiento(id: String) {
+        if (_hoja.value != null || abriendo) return
+        abriendo = true
+        viewModelScope.launch {
+            val h = withContext(hilo) {
+                runCatching {
+                    val l = lector()
+                    val m = l.movimientosDeEfectivo().firstOrNull { it.id == id } ?: return@runCatching null
+                    val b = CargaDeEfectivo.como(m) ?: return@runCatching null
+                    // las monedas del movimiento van aunque se hayan deshabilitado después (si no, no se vería cuál tiene)
+                    val usadas = listOfNotNull(b.monedaA, b.monedaB)
+                    val delPlan = l.monedas().filter { it.habilitada || it.moneda.codigo in usadas }
+                    monedas = delPlan.associate { it.moneda.codigo to it.moneda }
+                    if (usadas.any { it !in monedas }) return@runCatching null
+                    fun texto(minor: Long, codigo: String) = monedas.getValue(codigo).let { Dinero.formatearEntrada(Dinero.formatearNumero(minor, it.decimales), it) }
+                    antes = b
+                    idDelMovimiento = id
+                    val tipo = when (b.tipo) {
+                        TipoDeMovimiento.AJUSTE -> TipoDeHoja.AJUSTAR
+                        TipoDeMovimiento.RETIRO -> TipoDeHoja.RETIRO
+                        TipoDeMovimiento.CAMBIO -> TipoDeHoja.CAMBIO
+                    }
+                    val montoA = texto(b.montoA, b.monedaA)
+                    val montoB = b.monedaB?.let { texto(b.montoB!!, it) }.orEmpty()
+                    val nota = b.nota.orEmpty()
+                    // «Recibí» solo cuenta en un cambio; con una sola moneda en el plan no hay otra distinta (no es un error)
+                    val otra = b.monedaB ?: delPlan.map { it.moneda.codigo }.firstOrNull { it != b.monedaA } ?: b.monedaA
+                    HojaDeMovimiento(
+                        tipo, delPlan.map { OpcionDeMoneda(it.moneda.codigo, "${it.moneda.simbolo} ${Formatos.nombreDeMoneda(it.moneda.codigo)}") },
+                        b.monedaA, montoA, otra, montoB, nota,
+                        resumen = ArmadoDeEfectivo.fila(m, monedas, ahoraMs(), java.time.ZoneId.of(l.viaje()?.zonaHoraria ?: "UTC")).let { "${it.titulo} · ${it.detalle}" },
+                        editando = id, inicial = listOf(b.monedaA, montoA, otra, montoB, nota.trim()),
+                    )
                 }.getOrNull()
             }
             _hoja.value = h
@@ -89,6 +137,18 @@ class EfectivoViewModel(
         return minor.takeIf { it > 0 || permiteCero }
     }
 
+    /** Borrar el movimiento que se está corrigiendo: es definitivo (la hoja ya pidió confirmación). */
+    fun alBorrar() {
+        val h = _hoja.value ?: return
+        val id = h.editando ?: return
+        if (h.enviando) return
+        _hoja.value = h.copy(enviando = true, error = null)
+        viewModelScope.launch {
+            val ok = withContext(hilo) { runCatching { guardar(CargaDeEfectivo.borrar(id)) }.getOrDefault(false) }
+            _hoja.value = if (ok) null else h.copy(enviando = false, error = R.string.efectivo_no_se_guardo)
+        }
+    }
+
     fun alCerrar() {
         val h = _hoja.value ?: return
         if (h.enviando) return
@@ -118,8 +178,18 @@ class EfectivoViewModel(
         }
         _hoja.value = h.copy(enviando = true, error = null)
         viewModelScope.launch {
+            // null: el movimiento ya no está (otro celular lo borró)
             val ok = withContext(hilo) {
                 runCatching {
+                    // corrigiendo: solo lo que cambió (la hora y el tipo no se tocan)
+                    val previo = antes
+                    if (h.editando != null && previo != null) {
+                        // otro celular pudo borrarlo con la hoja abierta: una corrección sobre uno borrado se perdería sin aviso
+                        if (lector().movimientosDeEfectivo().none { it.id == h.editando }) return@runCatching null
+                        val despues = BorradorDeMovimiento(previo.tipo, h.monedaA, a, if (previo.tipo == TipoDeMovimiento.CAMBIO) h.monedaB else null, if (previo.tipo == TipoDeMovimiento.CAMBIO) b else null, h.nota)
+                        val cambios = CargaDeEfectivo.edicion(h.editando, previo, despues)
+                        return@runCatching cambios.isEmpty() || guardar(cambios)
+                    }
                     val cuando = ahoraMs()
                     val c = when (h.tipo) {
                         TipoDeHoja.AJUSTAR -> CargaDeEfectivo.ajuste(idDelMovimiento, h.monedaA, a, cuando, h.nota)
@@ -129,7 +199,11 @@ class EfectivoViewModel(
                     guardar(listOf(c))
                 }.getOrDefault(false)
             }
-            _hoja.value = if (ok) null else h.copy(enviando = false, error = R.string.efectivo_no_se_guardo)
+            _hoja.value = when (ok) {
+                true -> null
+                null -> h.copy(enviando = false, error = R.string.efectivo_ya_no_esta)
+                else -> h.copy(enviando = false, error = R.string.efectivo_no_se_guardo)
+            }
         }
     }
 }
