@@ -26,14 +26,14 @@ class SelectoresTest {
     @Test
     fun laMonedaSeOfreceConSimboloYNombreEnTodosLadosYConUnaSolaNoHayQueElegir() {
         assertEquals(OpcionDeMoneda("BRL", "R$ Real"), opcionDeMoneda(Moneda("BRL", 2, "R$")))
-        compose.setContent { TemaCuaderno { SelectorDeMoneda(listOf(pyg), "PYG") {} } }
+        compose.setContent { TemaCuaderno { SelectorDeMoneda(listOf(pyg), "PYG", {}) } }
         compose.onNodeWithText("₲ Guaraní").assertDoesNotExist()
     }
 
     @Test
     fun conVariasMonedasSeEligeTocandoUna() {
         var elegida = ""
-        compose.setContent { TemaCuaderno { SelectorDeMoneda(listOf(pyg, brl), "PYG") { elegida = it } } }
+        compose.setContent { TemaCuaderno { SelectorDeMoneda(listOf(pyg, brl), "PYG", { elegida = it }) } }
         compose.onNodeWithText("R$ Real").performClick()
         assertEquals("BRL", elegida)
     }
@@ -41,10 +41,33 @@ class SelectoresTest {
     @Test
     fun laFormaDePagoSeOfreceEnElOrdenDeSiempreYTocarElElegidoLoSaca() {
         val tocados = mutableListOf<String>()
-        compose.setContent { TemaCuaderno { SelectorDePago("PIX") { tocados += it } } }
+        compose.setContent { TemaCuaderno { SelectorDePago("PIX", { tocados += it }) } }
         compose.onNodeWithText("Efectivo").performClick()
         compose.onNodeWithText("Pix").performClick()
         assertEquals(listOf("EFECTIVO", "PIX"), tocados)
         assertEquals(listOf("EFECTIVO", "CREDITO", "DEBITO", "PIX", "TRANSFERENCIA", "OTRO"), METODOS_DE_PAGO.map { it.codigo })
+    }
+
+    @Test
+    fun plegadoMuestraLosCuatroMasComunesElElegidoYOtrasFormas() {
+        compose.setContent { TemaCuaderno { SelectorDePago("TRANSFERENCIA", {}, plegado = true) } }
+        compose.onNodeWithText("Efectivo").assertExists()
+        compose.onNodeWithText("Pix").assertExists()
+        // el elegido se ve aunque esté entre las plegadas
+        compose.onNodeWithText("Transferencia o QR").assertExists()
+        compose.onNodeWithText("Otro").assertDoesNotExist()
+        compose.onNodeWithText("Otras formas").performClick()
+        compose.onNodeWithText("Otro").assertExists()
+        compose.onNodeWithText("Otras formas").assertDoesNotExist()
+    }
+
+    @Test
+    fun aLoAnchoReparteLasMonedasEnUnaFilaYSiguenElegibles() {
+        var elegida = ""
+        val pyg = OpcionDeMoneda("PYG", "₲ Guaraní")
+        val brl = OpcionDeMoneda("BRL", "R$ Real")
+        compose.setContent { TemaCuaderno { SelectorDeMoneda(listOf(pyg, brl), "PYG", { elegida = it }, aLoAncho = true) } }
+        compose.onNodeWithText("R$ Real").performClick()
+        assertEquals("BRL", elegida)
     }
 }
