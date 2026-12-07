@@ -6,6 +6,7 @@ package com.eliasgonzalez.cuadernodegastos.dominio.lecturas
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeGastos
 import com.eliasgonzalez.cuadernodegastos.dominio.base.EstadoViaje
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Moneda
+import com.eliasgonzalez.cuadernodegastos.dominio.operaciones.IntervaloCierre
 import com.eliasgonzalez.cuadernodegastos.dominio.operaciones.Validacion
 import com.eliasgonzalez.cuadernodegastos.dominio.sincronizacion.Cola
 import com.eliasgonzalez.cuadernodegastos.dominio.sincronizacion.EstadoOp
@@ -76,6 +77,9 @@ class LectorDelViaje(private val cola: Cola) {
     }
 
     /** El viaje, o null si todavía no bajó su alta. */
+    /** Desde cuándo está cerrado a mano el viaje (ms epoch UTC); null si no lo está. */
+    fun cerradoAManoDesde(): Long? = cola.intervalosDeCierre().lastOrNull { it.hastaMs == null && it.causa == IntervaloCierre.Causa.MANUAL }?.desdeMs
+
     fun viaje(): Viaje? {
         val id = cola.idDelViaje() ?: return null
         val c = cola.entidadesDe("trip")[id] ?: return null

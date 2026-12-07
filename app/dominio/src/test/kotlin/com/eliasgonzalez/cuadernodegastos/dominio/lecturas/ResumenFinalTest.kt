@@ -100,4 +100,15 @@ class ResumenFinalTest {
         // si la moneda entra por sus fijos, no inventa un promedio de gasto por día
         if (pyg != null) assertNull(pyg.promedioMinor)
     }
+
+    @Test
+    fun unViajeCerradoAManoSinFechaDeFinNoSigueSumandoDias() {
+        gasto(40_000, "BRL", "2027-02-16")
+        // sin fecha de fin y cerrado a mano el 18: el 21 sigue valiendo 4 días (15 al 18), no 7
+        op("trip.update", "trip", "018f3a6e-1000-7000-8000-000000000001", """{"fecha_fin":null,"estado_manual":"CERRADO"}""")
+        val r = ResumenFinal.armar(LectorDelViaje(a), despues)!!
+        assertEquals(4, r.dias)
+        // 40.000 repartidos en 4 días
+        assertEquals(10_000L, r.monedas.single { it.moneda.codigo == "BRL" }.promedioMinor)
+    }
 }

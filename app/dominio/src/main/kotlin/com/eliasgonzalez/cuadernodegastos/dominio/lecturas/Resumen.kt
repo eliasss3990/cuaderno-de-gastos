@@ -64,7 +64,9 @@ object Resumen {
         val monedas = lector.monedas().filter { it.habilitada || it.moneda.codigo in conAlgo }
         val categorias = lector.categorias().associateBy { it.id }
         val integrantes = lector.integrantes().associateBy { it.id }
-        val dias = dias(viaje, hoy, diario.map { it.diaImputado })
+        // un viaje cerrado a mano deja de sumar días el día que se cerró (si no, el promedio y «N días» cambiarían solos)
+        val cierre = lector.cerradoAManoDesde()?.takeIf { viaje.estadoManual == EstadoViaje.CERRADO }?.let { EstadoDelViaje.diaEn(it, viaje.zonaHoraria) }
+        val dias = dias(viaje, hoy, diario.map { it.diaImputado }, cierre)
 
         val detalles = monedas.map { m ->
             val suyos = diario.filter { it.moneda == m.moneda.codigo }
@@ -108,10 +110,10 @@ object Resumen {
 
     // desde el inicio (sin inicio, desde el primer gasto) hasta hoy sin pasar el fin (un gasto fechado después cuenta como
     // gastado pero no suma días); con un tope por si una fecha mal puesta pide años de días
-    private fun dias(v: Viaje, hoy: String, conGasto: List<String>): List<String> {
+    private fun dias(v: Viaje, hoy: String, conGasto: List<String>, cierre: String?): List<String> {
         val desde = v.fechaInicio ?: conGasto.filter { it <= hoy }.minOrNull() ?: return emptyList()
         val fin = v.fechaFin?.takeIf { v.estadoManual != EstadoViaje.EN_CURSO }
-        val hasta = if (fin != null && hoy > fin) fin else hoy
+        val hasta = listOfNotNull(if (fin != null && hoy > fin) fin else hoy, cierre).min()
         if (desde > hasta) return emptyList()
         val ultimo = LocalDate.parse(hasta)
         val primero = maxOf(LocalDate.parse(desde), ultimo.minusDays(MAXIMO_DE_DIAS - 1))
