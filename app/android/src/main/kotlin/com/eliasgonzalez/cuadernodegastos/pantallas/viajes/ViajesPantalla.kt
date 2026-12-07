@@ -1,6 +1,7 @@
 // La hoja para elegir viaje y la pantalla con todos los viajes (los cerrados, de solo lectura).
 package com.eliasgonzalez.cuadernodegastos.pantallas.viajes
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.HojaDeApp
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,10 +19,8 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -84,7 +83,7 @@ private fun BotonCrear(alTocar: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SelectorDeViaje(viajes: List<ViajeEnPantalla>, acciones: AccionesDeViajes, alCerrar: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = alCerrar, containerColor = Tema.colores.superficie, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    HojaDeApp(alCerrar = alCerrar) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(Tema.espacios.l), verticalArrangement = Arrangement.spacedBy(Tema.espacios.m)) {
             Text(stringResource(R.string.viajes_tus_viajes), style = Tema.texto.tituloDeBarra, color = Tema.colores.tinta)
             // los cerrados están en «Viajes anteriores» (salvo el que se está viendo)

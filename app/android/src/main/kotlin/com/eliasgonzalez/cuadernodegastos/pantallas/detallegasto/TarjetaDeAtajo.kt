@@ -1,14 +1,14 @@
 // «Guardar como atajo» en el detalle de un gasto.
 package com.eliasgonzalez.cuadernodegastos.pantallas.detallegasto
 
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.AlertDialog
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.DialogoDeApp
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -46,15 +46,15 @@ fun TarjetaDeAtajo(sugerido: String, mensaje: Int?, alGuardar: (String) -> Unit)
         }
     }
     if (eligiendo) {
-        AlertDialog(
-            onDismissRequest = { eligiendo = false },
-            title = { Text(stringResource(R.string.atajo_nombre_titulo)) },
-            text = {
+        DialogoDeApp(
+            alCerrar = { eligiendo = false },
+            titulo = { Text(stringResource(R.string.atajo_nombre_titulo)) },
+            texto = {
                 Column {
                     CampoDeTexto(stringResource(R.string.atajo_nombre), nombre, { nombre = it }, largoMaximo = CargaDeAtajos.LARGO_DEL_NOMBRE, accion = ImeAction.Done)
                 }
             },
-            confirmButton = {
+            botonDeAccion = {
                 TextButton({
                     if (nombre.isNotBlank()) {
                         eligiendo = false
@@ -62,7 +62,7 @@ fun TarjetaDeAtajo(sugerido: String, mensaje: Int?, alGuardar: (String) -> Unit)
                     }
                 }, enabled = nombre.isNotBlank()) { Text(stringResource(R.string.atajo_guardar), color = Tema.colores.principal) }
             },
-            dismissButton = { TextButton({ eligiendo = false }) { Text(stringResource(R.string.cancelar), color = Tema.colores.apagado) } },
+            botonDeSalida = { TextButton({ eligiendo = false }) { Text(stringResource(R.string.cancelar), color = Tema.colores.apagado) } },
         )
     }
 }
