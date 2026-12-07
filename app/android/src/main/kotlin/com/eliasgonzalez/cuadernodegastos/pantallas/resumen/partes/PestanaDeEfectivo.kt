@@ -10,11 +10,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import com.eliasgonzalez.cuadernodegastos.pantallas.efectivo.TipoDeHoja
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.BotonSecundario
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -27,12 +31,18 @@ import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.IconoRedondo
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.Tarjeta
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 
-fun LazyListScope.pestanaDeEfectivo(e: EfectivoEnPantalla) {
+fun LazyListScope.pestanaDeEfectivo(e: EfectivoEnPantalla, alAbrir: (TipoDeHoja, String?) -> Unit = { _, _ -> }, puedeCargar: Boolean = true) {
     if (e.tarjetas.isEmpty()) {
         item(key = "sin-monedas") { Texto(stringResource(R.string.efectivo_sin_monedas)) }
         return
     }
-    for (t in e.tarjetas) item(key = "efectivo:${t.codigo}") { TarjetaDeSaldo(t) }
+    for (t in e.tarjetas) item(key = "efectivo:${t.codigo}") { TarjetaDeSaldo(t, if (puedeCargar) ({ alAbrir(TipoDeHoja.AJUSTAR, t.codigo) }) else null) }
+    if (puedeCargar) item(key = "botones") {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
+            BotonSecundario(stringResource(R.string.efectivo_cambie_plata), { alAbrir(TipoDeHoja.CAMBIO, null) }, Modifier.weight(1f))
+            BotonSecundario(stringResource(R.string.efectivo_saque_cajero), { alAbrir(TipoDeHoja.RETIRO, null) }, Modifier.weight(1f))
+        }
+    }
     item(key = "movimientos-titulo") {
         Text(stringResource(R.string.efectivo_movimientos), style = Tema.texto.fuerte, color = Tema.colores.tinta, modifier = Modifier.semantics { heading() }.padding(top = Tema.espacios.s))
     }
@@ -58,7 +68,7 @@ private fun Texto(t: String) {
 }
 
 @Composable
-private fun TarjetaDeSaldo(t: TarjetaDeEfectivo) {
+private fun TarjetaDeSaldo(t: TarjetaDeEfectivo, alAjustar: (() -> Unit)?) {
     Tarjeta {
         Column(verticalArrangement = Arrangement.spacedBy(Tema.espacios.xs), modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
             Text(t.titulo, style = Tema.texto.cuerpo, color = Tema.colores.apagado)
@@ -67,6 +77,8 @@ private fun TarjetaDeSaldo(t: TarjetaDeEfectivo) {
             Text(t.detalle, style = Tema.texto.aviso, color = Tema.colores.apagado)
             if (t.negativo) Text(stringResource(R.string.efectivo_negativo), style = Tema.texto.aviso, color = Tema.colores.error)
         }
+        val descripcion = stringResource(R.string.efectivo_ajustar_de, t.titulo)
+        alAjustar?.let { TextButton(it, Modifier.heightIn(min = 48.dp).semantics { contentDescription = descripcion }) { Text(stringResource(R.string.efectivo_ajustar), style = Tema.texto.fuerte, color = Tema.colores.principal) } }
     }
 }
 

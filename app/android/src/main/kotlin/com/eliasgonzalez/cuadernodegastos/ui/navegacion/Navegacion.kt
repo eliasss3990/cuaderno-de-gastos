@@ -24,6 +24,8 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.ajustes.AccionesDeMiPerfil
 import com.eliasgonzalez.cuadernodegastos.pantallas.ajustes.MiPerfilViewModel
 import com.eliasgonzalez.cuadernodegastos.BuildConfig
 import com.eliasgonzalez.cuadernodegastos.pantallas.buscar.AccionesDeBuscar
+import com.eliasgonzalez.cuadernodegastos.pantallas.efectivo.AccionesDeEfectivo
+import com.eliasgonzalez.cuadernodegastos.pantallas.efectivo.EfectivoViewModel
 import com.eliasgonzalez.cuadernodegastos.pantallas.viajes.AccionesDeViajes
 import com.eliasgonzalez.cuadernodegastos.pantallas.viajes.ArmadoDeViajes
 import com.eliasgonzalez.cuadernodegastos.pantallas.viajes.SelectorDeViaje
@@ -763,6 +765,9 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
             val contexto = LocalContext.current
             val vm = viewModel { ResumenViewModel({ s.lector(viaje) }, s.cambios, s.estados.map { it[viaje] }) }
             val e by vm.estado.collectAsState()
+            val efectivoVm = viewModel { EfectivoViewModel({ s.lector(viaje) }, { s.ahora(viaje) }, { s.guardarPlan(viaje, it) }, { Ids.nuevo() }) }
+            val hojaDeEfectivo by efectivoVm.hoja.collectAsState()
+            val cerradoDelResumen by cerradoDelViaje(app, viaje)
             ResumenPantalla(
                 e, monedaDelResumen,
                 AccionesDeResumen(
@@ -786,6 +791,12 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     },
                 ),
                 soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado, pestana = pestanaDelResumen, lugaresAbiertos = lugaresAbiertos, aviso = aviso,
+                efectivoHoja = hojaDeEfectivo,
+                viajeCerrado = cerradoDelResumen,
+                accionesDeEfectivo = AccionesDeEfectivo(
+                    alAbrir = efectivoVm::alAbrir, alElegirMoneda = efectivoVm::alElegirMoneda, alCambiarMonto = efectivoVm::alCambiarMonto, alCambiarNota = efectivoVm::alCambiarNota,
+                    alGuardar = efectivoVm::alGuardar, alCerrar = efectivoVm::alCerrar, alSeguirEditando = efectivoVm::alSeguirEditando, alDescartar = efectivoVm::alDescartar,
+                ),
             )
         }
         composable(Rutas.VIAJE, enterTransition = { EnterTransition.None }, popExitTransition = { ExitTransition.None }) { entrada ->
