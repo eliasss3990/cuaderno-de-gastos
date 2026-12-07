@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import com.eliasgonzalez.cuadernodegastos.R
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Dinero
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Moneda
-import com.eliasgonzalez.cuadernodegastos.dominio.base.ResultadoParseo
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.BorradorDeMovimiento
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CambioDePlan
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.TipoDeMovimiento
@@ -78,7 +77,7 @@ class EfectivoViewModel(
                     val delPlan = l.monedas().filter { it.habilitada || it.moneda.codigo in usadas }
                     monedas = delPlan.associate { it.moneda.codigo to it.moneda }
                     if (usadas.any { it !in monedas }) return@runCatching null
-                    fun texto(minor: Long, codigo: String) = monedas.getValue(codigo).let { Dinero.formatearEntrada(Dinero.formatearNumero(minor, it.decimales), it) }
+                    fun texto(minor: Long, codigo: String) = Dinero.textoDeEntrada(minor, monedas.getValue(codigo))
                     antes = b
                     idDelMovimiento = id
                     val tipo = when (b.tipo) {
@@ -113,13 +112,12 @@ class EfectivoViewModel(
     /** [campo] 0: la moneda de arriba; 1: la de «Recibí» en un cambio. En un cambio las dos nunca son iguales. */
     fun alElegirMoneda(campo: Int, codigo: String) = cambiar { h ->
         val nueva = monedas[codigo] ?: return@cambiar h
-        fun recortar(texto: String, m: Moneda) = Dinero.formatearEntrada(if (m.decimales == 0) texto.substringBefore(',') else texto, m)
         if (campo == 0) {
             val b = if (h.tipo == TipoDeHoja.CAMBIO && h.monedaB == codigo) h.monedas.map { it.codigo }.first { it != codigo } else h.monedaB
-            h.copy(monedaA = codigo, montoA = recortar(h.montoA, nueva), monedaB = b, montoB = if (b != h.monedaB) "" else h.montoB)
+            h.copy(monedaA = codigo, montoA = Dinero.enOtraMoneda(h.montoA, nueva).texto, monedaB = b, montoB = if (b != h.monedaB) "" else h.montoB)
         } else {
             val a = if (h.monedaA == codigo) h.monedas.map { it.codigo }.first { it != codigo } else h.monedaA
-            h.copy(monedaB = codigo, montoB = recortar(h.montoB, nueva), monedaA = a, montoA = if (a != h.monedaA) "" else h.montoA)
+            h.copy(monedaB = codigo, montoB = Dinero.enOtraMoneda(h.montoB, nueva).texto, monedaA = a, montoA = if (a != h.monedaA) "" else h.montoA)
         }
     }
 
@@ -133,8 +131,7 @@ class EfectivoViewModel(
 
     private fun monto(texto: String, codigo: String, permiteCero: Boolean): Long? {
         val m = monedas[codigo] ?: return null
-        val minor = (Dinero.parsear(texto, m) as? ResultadoParseo.Ok)?.minor ?: return null
-        return minor.takeIf { it > 0 || permiteCero }
+        return Dinero.minorEscrito(texto, m, permiteCero)
     }
 
     /** Borrar el movimiento que se está corrigiendo: es definitivo (la hoja ya pidió confirmación). */

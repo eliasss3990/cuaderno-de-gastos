@@ -12,7 +12,6 @@ import androidx.lifecycle.viewModelScope
 import com.eliasgonzalez.cuadernodegastos.R
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Dinero
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Moneda
-import com.eliasgonzalez.cuadernodegastos.dominio.base.ResultadoParseo
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.MonedaDelPlan
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Presupuesto
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Viaje
@@ -84,7 +83,7 @@ class NuevoViajeViewModel(
             val del = monedas.map { it.moneda.codigo }
             val todas = monedas.map { MonedaElegible(it.moneda, Formatos.nombreDeMoneda(it.moneda.codigo), it.habilitada) } +
                 MONEDAS_DE_ENTRADA.filter { it.codigo !in del }.map { MonedaElegible(it, Formatos.nombreDeMoneda(it.codigo), false) }
-            fun escritos(monto: (MonedaDelPlan) -> Long?) = monedas.mapNotNull { m -> monto(m)?.let { m.moneda.codigo to Dinero.formatearEntrada(Dinero.formatearNumero(it, m.moneda.decimales), m.moneda) } }.toMap()
+            fun escritos(monto: (MonedaDelPlan) -> Long?) = monedas.mapNotNull { m -> monto(m)?.let { m.moneda.codigo to Dinero.textoDeEntrada(it, m.moneda) } }.toMap()
             val inicial = calcular(
                 NuevoViajeEstado(
                     editando = true, nombre = viaje.nombre, zona = viaje.zonaHoraria, fechaInicio = viaje.fechaInicio, fechaFin = viaje.fechaFin,
@@ -186,7 +185,7 @@ class NuevoViajeViewModel(
 
     fun alCambiarObjetivos(o: String) = cambiar { it.copy(objetivos = o) }
 
-    private fun seLee(e: NuevoViajeEstado, texto: String) = e.monedas.any { Dinero.parsear(texto.trimEnd(','), it.moneda) is ResultadoParseo.Ok }
+    private fun seLee(e: NuevoViajeEstado, texto: String) = e.monedas.any { Dinero.minorEscrito(texto, it.moneda, permiteCero = true) != null }
 
     private fun monedaDe(e: NuevoViajeEstado, codigo: String) = e.monedas.first { it.moneda.codigo == codigo }.moneda
 
@@ -207,7 +206,7 @@ class NuevoViajeViewModel(
 
     private fun montos(textos: Map<String, String>, e: NuevoViajeEstado): Map<String, Long?> =
         e.monedas.filter { it.elegida }.associate { m ->
-            m.moneda.codigo to (Dinero.parsear(textos[m.moneda.codigo].orEmpty().trimEnd(','), m.moneda) as? ResultadoParseo.Ok)?.minor
+            m.moneda.codigo to Dinero.minorEscrito(textos[m.moneda.codigo].orEmpty(), m.moneda, permiteCero = true)
         }
 
     fun alGuardar() {

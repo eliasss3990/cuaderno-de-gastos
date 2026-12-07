@@ -108,6 +108,31 @@ object Dinero {
         return agrupar(e) + (if (hayComa) ",$d" else "")
     }
 
+    /**
+     * Lo escrito en un campo de monto, leído como monto: null si todavía no se lee («12,» sí cuenta como 12, mientras se escribe), si
+     * está vacío o si no es mayor que cero (salvo [permiteCero]). Es la forma única de leer lo que escribe la persona.
+     */
+    fun minorEscrito(texto: String, moneda: Moneda, permiteCero: Boolean = false): Long? {
+        val minor = (parsear(texto.trimEnd(','), moneda) as? ResultadoParseo.Ok)?.minor ?: return null
+        return minor.takeIf { permiteCero || it > 0 }
+    }
+
+    /** Un monto guardado, como se ve en el campo al editarlo: 13750 en reales → "137,50", 1215000 en guaraníes → "1.215.000". */
+    // un monto fuera de rango (no debería llegar) se acota en vez de romper la pantalla
+    fun textoDeEntrada(minor: Long, moneda: Moneda): String = formatearEntrada(formatearNumero(minor.coerceIn(0, MAX_MONTO_MINOR), moneda.decimales), moneda)
+
+    /**
+     * El texto que había en el campo ya en otra moneda. A una moneda sin decimales se corta en la coma (juntar los dígitos
+     * multiplicaría el monto) y [centavosQuitados] dice lo que se perdió («,50»), o null si no se perdió nada (nada o solo ceros).
+     */
+    data class EnOtraMoneda(val texto: String, val centavosQuitados: String?)
+
+    fun enOtraMoneda(escrito: String, moneda: Moneda): EnOtraMoneda {
+        if (moneda.decimales > 0) return EnOtraMoneda(formatearEntrada(escrito, moneda), null)
+        val perdido = escrito.substringAfter(',', "")
+        return EnOtraMoneda(formatearEntrada(escrito.substringBefore(','), moneda), if (perdido.any { it != '0' }) ",$perdido" else null)
+    }
+
     /** Cociente entero redondeado hacia abajo (hacia menos infinito). `b` debe ser un entero mayor que cero. */
     fun dividirHaciaAbajo(a: Long, b: Long): Long {
         comprobarMinor(a)

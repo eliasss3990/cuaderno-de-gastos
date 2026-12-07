@@ -8,7 +8,6 @@ import androidx.lifecycle.viewModelScope
 import com.eliasgonzalez.cuadernodegastos.R
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Dinero
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Moneda
-import com.eliasgonzalez.cuadernodegastos.dominio.base.ResultadoParseo
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.BorradorDeFijo
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CambioDePlan
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeFijos
@@ -106,7 +105,7 @@ class FijoViewModel(
     private fun monedaDe(codigo: String) = monedas.firstOrNull { it.codigo == codigo }
 
     private fun unitario(e: FijoEstado): Long? =
-        monedaDe(e.moneda)?.let { (Dinero.parsear(e.monto.trimEnd(','), it) as? ResultadoParseo.Ok)?.minor }
+        monedaDe(e.moneda)?.let { Dinero.minorEscrito(e.monto, it, permiteCero = true) }
 
     private fun cuantos(e: FijoEstado): Long? = if (e.cantidad.isBlank()) 1 else e.cantidad.toLongOrNull()
 
@@ -131,10 +130,8 @@ class FijoViewModel(
 
     fun alElegirMoneda(c: String) = cambiar { e ->
         val m = monedaDe(c) ?: return@cambiar e
-        // a una moneda sin decimales se corta en la coma: juntar los dígitos multiplicaría el monto
-        val centavos = m.decimales == 0 && ',' in e.monto && e.monto.substringAfter(',').any { it != '0' }
-        val monto = if (m.decimales == 0) e.monto.substringBefore(',') else e.monto
-        e.copy(moneda = c, monto = Dinero.formatearEntrada(monto, m), sinCentavos = centavos)
+        val otra = Dinero.enOtraMoneda(e.monto, m)
+        e.copy(moneda = c, monto = otra.texto, sinCentavos = otra.centavosQuitados != null)
     }
 
     fun alCambiarMonto(v: String) = cambiar { e -> e.copy(monto = monedaDe(e.moneda)?.let { Dinero.formatearEntrada(v, it) } ?: v) }

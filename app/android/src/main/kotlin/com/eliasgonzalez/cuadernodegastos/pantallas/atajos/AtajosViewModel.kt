@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import com.eliasgonzalez.cuadernodegastos.R
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Dinero
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Moneda
-import com.eliasgonzalez.cuadernodegastos.dominio.base.ResultadoParseo
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.BorradorDeAtajo
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CambioDePlan
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeAtajos
@@ -70,7 +69,7 @@ class AtajosViewModel(
                     // normalizado como el borrador: un lugar guardado vacío o un nombre con espacios no cuentan como cambio
                     antes = CargaDeAtajos.como(a).let { it.copy(nombre = it.nombre.trim(), lugar = it.lugar?.trim()?.takeIf { t -> t.isNotEmpty() }) }
                     HojaDeAtajo(
-                        id, a.nombre, a.moneda, m?.let { Dinero.formatearNumero(a.montoMinor, it.decimales) }.orEmpty(), a.categoriaId, a.metodoPago, a.lugar.orEmpty(),
+                        id, a.nombre, a.moneda, m?.let { Dinero.textoDeEntrada(a.montoMinor, it) }.orEmpty(), a.categoriaId, a.metodoPago, a.lugar.orEmpty(),
                         monedas = delPlan.map { it.codigo },
                         categorias = l.categorias().filter { !it.archivada || it.id == a.categoriaId }.map { OpcionDeCategoria(it.id, it.nombre, it.emoji) },
                     )
@@ -83,7 +82,7 @@ class AtajosViewModel(
 
     private fun borrador(h: HojaDeAtajo): BorradorDeAtajo? {
         val m = monedas.firstOrNull { it.codigo == h.moneda } ?: return null
-        val monto = (Dinero.parsear(h.monto, m) as? ResultadoParseo.Ok)?.minor?.takeIf { it > 0 } ?: return null
+        val monto = Dinero.minorEscrito(h.monto, m) ?: return null
         return BorradorDeAtajo(h.nombre.trim(), monto, h.moneda, h.categoria, h.metodo, h.lugar.trim().takeIf { it.isNotEmpty() })
     }
 
@@ -101,9 +100,7 @@ class AtajosViewModel(
 
     fun alElegirMoneda(codigo: String) = cambiar { h ->
         val nueva = monedas.firstOrNull { it.codigo == codigo } ?: return@cambiar h
-        // sin decimales, lo que va después de la coma se descarta
-        val texto = if (nueva.decimales == 0) h.monto.substringBefore(',') else h.monto
-        h.copy(moneda = codigo, monto = Dinero.formatearEntrada(texto, nueva))
+        h.copy(moneda = codigo, monto = Dinero.enOtraMoneda(h.monto, nueva).texto)
     }
 
     fun alCambiarMonto(v: String) = cambiar { h -> h.copy(monto = monedas.firstOrNull { it.codigo == h.moneda }?.let { Dinero.formatearEntrada(v, it) } ?: v) }
