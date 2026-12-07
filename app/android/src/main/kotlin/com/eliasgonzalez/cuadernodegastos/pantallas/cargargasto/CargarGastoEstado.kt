@@ -4,7 +4,6 @@ package com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.EstadoDeAccion
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Dinero
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Moneda
-import com.eliasgonzalez.cuadernodegastos.dominio.base.ResultadoParseo
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.AvisoDelTope
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeGastos
 
@@ -86,7 +85,7 @@ data class CargarGastoEstado(
     }
 
     /** Lo que se puede cambiar, para comparar con [inicial]. */
-    val campos: List<Any?> get() = listOf(moneda, monedaElegida?.let { (Dinero.parsear(montoTexto, it) as? ResultadoParseo.Ok)?.minor } ?: montoTexto, categoria, metodo, lugar.trim(), concepto.trim(), alias.trim(), nota.trim(), diaImputado)
+    val campos: List<Any?> get() = listOf(moneda, monedaElegida?.let { Dinero.minorEscrito(montoTexto, it, permiteCero = true) } ?: montoTexto, categoria, metodo, lugar.trim(), concepto.trim(), alias.trim(), nota.trim(), diaImputado)
 
     val conTarjeta: Boolean get() = metodo in CargaDeGastos.CON_TARJETA
     val monedaElegida: Moneda? get() = monedas.firstOrNull { it.codigo == moneda }
@@ -94,7 +93,7 @@ data class CargarGastoEstado(
     /** Cómo queda el viaje contra su tope con lo escrito: se avisa sin bloquear (ya pasado: desde que abre). */
     val avisoDelTope: AvisoDelTope get() {
         val m = monedaElegida ?: return AvisoDelTope.NINGUNO
-        val minor = (Dinero.parsear(montoTexto, m) as? ResultadoParseo.Ok)?.minor ?: 0
+        val minor = Dinero.minorEscrito(montoTexto, m, permiteCero = true) ?: 0
         return CargaDeGastos.avisoDelTope(minor, gastado[moneda] ?: 0, topes[moneda])
     }
 

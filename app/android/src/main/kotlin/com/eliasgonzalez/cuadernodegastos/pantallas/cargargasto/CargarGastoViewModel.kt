@@ -9,7 +9,6 @@ import com.eliasgonzalez.cuadernodegastos.adjuntos.Preparado
 import com.eliasgonzalez.cuadernodegastos.dominio.operaciones.Operacion
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Gasto
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Moneda
-import kotlin.math.pow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.eliasgonzalez.cuadernodegastos.R
@@ -17,7 +16,6 @@ import com.eliasgonzalez.cuadernodegastos.dominio.base.Dinero
 import com.eliasgonzalez.cuadernodegastos.dominio.base.EstadoDelViaje
 import com.eliasgonzalez.cuadernodegastos.sincronizacion.ViajeNoVinculado
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Ids
-import com.eliasgonzalez.cuadernodegastos.dominio.base.ResultadoParseo
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.BorradorDeGasto
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeGastos
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.LectorDelViaje
@@ -163,11 +161,7 @@ class CargarGastoViewModel(
     }
 
     /** 13750 en reales → "137,50" (como si se hubiera tecleado). */
-    private fun textoDelMonto(minor: Long, m: Moneda): String {
-        if (m.decimales == 0) return Dinero.formatearEntrada(minor.toString(), m)
-        val base = 10.0.pow(m.decimales).toLong()
-        return Dinero.formatearEntrada("${minor / base},${(minor % base).toString().padStart(m.decimales, '0')}", m)
-    }
+    private fun textoDelMonto(minor: Long, m: Moneda): String = Dinero.textoDeEntrada(minor, m)
 
     /** Ya se preguntó por un posible duplicado con lo escrito: no se vuelve a preguntar hasta que cambie algo. */
     private var avisadoDeDuplicado = false
@@ -192,7 +186,7 @@ class CargarGastoViewModel(
      */
     private fun borrador(e: CargarGastoEstado, cuando: Long = 0): BorradorDeGasto? {
         val m = e.monedaElegida ?: return null
-        val monto = (Dinero.parsear(e.montoTexto, m) as? ResultadoParseo.Ok)?.minor?.takeIf { it > 0 } ?: return null
+        val monto = Dinero.minorEscrito(e.montoTexto, m) ?: return null
         return BorradorDeGasto(
             montoMinor = monto, moneda = e.moneda, categoriaId = e.categoria, cuandoOcurrio = cuando, diaImputado = e.diaImputado,
             concepto = e.concepto, lugar = e.lugar, metodoPago = e.metodo, aliasTarjeta = e.alias, nota = e.nota,
@@ -453,9 +447,8 @@ class CargarGastoViewModel(
 
     /** Pasa a otra moneda con el monto escrito: a una sin decimales se le quitan los centavos (y se avisa). */
     private fun conMoneda(e: CargarGastoEstado, m: Moneda): CargarGastoEstado {
-        val texto = if (m.decimales == 0) e.montoTexto.substringBefore(',') else e.montoTexto
-        val quitados = if (m.decimales == 0 && e.montoTexto.contains(',')) "," + e.montoTexto.substringAfter(',') else null
-        return e.copy(moneda = m.codigo, montoTexto = Dinero.formatearEntrada(texto, m), centavosQuitados = quitados?.takeIf { it.length > 1 })
+        val otra = Dinero.enOtraMoneda(e.montoTexto, m)
+        return e.copy(moneda = m.codigo, montoTexto = otra.texto, centavosQuitados = otra.centavosQuitados)
     }
 
     private companion object {

@@ -35,4 +35,12 @@ class ComponentesComunesTest {
         val crudas = usosFueraDe("ui/componentes/dialogos", Regex("""\bModalBottomSheet\("""))
         assertEquals("usar HojaDeApp: $crudas", emptyList<String>(), crudas)
     }
+
+    @Test
+    fun losCamposDeMontoLeenYEscribenSoloConLasFuncionesDeDinero() {
+        // minorEscrito / textoDeEntrada / enOtraMoneda: una sola forma de leer, escribir y cambiar de moneda un monto tipeado
+        val sueltas = fuentes().filter { it.path.replace('\\', '/').contains("/pantallas/") }
+            .filter { Regex("""Dinero\.parsear\(|substringBefore\(','\)""").containsMatchIn(it.readText()) }.map { it.name }
+        assertEquals("usar Dinero.minorEscrito / Dinero.enOtraMoneda: $sueltas", emptyList<String>(), sueltas)
+    }
 }
