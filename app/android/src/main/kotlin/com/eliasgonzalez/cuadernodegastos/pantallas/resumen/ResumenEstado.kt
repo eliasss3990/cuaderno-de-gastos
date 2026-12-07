@@ -84,7 +84,23 @@ data class ResumenEstado(
     /** La moneda que se muestra si nadie eligió. */
     val monedaInicial: String? = null,
     val lugares: List<LugarEnPantalla> = emptyList(),
+    val efectivo: EfectivoEnPantalla = EfectivoEnPantalla(),
 )
+
+/** Una tarjeta por moneda: el saldo grande y de dónde sale. */
+data class TarjetaDeEfectivo(
+    val codigo: String,
+    /** "Efectivo en guaraníes". */
+    val titulo: String,
+    val saldo: String,
+    val negativo: Boolean,
+    val detalle: String,
+)
+
+/** Un movimiento de la lista (cambio, retiro o ajuste a mano). */
+data class FilaDeMovimiento(val id: String, val emoji: String, val titulo: String, val detalle: String, val cuando: String)
+
+data class EfectivoEnPantalla(val tarjetas: List<TarjetaDeEfectivo> = emptyList(), val movimientos: List<FilaDeMovimiento> = emptyList())
 
 data class LugarEnPantalla(
     val clave: String,

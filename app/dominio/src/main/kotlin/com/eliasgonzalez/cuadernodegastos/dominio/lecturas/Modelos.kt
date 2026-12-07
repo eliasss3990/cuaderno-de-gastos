@@ -37,6 +37,8 @@ data class MonedaDelPlan(
     val habilitada: Boolean,
     val topeMinor: Long?,
     val efectivoInicialMinor: Long?,
+    /** Cuándo se fijó el efectivo inicial (ms), para el viaje sin fecha de inicio. */
+    val efectivoInicialEn: Long? = null,
 )
 
 data class Integrante(val id: String, val apodo: String, val color: String, val emoji: String, val esOrganizador: Boolean)
