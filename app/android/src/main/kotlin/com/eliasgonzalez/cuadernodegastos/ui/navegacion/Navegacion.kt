@@ -25,7 +25,10 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.ajustes.MiPerfilViewModel
 import com.eliasgonzalez.cuadernodegastos.BuildConfig
 import com.eliasgonzalez.cuadernodegastos.pantallas.buscar.AccionesDeBuscar
 import com.eliasgonzalez.cuadernodegastos.pantallas.resumenfinal.ResumenFinalRuta
-import com.eliasgonzalez.cuadernodegastos.pantallas.resumenfinal.ResumenFinalViewModel
+import com.eliasgonzalez.cuadernodegastos.pantallas.resumendeldia.ResumenDelDiaRuta
+import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.ResumenDeUnDia
+import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.ResumenFinal
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.CalculoDelViajeViewModel
 import com.eliasgonzalez.cuadernodegastos.pantallas.efectivo.AccionesDeEfectivo
 import com.eliasgonzalez.cuadernodegastos.pantallas.efectivo.EfectivoViewModel
 import com.eliasgonzalez.cuadernodegastos.pantallas.viajes.AccionesDeViajes
@@ -327,8 +330,14 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
         composable(Rutas.RESUMEN_FINAL) { entrada ->
             val viaje = entrada.arguments?.getString("viaje").orEmpty()
             val s = app.sincronizacion
-            val vm = viewModel { ResumenFinalViewModel({ s.lector(viaje) }, s.cambios) }
+            val vm = viewModel { CalculoDelViajeViewModel({ s.lector(viaje) }, s.cambios, calcular = ResumenFinal::armar) }
             ResumenFinalRuta(vm)
+        }
+        composable(Rutas.RESUMEN_DEL_DIA) { entrada ->
+            val viaje = entrada.arguments?.getString("viaje").orEmpty()
+            val s = app.sincronizacion
+            val vm = viewModel { CalculoDelViajeViewModel({ s.lector(viaje) }, s.cambios, calcular = ResumenDeUnDia::armar) }
+            ResumenDelDiaRuta(vm, alVolver = { salirDe(nav, Rutas.RESUMEN_DEL_DIA) })
         }
         composable(Rutas.VIAJES) {
             val cambiosDeViajes by app.sincronizacion.cambios.collectAsState(0L)
@@ -677,6 +686,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                 aviso, soloLectura = revocado != null, versionNueva = actualizacion?.version?.takeIf { revocado == null }, hayQueActualizar = rechazada && actualizador != null && revocado == null,
                 alVerCerrado = if (cerradoAhora) ({ paraCargar = false; viajeCerrado = true }) else null,
                 alVerResumenFinal = { nav.navigate(Rutas.resumenFinal(viaje)) },
+                alVerResumenDelDia = { nav.navigate(Rutas.resumenDelDia(viaje)) },
                 atajoEnCurso = atajoEnCurso,
             )
             if (viajeCerrado) {
