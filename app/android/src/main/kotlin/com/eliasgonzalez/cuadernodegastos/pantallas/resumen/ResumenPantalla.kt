@@ -6,6 +6,9 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.comun.AvisoDeAbajo
 import androidx.compose.ui.Alignment
 import com.eliasgonzalez.cuadernodegastos.pantallas.resumen.partes.TarjetaDeLugar
 import com.eliasgonzalez.cuadernodegastos.pantallas.resumen.partes.pestanaDeEfectivo
+import com.eliasgonzalez.cuadernodegastos.pantallas.efectivo.AccionesDeEfectivo
+import com.eliasgonzalez.cuadernodegastos.pantallas.efectivo.HojaDeEfectivo
+import com.eliasgonzalez.cuadernodegastos.pantallas.efectivo.HojaDeMovimiento
 import androidx.compose.runtime.key
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
@@ -63,7 +66,8 @@ data class AccionesDeResumen(
 )
 
 @Composable
-fun ResumenPantalla(estado: ResumenEstado, moneda: String?, acciones: AccionesDeResumen, soloLectura: Boolean = false, pestana: Int = 0, lugaresAbiertos: List<String> = emptyList(), aviso: AvisoDeGastos? = null) = CompositionLocalProvider(LocalSoloLectura provides soloLectura) {
+fun ResumenPantalla(estado: ResumenEstado, moneda: String?, acciones: AccionesDeResumen, soloLectura: Boolean = false, pestana: Int = 0, lugaresAbiertos: List<String> = emptyList(), aviso: AvisoDeGastos? = null, efectivoHoja: HojaDeMovimiento? = null, accionesDeEfectivo: AccionesDeEfectivo = AccionesDeEfectivo(), viajeCerrado: Boolean = false) = CompositionLocalProvider(LocalSoloLectura provides soloLectura) {
+    efectivoHoja?.let { HojaDeEfectivo(it, accionesDeEfectivo) }
     val detalle = estado.detalles.firstOrNull { it.codigo == moneda } ?: estado.detalles.firstOrNull { it.codigo == estado.monedaInicial } ?: estado.detalles.firstOrNull()
     Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
         BarraSuperior(stringResource(R.string.pestana_resumen))
@@ -98,7 +102,8 @@ fun ResumenPantalla(estado: ResumenEstado, moneda: String?, acciones: AccionesDe
                 }
                 if (estado.cargando) return@LazyColumn
                 if (pestana == 2) {
-                    pestanaDeEfectivo(estado.efectivo)
+                    // con el viaje cerrado no se cargan movimientos (la ingesta los rechaza)
+                    pestanaDeEfectivo(estado.efectivo, accionesDeEfectivo.alAbrir, puedeCargar = !soloLectura && !viajeCerrado)
                     item(key = "final-efectivo") { Box(Modifier.heightIn(min = Tema.espacios.xs)) }
                     return@LazyColumn
                 }

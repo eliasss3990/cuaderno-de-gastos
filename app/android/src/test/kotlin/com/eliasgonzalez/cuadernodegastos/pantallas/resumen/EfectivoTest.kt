@@ -1,7 +1,10 @@
 package com.eliasgonzalez.cuadernodegastos.pantallas.resumen
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.onRoot
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Moneda
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.BaseDelEfectivo
@@ -85,5 +88,25 @@ class EfectivoTest {
         val e = ResumenEstado(cargando = false, efectivo = EfectivoEnPantalla(listOf(TarjetaDeEfectivo("PYG", "Efectivo en guaraníes", "-₲\u00a018.505", true, "x"))))
         compose.setContent { TemaCuaderno { ResumenPantalla(e, null, AccionesDeResumen(), pestana = 2) } }
         compose.onNodeWithText("El saldo da negativo", substring = true).assertExists()
+    }
+
+    @Test
+    fun unSaldoFueraDeRangoNoRompeElResumenYQuedaSinFormato() {
+        val fuera = Long.MAX_VALUE / 2
+        val t = ArmadoDeEfectivo.tarjeta(SaldoDeEfectivo("PYG", fuera, BaseDelEfectivo.AJUSTE_A_MANO, fuera, ahora, 0, 0, 0), monedas, ahora, zona)
+        assertEquals("PYG $fuera", t.saldo.replace('\u00a0', ' '))
+    }
+
+    @Test
+    fun conElViajeCerradoNoSeOfrecenLosBotonesDeCargarYLosAjustarSeAnuncianConSuMoneda() {
+        val e = ResumenEstado(cargando = false, efectivo = EfectivoEnPantalla(listOf(TarjetaDeEfectivo("PYG", "Efectivo en guaraníes", "₲\u00a010", false, "x"))))
+        var cerrado by androidx.compose.runtime.mutableStateOf(false)
+        compose.setContent { TemaCuaderno { ResumenPantalla(e, null, AccionesDeResumen(), pestana = 2, viajeCerrado = cerrado) } }
+        compose.onNodeWithText("Cambié plata").assertExists()
+        compose.onNodeWithContentDescription("Ajustar: Efectivo en guaraníes").assertExists()
+        cerrado = true
+        compose.onNodeWithText("Cambié plata").assertDoesNotExist()
+        compose.onNodeWithText("Saqué del cajero").assertDoesNotExist()
+        compose.onNodeWithText("Ajustar").assertDoesNotExist()
     }
 }
