@@ -1,6 +1,7 @@
 // Cargar o editar un gasto fijo. Se guarda contra lo que se vio al abrir, todo o nada.
 package com.eliasgonzalez.cuadernodegastos.pantallas.fijos
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.opcionDeMoneda
 import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.ComprobantesDelDueno
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Categoria
 import androidx.lifecycle.ViewModel
@@ -13,7 +14,6 @@ import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CambioDePlan
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeFijos
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.LectorDelViaje
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Presupuesto
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.Formatos
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -88,7 +88,7 @@ class FijoViewModel(
             val inicial = calcular(
                 FijoEstado(
                     leyendo = false, editando = editar != null, nombre = fijo?.nombre.orEmpty(),
-                    monedas = monedas.map { MonedaDeFijo(it.codigo, "${it.simbolo} ${Formatos.nombreDeMoneda(it.codigo)}") }, moneda = codigo,
+                    monedas = monedas.map(::opcionDeMoneda), moneda = codigo,
                     monto = if (fijo != null && moneda != null) Dinero.formatearNumero(fijo.montoUnitarioMinor, moneda.decimales) else "",
                     cantidad = fijo?.cantidad?.toString().orEmpty(), unidad = fijo?.unidad.orEmpty(), pagado = fijo?.pagadoEn != null,
                     metodo = fijo?.metodoPago, alias = fijo?.aliasTarjeta.orEmpty(), lugar = fijo?.lugar.orEmpty(), nota = fijo?.nota.orEmpty(),

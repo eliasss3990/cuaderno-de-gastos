@@ -1,5 +1,6 @@
 package com.eliasgonzalez.cuadernodegastos.pantallas.fijos
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.OpcionDeMoneda
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -226,7 +227,7 @@ class FijosTest {
             trabajando = false, error = null,
             acciones = com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.AccionesDeComprobantes(alQuitar = { quitados += it }),
         )
-        val editando = FijoEstado(leyendo = false, editando = true, nombre = "Hotel", monedas = listOf(MonedaDeFijo("BRL", "R$ Real")), moneda = "BRL", monto = "100,00", cantidad = "1")
+        val editando = FijoEstado(leyendo = false, editando = true, nombre = "Hotel", monedas = listOf(OpcionDeMoneda("BRL", "R$ Real")), moneda = "BRL", monto = "100,00", cantidad = "1")
         compose.setContent { TemaCuaderno { FijoPantalla(editando, AccionesDeFijo(), com) } }
         compose.onNodeWithText("Comprobantes").performScrollTo().assertExists()
         compose.onNodeWithText("Quitar foto").performScrollTo().performClick()
@@ -239,7 +240,7 @@ class FijosTest {
 
     @Test
     fun unFijoNuevoNoMuestraComprobantes() {
-        val nuevo = FijoEstado(leyendo = false, editando = false, nombre = "", monedas = listOf(MonedaDeFijo("BRL", "R$ Real")), moneda = "BRL")
+        val nuevo = FijoEstado(leyendo = false, editando = false, nombre = "", monedas = listOf(OpcionDeMoneda("BRL", "R$ Real")), moneda = "BRL")
         val com = com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.ComprobantesEnPantalla(emptyList(), false, null, com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.AccionesDeComprobantes())
         compose.setContent { TemaCuaderno { FijoPantalla(nuevo, AccionesDeFijo(), com) } }
         compose.onNodeWithText("Comprobantes").assertDoesNotExist()

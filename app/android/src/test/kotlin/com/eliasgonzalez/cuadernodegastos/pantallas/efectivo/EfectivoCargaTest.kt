@@ -1,5 +1,6 @@
 package com.eliasgonzalez.cuadernodegastos.pantallas.efectivo
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.OpcionDeMoneda
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick

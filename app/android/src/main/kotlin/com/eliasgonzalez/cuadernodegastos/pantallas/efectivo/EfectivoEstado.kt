@@ -1,10 +1,9 @@
 // Lo que muestran las hojas para cargar un movimiento de efectivo.
 package com.eliasgonzalez.cuadernodegastos.pantallas.efectivo
 
-enum class TipoDeHoja { AJUSTAR, CAMBIO, RETIRO }
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.OpcionDeMoneda
 
-/** Una moneda que se puede elegir: «PYG» con su nombre y símbolo ("₲ Guaraní"). */
-data class OpcionDeMoneda(val codigo: String, val texto: String)
+enum class TipoDeHoja { AJUSTAR, CAMBIO, RETIRO }
 
 data class HojaDeMovimiento(
     val tipo: TipoDeHoja,
