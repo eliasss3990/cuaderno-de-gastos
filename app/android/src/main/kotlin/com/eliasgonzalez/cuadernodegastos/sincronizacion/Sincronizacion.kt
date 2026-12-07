@@ -229,6 +229,12 @@ class Sincronizacion(
     /** Que los comprobantes esperando se suban ya (por ejemplo, al apagar «solo con Wi-Fi»). */
     fun subirAdjuntosAhora() = en { for (v in viajes()) delViaje(v)?.subirAdjuntos?.invoke() }
 
+    /** Cuánto ocupan, en todos los viajes, los comprobantes que ya están en el servidor y también acá (bloquea). */
+    fun espacioLiberable(): Long = viajes().sumOf { delViaje(it)?.adjuntos?.espacioLiberable() ?: 0L }
+
+    /** Borra esas copias de acá (se bajan de nuevo al abrirlas) y devuelve cuántos bytes liberó (bloquea). */
+    fun liberarEspacio(): Long = viajes().sumOf { delViaje(it)?.adjuntos?.liberarEspacio() ?: 0L }
+
     fun sincronizarAhora(viaje: String) = en { delViaje(viaje)?.let { d -> d.planificador.despues(0) { d.coordinador.sincronizarAhora() } } }
 
     /** La hora corregida con el desfase aprendido del servidor (la de las marcas), o la del celular si no hay viaje. Bloquea. */

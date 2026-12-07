@@ -225,6 +225,28 @@ class GestorDeAdjuntos(
         registro.borrar(a.id)
     }
 
+    /** Cuánto ocupan los comprobantes que ya están en el servidor y también acá: lo que [liberarEspacio] devolvería. */
+    fun espacioLiberable(): Long = synchronized(candado) {
+        registro.enEstado(EstadoAdjunto.DESCARGADO).sumOf { archivoDe(it).takeIf { f -> f.isFile }?.length() ?: 0L }
+    }
+
+    /**
+     * Borra la copia de acá de los comprobantes que ya están en el servidor (se bajan de nuevo al abrirlos) y devuelve cuántos
+     * bytes liberó (un archivo que ya no está solo corrige la fila). Si el visor lo abre justo ahora, se vuelve a bajar. Deja las miniaturas y nunca toca lo que espera subirse (es la única copia) ni lo que dio error.
+     */
+    fun liberarEspacio(): Long = synchronized(candado) {
+        var liberado = 0L
+        for (a in registro.enEstado(EstadoAdjunto.DESCARGADO)) {
+            val f = archivoDe(a)
+            val peso = if (f.isFile) f.length() else 0L
+            if (!f.exists() || f.delete()) {
+                registro.guardar(a.copy(estado = EstadoAdjunto.SUBIDO))
+                liberado += peso
+            }
+        }
+        liberado
+    }
+
     /** Todo lo de este viaje en este celular (al volver a vincularlo): la fila y los archivos. */
     fun borrarTodo() = synchronized(candado) {
         for (a in registro.todos()) registro.borrar(a.id)
