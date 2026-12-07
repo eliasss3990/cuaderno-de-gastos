@@ -87,7 +87,7 @@ fun HojaDeEfectivo(h: HojaDeMovimiento, acciones: AccionesDeEfectivo) {
 @Composable
 private fun Campo(indice: Int, etiqueta: String, moneda: String, monto: String, h: HojaDeMovimiento, acciones: AccionesDeEfectivo) {
     Column(verticalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
-        SelectorDeMoneda(h.monedas, moneda) { acciones.alElegirMoneda(indice, it) }
+        SelectorDeMoneda(h.monedas, moneda, { acciones.alElegirMoneda(indice, it) })
         CampoDeTexto(etiqueta, monto, { acciones.alCambiarMonto(indice, it) }, teclado = KeyboardType.Decimal, accion = ImeAction.Next)
     }
 }

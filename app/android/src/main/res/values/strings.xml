@@ -83,7 +83,7 @@
     <string name="gasto_monto">Monto</string>
     <string name="gasto_monto_ayuda">Tocá los números</string>
     <string name="gasto_borrar_digito">Borrar; mantener apretado para borrar todo</string>
-    <string name="gasto_mas_pagos">Otras formas</string>
+    <string name="pago_otras_formas">Otras formas</string>
     <string name="gasto_mas_datos_dia">Más datos · día: %1$s</string>
     <string name="gasto_categoria">Categoría</string>
     <string name="gasto_pago">Cómo pagaste</string>
