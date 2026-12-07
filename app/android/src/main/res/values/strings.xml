@@ -148,6 +148,135 @@
     <string name="detalle_cambios_guardados">Cambios guardados</string>
     <string name="gasto_ya_no_esta">Este gasto ya no está: alguien lo borró o lo mandó a la papelera mientras lo editabas.</string>
     <string name="detalle_editar_boton">Editar</string>
+    <string name="detalle_duplicar_boton">Duplicar</string>
+    <string name="resumen_efectivo">Efectivo</string>
+    <string name="efectivo_ajustar">Ajustar</string>
+    <string name="efectivo_corregir">Corregir o borrar</string>
+    <string name="efectivo_guardar_cambios">Guardar cambios</string>
+    <string name="efectivo_borrar">Borrar movimiento</string>
+    <string name="confirmar_conservar">Conservar</string>
+    <string name="confirmar_borrar">Borrar</string>
+    <string name="confirmar_alcance">Se borra para toda la familia y no se puede deshacer.</string>
+    <string name="efectivo_borrar_detalle">%1$s. El saldo se vuelve a calcular sin él.</string>
+    <string name="efectivo_borrar_titulo">¿Borrar este movimiento?</string>
+    <string name="efectivo_ajustar_de">Ajustar: %s</string>
+    <string name="efectivo_cambie_plata">Cambié plata</string>
+    <string name="efectivo_saque_cajero">Saqué del cajero</string>
+    <string name="efectivo_ajustar_titulo">Ajustar efectivo</string>
+    <string name="efectivo_cambio_titulo">Cambié plata</string>
+    <string name="efectivo_retiro_titulo">Saqué del cajero</string>
+    <string name="efectivo_ahora_tengo">Ahora tengo</string>
+    <string name="efectivo_entregue">Entregué</string>
+    <string name="efectivo_recibi">Recibí</string>
+    <string name="efectivo_nota">Nota (opcional)</string>
+    <string name="efectivo_cuando_ahora">Se anota con la hora de ahora.</string>
+    <string name="efectivo_ajustar_guardar">Guardar ajuste</string>
+    <string name="efectivo_retiro_guardar">Guardar retiro</string>
+    <string name="efectivo_cambio_guardar">Guardar cambio</string>
+    <string name="efectivo_ajustar_explica">La app anota «ahora tengo» ese monto y sigue restando los gastos en efectivo desde ese momento.</string>
+    <string name="efectivo_retiro_explica">Se suma lo que recibiste. Si el cajero te cobró comisión, cargala como un gasto.</string>
+    <string name="efectivo_cambio_explica">Se anotan los dos montos tal cual; no hace falta la cotización.</string>
+    <string name="efectivo_falta_monto">Escribí un monto (en un retiro y en un cambio, mayor a cero).</string>
+    <string name="efectivo_monedas_iguales">Elegí dos monedas distintas.</string>
+    <string name="efectivo_ya_no_esta">Otro celular borró este movimiento. Cerrá la hoja para ver la lista al día.</string>
+    <string name="efectivo_no_se_guardo">No se pudo guardar. Probá de nuevo.</string>
+    <string name="efectivo_salir_texto">Tenés un movimiento de efectivo sin guardar.</string>
+    <string name="efectivo_sin_monedas">El viaje no tiene monedas habilitadas.</string>
+    <string name="efectivo_movimientos">Movimientos</string>
+    <string name="efectivo_sin_movimientos">Todavía no hay movimientos de efectivo. Los cambios de plata, los retiros del cajero y los ajustes a mano aparecen acá.</string>
+    <string name="efectivo_negativo">El saldo da negativo: seguramente falta anotar un cambio, un retiro o un ajuste.</string>
+    <string name="ajustes_titulo">Ajustes</string>
+    <string name="ajustes_modo_serio">Modo serio</string>
+    <string name="ajustes_modo_serio_detalle">Sin frases graciosas ni vibración</string>
+    <string name="ajustes_vibrar">Vibrar al guardar</string>
+    <string name="ajustes_vibrar_detalle">Una vibración suave después de guardar un gasto</string>
+    <string name="ajustes_vibrar_apagada_por_serio">Apagada por el modo serio</string>
+    <string-array name="frases_de_guardado">
+        <item>¡Anotado! Quedó prolijo 🗒️ %s</item>
+        <item>Listo, quedó en el cuaderno ✏️ %s</item>
+        <item>¡Anotado! Una cosa menos para acordarse 🧠 %s</item>
+        <item>Guardado con cariño 💛 %s</item>
+        <item>¡Eso es! Ya está en la lista 📒 %s</item>
+        <item>Anotadito, así no se pierde 🧾 %s</item>
+        <item>¡Hecho! El cuaderno lo tiene 📝 %s</item>
+        <item>Registrado, todo en orden 🧳 %s</item>
+    </string-array>
+    <string name="perfil_titulo">Mi perfil</string>
+    <string name="perfil_titulo_mayusculas">MI PERFIL</string>
+    <string name="perfil_cambiar">Cambiar apodo, emoji y color</string>
+    <string name="perfil_apodo">Apodo</string>
+    <string name="perfil_emoji">Emoji</string>
+    <string name="perfil_color">Color</string>
+    <string name="perfil_emoji_ocupado_de">%s: ya lo eligió otro integrante</string>
+    <string name="perfil_explica">Los emojis apagados ya los eligió otro integrante. Se ve en cada gasto que cargues, en los resúmenes y en la lista de la familia.</string>
+    <string name="perfil_guardar">Guardar</string>
+    <string name="perfil_falta_apodo">Escribí un apodo.</string>
+    <string name="perfil_apodo_repetido">Otro integrante ya se llama así. Probá con otro apodo.</string>
+    <string name="perfil_emoji_ocupado">Otro integrante se quedó con ese emoji. Elegí otro.</string>
+    <string name="perfil_no_se_guardo">No se pudo guardar. Probá de nuevo.</string>
+    <string name="perfil_salir_texto">Tenés cambios sin guardar en tu perfil.</string>
+    <string name="ajustes_fila_detalle">Ubicación, comprobantes y versión</string>
+    <string name="ajustes_en_este_celular">EN ESTE CELULAR</string>
+    <string name="ajustes_ubicacion">Tomar la ubicación en cada gasto</string>
+    <string name="ajustes_ubicacion_permiso">Permiso concedido ✓</string>
+    <string name="ajustes_ubicacion_sin_permiso">El sistema no le dio permiso a la app</string>
+    <string name="ajustes_ubicacion_apagada">Los gastos nuevos no llevan ubicación</string>
+    <string name="ajustes_abrir_del_sistema">Abrir los ajustes del sistema</string>
+    <string name="ajustes_solo_wifi">Subir comprobantes solo con Wi-Fi</string>
+    <string name="ajustes_solo_wifi_detalle">Si no, también usa datos móviles</string>
+    <string name="ajustes_sincronizacion">SINCRONIZACIÓN</string>
+    <string name="ajustes_sincronizar">Sincronizar ahora</string>
+    <string name="ajustes_sincronizar_boton">Sincronizar</string>
+    <string name="ajustes_sincronizando">Pedido: se sincroniza en unos segundos</string>
+    <string name="ajustes_acerca_de">ACERCA DE</string>
+    <string name="ajustes_version">Versión %s</string>
+    <string name="ajustes_buscar_actualizacion">Buscar actualización</string>
+    <string name="viajes_titulo">Viajes</string>
+    <string name="viajes_tus_viajes">Tus viajes</string>
+    <string name="viajes_actual">Viaje actual</string>
+    <string name="viajes_anteriores">Viajes anteriores</string>
+    <string name="viajes_crear">＋  Crear un viaje nuevo</string>
+    <string name="viajes_cerrados">CERRADOS · SOLO LECTURA</string>
+    <string name="viajes_vacio">Todavía no tenés viajes.</string>
+    <string name="viaje_estado_en_curso">En curso</string>
+    <string name="viaje_estado_planificado">Planificado</string>
+    <string name="viaje_estado_cerrado">Cerrado</string>
+    <plurals name="viajes_gastos">
+        <item quantity="one">%d gasto</item>
+        <item quantity="other">%d gastos</item>
+    </plurals>
+    <string name="buscar_titulo">Buscar</string>
+    <string name="buscar_entrar">Buscar gastos</string>
+    <string name="buscar_campo">Buscar</string>
+    <string name="buscar_ayuda">Lugar, concepto, nota…</string>
+    <string name="buscar_filtros">Filtros</string>
+    <string name="buscar_categoria">Categoría</string>
+    <string name="buscar_quien">Quién registró</string>
+    <string name="buscar_moneda">Moneda</string>
+    <string name="buscar_pago">Cómo se pagó</string>
+    <string name="buscar_dia">Día</string>
+    <string name="buscar_dia_pregunta">¿De qué día?</string>
+    <string name="buscar_cualquier_dia">Cualquier día</string>
+    <string name="buscar_limpiar">Limpiar todo</string>
+    <string name="buscar_ocultar">Ocultar filtros</string>
+    <string name="buscar_mostrar">Mostrar filtros</string>
+    <plurals name="buscar_mostrar_con">
+        <item quantity="one">Mostrar filtros · %d elegido</item>
+        <item quantity="other">Mostrar filtros · %d elegidos</item>
+    </plurals>
+    <string name="buscar_pide">Escribí algo o elegí un filtro para buscar.</string>
+    <string name="buscar_nada">No hay gastos con eso.</string>
+    <plurals name="buscar_resumen">
+        <item quantity="one">%d gasto</item>
+        <item quantity="other">%d gastos</item>
+    </plurals>
+    <string name="duplicado_titulo">¿Es el mismo gasto?</string>
+    <plurals name="duplicado_texto">
+        <item quantity="one">Hace %1$d minuto ya se cargó un gasto de %2$s. Si es otro, guardalo igual.</item>
+        <item quantity="other">Hace %1$d minutos ya se cargó un gasto de %2$s. Si es otro, guardalo igual.</item>
+    </plurals>
+    <string name="duplicado_guardar_igual">Guardar igual</string>
+    <string name="duplicado_revisar">Revisar</string>
     <string name="gasto_salir_editar_texto">Se pierden los cambios que hiciste.</string>
     <string name="gasto_seguir_editando">Seguir editando</string>
     <string name="gasto_salir_sin_guardar">Salir sin guardar</string>
@@ -346,7 +475,6 @@
     <string name="ubicacion_quitar">Quitar</string>
     <string name="ubicacion_quitar_titulo">¿Quitar la ubicación?</string>
     <string name="ubicacion_quitar_texto">El gasto queda sin ubicación. Después podés marcarla en el mapa.</string>
-    <string name="ubicacion_conservar">Conservar</string>
     <string name="ubicacion_acercar">Acercar</string>
     <string name="ubicacion_alejar">Alejar</string>
     <string name="ubicacion_credito">OpenFreeMap © OpenMapTiles · Datos de OpenStreetMap</string>
@@ -397,10 +525,7 @@
     <string name="fijo_alias">Nombre de la tarjeta (opcional)</string>
     <string name="fijo_lugar">Lugar (opcional)</string>
     <string name="fijo_guardar">Guardar gasto fijo</string>
-    <string name="fijo_borrar">Borrar</string>
     <string name="fijo_borrar_titulo">¿Borrar «%s»?</string>
-    <string name="fijo_borrar_texto">Se borra para toda la familia y no se puede recuperar.</string>
-    <string name="fijo_conservar">Conservar</string>
     <string name="fijo_salir_texto">Lo que cargaste de este gasto fijo se pierde.</string>
     <string name="fijo_falta_nombre">Ponele un nombre.</string>
     <string name="fijo_falta_cantidad">La cantidad tiene que ser 1 o más.</string>
@@ -422,6 +547,25 @@
     <string name="fijo_marcado_pendiente">«%s» volvió a pendiente</string>
     <string name="fijo_no_se_pudo_marcar">No se pudo guardar el cambio. Puede que el viaje ya haya terminado.</string>
     <string name="fijo_ya_estaba_pagado">«%s» ya estaba pagado</string>
+    <string name="atajos_vacio">Todavía no hay atajos. Para crear uno: abrí un gasto y tocá «Guardar como atajo».</string>
+    <string name="atajos_explica">Un toque en Hoy registra el gasto de un atajo. Tocá uno para cambiarlo.</string>
+    <string name="atajo_monto">Monto</string>
+    <string name="atajo_categoria">Categoría</string>
+    <string name="atajo_editar">Editar atajo</string>
+    <string name="atajo_como_pago">Cómo se paga</string>
+    <string name="atajo_lugar">Lugar (opcional)</string>
+    <string name="atajo_falta_nombre">Escribí un nombre para el atajo.</string>
+    <string name="atajo_falta_monto">Escribí un monto mayor a cero.</string>
+    <string name="atajo_ya_no_esta">Ese atajo ya no está.</string>
+    <string name="atajo_borrado">Atajo borrado.</string>
+    <string name="atajo_borrar">Borrar atajo</string>
+    <string name="atajo_borrar_titulo">¿Borrar «%s»?</string>
+    <string name="atajo_borrar_texto">Los gastos que ya registraste con él quedan como están.</string>
+    <string name="atajo_salir_texto">Tenés cambios sin guardar en este atajo.</string>
+    <plurals name="viaje_atajos">
+        <item quantity="one">%d atajo</item>
+        <item quantity="other">%d atajos</item>
+    </plurals>
     <string name="categorias_titulo">Categorías</string>
     <string name="categorias_nueva">Nueva categoría</string>
     <string name="categorias_explica">Arrastrá las rayitas para ordenarlas. Así le salen a toda la familia al anotar.</string>
@@ -542,7 +686,6 @@
     <string name="comprobante_no_se_anoto_aca">No se pudo agregar el comprobante. Probá de nuevo.</string>
     <string name="comprobante_quitar_titulo">¿Quitar este comprobante?</string>
     <string name="comprobante_quitar_texto">Se quita para toda la familia. Esto no se puede deshacer.</string>
-    <string name="comprobante_conservar">Conservarlo</string>
     <string name="comprobante_sin_visor">No hay una aplicación para abrir ese archivo.</string>
     <string name="detalle_toca_para_ver">Tocá un comprobante para verlo.</string>
     <string name="comprobante_cargando">Cargando</string>
@@ -550,4 +693,15 @@
     <string name="comprobante_quitar_foto">Quitar foto</string>
     <string name="comprobante_quitar_pdf">Quitar PDF</string>
     <string name="comprobante_quitar_titulo_n">¿Quitar %1$s?</string>
+    <string name="atajos_titulo">Atajos</string>
+    <string name="atajo_registrar">Registrar %1$s por %2$s</string>
+    <string name="atajo_no_se_pudo">No se pudo registrar el gasto. Probá de nuevo.</string>
+    <string name="atajo_explica">Un gasto que se repite: un toque desde Hoy lo registra de nuevo, con el mismo monto.</string>
+    <string name="atajo_guardar_como">Guardar como atajo</string>
+    <string name="atajo_nombre_titulo">Nombre del atajo</string>
+    <string name="atajo_nombre">Nombre</string>
+    <string name="atajo_guardar">Guardar atajo</string>
+    <string name="atajo_guardado">Atajo guardado. Lo ves en Hoy.</string>
+    <string name="atajo_lleno">Ya hay 6 atajos. Quitá uno para agregar otro.</string>
+    <string name="atajo_no_se_guardo">No se pudo guardar el atajo. Probá de nuevo.</string>
 </resources>

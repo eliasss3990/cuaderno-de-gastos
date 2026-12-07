@@ -38,4 +38,5 @@ data class ViajeEstado(
     val tono: Tono = Tono.BIEN,
     val fijosPorPagar: Int = 0,
     val categorias: Int = 0,
+    val atajos: Int = 0,
 )

@@ -1,6 +1,8 @@
 // Las categorías del viaje: la lista (con las archivadas abajo) y la hoja para crear o editar una.
 package com.eliasgonzalez.cuadernodegastos.pantallas.categorias
 
+import androidx.compose.runtime.getValue
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.HojaDeApp
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.ui.layout.positionInWindow
@@ -12,8 +14,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.AvisoBreve
 import androidx.compose.foundation.layout.Box
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.material3.SheetValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,12 +33,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -141,22 +138,8 @@ fun CategoriasPantalla(estado: CategoriasEstado, acciones: AccionesDeCategorias,
         }
     }
     estado.hoja?.let { h ->
-        val actual by rememberUpdatedState(h)
-        val toques by rememberUpdatedState(acciones)
-        // mientras guarda o con cambios sin guardar no se deja ocultar: con cambios se pregunta. La misma función siempre
-        // (si cambiara, el estado de la hoja se volvería a crear)
-        val puedeOcultarse = remember {
-            { v: SheetValue ->
-                if (v != SheetValue.Hidden || !(actual.enviando || actual.hayCambios)) {
-                    true
-                } else {
-                    toques.alCerrarHoja()
-                    false
-                }
-            }
-        }
-        val hojaDeAbajo = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = puedeOcultarse)
-        ModalBottomSheet(onDismissRequest = acciones.alCerrarHoja, containerColor = Tema.colores.superficie, sheetState = hojaDeAbajo) {
+        // mientras guarda o con cambios sin guardar no se deja ocultar: con cambios se pregunta
+        HojaDeApp(alCerrar = acciones.alCerrarHoja, protegida = h.enviando || h.hayCambios) {
             val lugar = estado.activas.indexOfFirst { it.id == h.id }
             ContenidoDeLaHoja(h, acciones, lugar, estado.activas.size, noSeOrdeno = estado.mensaje == R.string.categoria_no_se_guardo)
         }
@@ -248,7 +231,7 @@ fun ContenidoDeLaHoja(h: HojaDeCategoria, acciones: AccionesDeCategorias, lugar:
     }
     if (archivando) {
         DialogoDeConfirmar(
-            stringResource(R.string.categoria_archivar_titulo, h.nombreGuardado), stringResource(if (h.hayCambios) R.string.categoria_archivar_texto_con_cambios else R.string.categoria_archivar_texto), stringResource(R.string.fijo_conservar), stringResource(R.string.categoria_archivar_si),
+            stringResource(R.string.categoria_archivar_titulo, h.nombreGuardado), stringResource(if (h.hayCambios) R.string.categoria_archivar_texto_con_cambios else R.string.categoria_archivar_texto), stringResource(R.string.confirmar_conservar), stringResource(R.string.categoria_archivar_si),
             alSeguir = { archivando = false }, alSalir = { archivando = false; acciones.alArchivar() },
         )
     }

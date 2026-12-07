@@ -2,6 +2,8 @@
 // tocando a alguien, le reemplaza o le saca el celular.
 package com.eliasgonzalez.cuadernodegastos.pantallas.viaje
 
+import androidx.compose.runtime.getValue
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.HojaDeApp
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.background
@@ -21,12 +23,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -67,6 +66,8 @@ data class AccionesDeViaje(
     val alEditarPlan: () -> Unit = {},
     val alVerFijos: () -> Unit = {},
     val alVerCategorias: () -> Unit = {},
+    val alVerAtajos: () -> Unit = {},
+    val alVerAjustes: () -> Unit = {},
     val alVerEstado: () -> Unit = {},
 )
 
@@ -120,6 +121,10 @@ fun ViajePantalla(estado: ViajeEstado, acciones: AccionesDeViaje, sacado: Sacado
                     FilaDeSeccion("💵", stringResource(R.string.fijos_titulo), porPagar, acciones.alVerFijos)
                     HorizontalDivider(color = Tema.colores.linea)
                     FilaDeSeccion("🏷️", stringResource(R.string.categorias_titulo), pluralStringResource(R.plurals.viaje_categorias, estado.categorias, estado.categorias), acciones.alVerCategorias)
+                    HorizontalDivider(color = Tema.colores.linea)
+                    FilaDeSeccion("⚡", stringResource(R.string.atajos_titulo), pluralStringResource(R.plurals.viaje_atajos, estado.atajos, estado.atajos), acciones.alVerAtajos)
+                    HorizontalDivider(color = Tema.colores.linea)
+                    FilaDeSeccion("⚙️", stringResource(R.string.ajustes_titulo), stringResource(R.string.ajustes_fila_detalle), acciones.alVerAjustes)
                 }
                 if (sacado != Sacado.NADA && !soloLectura) {
                     Text(
@@ -166,7 +171,7 @@ fun ViajePantalla(estado: ViajeEstado, acciones: AccionesDeViaje, sacado: Sacado
     }
     val elegido = estado.integrantes.firstOrNull { it.id == abierto }
     if (elegido != null && !soloLectura) {
-        ModalBottomSheet(onDismissRequest = { abierto = null }, containerColor = Tema.colores.superficie, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        HojaDeApp(alCerrar = { abierto = null }) {
             Column(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(Tema.espacios.l),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Tema.espacios.s),

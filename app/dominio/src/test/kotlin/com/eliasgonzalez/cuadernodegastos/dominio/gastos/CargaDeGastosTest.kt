@@ -22,6 +22,21 @@ class CargaDeGastosTest {
     private val borrador = BorradorDeGasto(13750, "BRL", "otro", 1_802_971_920_000, "2027-02-18")
 
     @Test
+    fun unPosibleDuplicadoEsDelMismoMontoYMonedaA5MinutosOMenos() {
+        val ahora = 10_000_000L
+        val minuto = 60_000L
+        val cerca = gasto("a", cuando = ahora - 4 * minuto)
+        // el más cercano gana; los de la papelera, de otra moneda, de más de 5 minutos o el propio no cuentan
+        val gastos = listOf(cerca, gasto("b", cuando = ahora + minuto), gasto("c", eliminado = true, cuando = ahora), gasto("d", moneda = "PYG", cuando = ahora),
+            gasto("e", cuando = ahora - 6 * minuto), gasto("f", cuando = ahora - 5 * minuto - 1))
+        assertEquals("b", CargaDeGastos.posibleDuplicado(gastos, 1000, "BRL", ahora)?.id)
+        assertEquals("a", CargaDeGastos.posibleDuplicado(gastos, 1000, "BRL", ahora, ignorar = "b")?.id)
+        assertNull(CargaDeGastos.posibleDuplicado(gastos, 1001, "BRL", ahora))
+        assertNull(CargaDeGastos.posibleDuplicado(listOf(gasto("e", cuando = ahora - 5 * minuto - 1)), 1000, "BRL", ahora))
+        assertEquals("e", CargaDeGastos.posibleDuplicado(listOf(gasto("e", cuando = ahora - 5 * minuto)), 1000, "BRL", ahora)?.id)
+    }
+
+    @Test
     fun sinGastosArrancaConLaPrimeraMonedaOtroYHoyEnLaZonaDelViaje() {
         // 1_802_971_920_000 = 2027-02-18 13:52 en Asunción (UTC−3)
         val d = CargaDeGastos.porDefecto(emptyList(), listOf("PYG", "BRL"), emptySet(), "yo", "America/Asuncion", 1_802_971_920_000)

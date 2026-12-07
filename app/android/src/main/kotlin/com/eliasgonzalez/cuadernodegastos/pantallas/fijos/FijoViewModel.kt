@@ -1,19 +1,19 @@
 // Cargar o editar un gasto fijo. Se guarda contra lo que se vio al abrir, todo o nada.
 package com.eliasgonzalez.cuadernodegastos.pantallas.fijos
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.opcionDeMoneda
+import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.ComprobantesDelDueno
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Categoria
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.eliasgonzalez.cuadernodegastos.R
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Dinero
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Moneda
-import com.eliasgonzalez.cuadernodegastos.dominio.base.ResultadoParseo
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.BorradorDeFijo
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CambioDePlan
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeFijos
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.LectorDelViaje
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Presupuesto
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.Formatos
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,7 +45,16 @@ class FijoViewModel(
     /** El que se edita, o null para uno nuevo. */
     private val editar: String? = null,
     private val hilo: CoroutineDispatcher = Dispatchers.IO,
+    /** Arma lo de los comprobantes de este gasto fijo (solo al editar); null: la pantalla no los ofrece. */
+    crearComprobantes: ((kotlinx.coroutines.CoroutineScope) -> ComprobantesDelDueno)? = null,
 ) : ViewModel() {
+    /** Los comprobantes del gasto fijo que se edita (a un fijo nuevo se agregan después de guardarlo). */
+    val comprobantes: ComprobantesDelDueno? = if (editar != null) crearComprobantes?.invoke(viewModelScope) else null
+
+    override fun onCleared() {
+        comprobantes?.alSalir()
+    }
+
     private val _estado = MutableStateFlow(FijoEstado(editando = editar != null))
     val estado: StateFlow<FijoEstado> = _estado
 
@@ -79,7 +88,7 @@ class FijoViewModel(
             val inicial = calcular(
                 FijoEstado(
                     leyendo = false, editando = editar != null, nombre = fijo?.nombre.orEmpty(),
-                    monedas = monedas.map { MonedaDeFijo(it.codigo, "${it.simbolo} ${Formatos.nombreDeMoneda(it.codigo)}") }, moneda = codigo,
+                    monedas = monedas.map(::opcionDeMoneda), moneda = codigo,
                     monto = if (fijo != null && moneda != null) Dinero.formatearNumero(fijo.montoUnitarioMinor, moneda.decimales) else "",
                     cantidad = fijo?.cantidad?.toString().orEmpty(), unidad = fijo?.unidad.orEmpty(), pagado = fijo?.pagadoEn != null,
                     metodo = fijo?.metodoPago, alias = fijo?.aliasTarjeta.orEmpty(), lugar = fijo?.lugar.orEmpty(), nota = fijo?.nota.orEmpty(),
@@ -96,7 +105,7 @@ class FijoViewModel(
     private fun monedaDe(codigo: String) = monedas.firstOrNull { it.codigo == codigo }
 
     private fun unitario(e: FijoEstado): Long? =
-        monedaDe(e.moneda)?.let { (Dinero.parsear(e.monto.trimEnd(','), it) as? ResultadoParseo.Ok)?.minor }
+        monedaDe(e.moneda)?.let { Dinero.minorEscrito(e.monto, it, permiteCero = true) }
 
     private fun cuantos(e: FijoEstado): Long? = if (e.cantidad.isBlank()) 1 else e.cantidad.toLongOrNull()
 
@@ -121,10 +130,8 @@ class FijoViewModel(
 
     fun alElegirMoneda(c: String) = cambiar { e ->
         val m = monedaDe(c) ?: return@cambiar e
-        // a una moneda sin decimales se corta en la coma: juntar los dígitos multiplicaría el monto
-        val centavos = m.decimales == 0 && ',' in e.monto && e.monto.substringAfter(',').any { it != '0' }
-        val monto = if (m.decimales == 0) e.monto.substringBefore(',') else e.monto
-        e.copy(moneda = c, monto = Dinero.formatearEntrada(monto, m), sinCentavos = centavos)
+        val otra = Dinero.enOtraMoneda(e.monto, m)
+        e.copy(moneda = c, monto = otra.texto, sinCentavos = otra.centavosQuitados != null)
     }
 
     fun alCambiarMonto(v: String) = cambiar { e -> e.copy(monto = monedaDe(e.moneda)?.let { Dinero.formatearEntrada(v, it) } ?: v) }

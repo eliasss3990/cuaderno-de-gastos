@@ -1,6 +1,7 @@
 // Arma el detalle de un gasto (textos y monto con formato): probado aparte.
 package com.eliasgonzalez.cuadernodegastos.pantallas.detallegasto
 
+import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeAtajos
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeGastos
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Dinero
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Moneda
@@ -41,6 +42,7 @@ object ArmadoDeDetalle {
                 pago?.let { DatoDelGasto("Pago", it) },
             ),
             nota = gasto.nota,
+            nombreDeAtajo = CargaDeAtajos.nombreSugerido(gasto, g.categoria?.nombre),
             pendiente = gasto.sinConfirmar,
             enPapelera = gasto.eliminado,
             ubicacion = gasto.coordenadas?.let { c ->

@@ -1,6 +1,11 @@
 // El formulario de un gasto fijo: monto por unidad × cantidad, si ya se pagó y cómo.
 package com.eliasgonzalez.cuadernodegastos.pantallas.fijos
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.DialogoDeBorrar
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.SelectorDePago
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.SelectorDeMoneda
+import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.ComprobantesEnPantalla
+import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.TarjetaDeComprobantes
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.EstadoDeAccion
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
@@ -40,7 +45,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.eliasgonzalez.cuadernodegastos.R
-import com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto.METODOS_DE_PAGO
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.BarraSuperior
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.IconoDeBarra
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.BotonDePeligro
@@ -71,7 +75,7 @@ data class AccionesDeFijo(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun FijoPantalla(e: FijoEstado, acciones: AccionesDeFijo) {
+fun FijoPantalla(e: FijoEstado, acciones: AccionesDeFijo, comprobantes: ComprobantesEnPantalla? = null) {
     var saliendo by rememberSaveable { mutableStateOf(false) }
     var borrando by rememberSaveable { mutableStateOf(false) }
     // mientras guarda no se sale; con cambios sin guardar se pregunta
@@ -84,11 +88,10 @@ fun FijoPantalla(e: FijoEstado, acciones: AccionesDeFijo) {
         )
     }
     if (borrando) {
-        DialogoDeConfirmar(
-            stringResource(R.string.fijo_borrar_titulo, e.nombre), stringResource(R.string.fijo_borrar_texto), stringResource(R.string.fijo_conservar), stringResource(R.string.fijo_borrar),
-            alSeguir = { borrando = false }, alSalir = { borrando = false; acciones.alBorrar() },
-        )
+        DialogoDeBorrar(stringResource(R.string.fijo_borrar_titulo, e.nombre), null, alConservar = { borrando = false }, alBorrar = { borrando = false; acciones.alBorrar() })
     }
+    // un comprobante que se está subiendo o quitando: no se guarda ni se borra todavía (el alta llegaría con el dueño ya borrado)
+    val ocupadoConUnComprobante = comprobantes?.trabajando == true
     val desplazamiento = rememberScrollState()
     // un error de arriba no puede quedar fuera de la vista
     LaunchedEffect(e.errores) { if (e.errores.isNotEmpty()) desplazamiento.animateScrollTo(0) }
@@ -108,11 +111,7 @@ fun FijoPantalla(e: FijoEstado, acciones: AccionesDeFijo) {
                         for (c in e.categorias) ChipDeOpcion(c.nombre, c.id == e.categoria, { acciones.alElegirCategoria(c.id) }, emoji = c.emoji, desmarcable = true)
                     }
                 }
-                if (e.monedas.size > 1) {
-                    FlowRow(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
-                        for (m in e.monedas) ChipDeOpcion(m.texto, m.codigo == e.moneda, { acciones.alElegirMoneda(m.codigo) })
-                    }
-                }
+                SelectorDeMoneda(e.monedas, e.moneda, acciones.alElegirMoneda)
                 CampoDeTexto(
                     stringResource(R.string.fijo_monto), e.monto, acciones.alCambiarMonto, error = error("monto"), accion = ImeAction.Next, pedidoDeFoco = focoDelMonto,
                     prefijo = { Text("${e.simbolo} ", style = Tema.texto.valorDeCampo, color = Tema.colores.apagado) },
@@ -135,20 +134,22 @@ fun FijoPantalla(e: FijoEstado, acciones: AccionesDeFijo) {
                     ChipDeOpcion(stringResource(R.string.fijo_pagado), e.pagado, { acciones.alElegirEstado(true) })
                 }
                 Text(stringResource(R.string.fijo_como), style = Tema.texto.etiqueta, color = Tema.colores.etiqueta)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
-                    for (m in METODOS_DE_PAGO) ChipDeOpcion(m.texto, m.codigo == e.metodo, { acciones.alElegirMetodo(m.codigo) }, desmarcable = true)
-                }
+                SelectorDePago(e.metodo, acciones.alElegirMetodo)
                 if (e.metodo == "CREDITO" || e.metodo == "DEBITO") CampoDeTexto(stringResource(R.string.fijo_alias), e.alias, acciones.alCambiarAlias, largoMaximo = MAXIMO_CORTO, accion = ImeAction.Next)
                 CampoDeTexto(stringResource(R.string.fijo_lugar), e.lugar, acciones.alCambiarLugar, largoMaximo = MAXIMO_CORTO, mayusculas = true, accion = ImeAction.Next)
                 CampoDeTexto(stringResource(R.string.gasto_nota), e.nota, acciones.alCambiarNota, largoMaximo = MAXIMO_NOTA, unaLinea = false, lineasMinimas = 2)
             }
+            // los comprobantes ya van al servidor al agregarlos o quitarlos: no esperan a «Guardar»; a un fijo nuevo se agregan después
+            if (!e.leyendo && e.editando && comprobantes != null) {
+                TarjetaDeComprobantes(comprobantes.lista, !e.enviando && !e.borrando, comprobantes.trabajando, comprobantes.error, comprobantes.acciones)
+            }
             e.mensaje?.let { Text(stringResource(it), style = Tema.texto.aviso, color = Tema.colores.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
             if (!e.leyendo) {
                 val guardando = if (e.listo && !e.borrando) EstadoDeAccion.HECHA else if (e.enviando && !e.borrando) EstadoDeAccion.EN_CURSO else EstadoDeAccion.LISTA
-                BotonPrincipal(stringResource(R.string.fijo_guardar), acciones.alGuardar, Modifier.fillMaxWidth(), habilitado = !e.borrando && (!e.editando || e.hayCambios), accion = guardando, textoEnCurso = stringResource(R.string.plan_guardando))
+                BotonPrincipal(stringResource(R.string.fijo_guardar), acciones.alGuardar, Modifier.fillMaxWidth(), habilitado = !e.borrando && !ocupadoConUnComprobante && (!e.editando || e.hayCambios), accion = guardando, textoEnCurso = stringResource(R.string.plan_guardando))
                 if (e.editando) {
                     BotonDePeligro(
-                        stringResource(R.string.fijo_borrar_este), { if (!e.enviando) borrando = true }, Modifier.fillMaxWidth().padding(top = Tema.espacios.l),
+                        stringResource(R.string.fijo_borrar_este), { if (!e.enviando && !ocupadoConUnComprobante) borrando = true }, Modifier.fillMaxWidth().padding(top = Tema.espacios.l),
                         accion = if (e.borrando) EstadoDeAccion.EN_CURSO else EstadoDeAccion.LISTA, textoEnCurso = stringResource(R.string.fijo_borrando),
                     )
                 }

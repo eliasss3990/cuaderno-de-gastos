@@ -34,6 +34,17 @@ object CargaDeGastos {
     /** La categoría que existe siempre y no se archiva. */
     const val OTRO = "otro"
 
+    /** Dos gastos con el mismo monto y moneda a menos de esto uno del otro pueden ser el mismo cargado dos veces. */
+    const val VENTANA_DE_DUPLICADO_MS = 5 * 60_000L
+
+    /**
+     * El gasto ya cargado (de cualquiera) que podría ser el mismo que se está por guardar: mismo monto y moneda, a ±5 minutos.
+     * La ubicación no entra: el gasto nuevo todavía no la tiene al guardarse (se toma después).
+     */
+    fun posibleDuplicado(gastos: List<Gasto>, montoMinor: Long, moneda: String, ahoraMs: Long, ignorar: String = ""): Gasto? =
+        gastos.filter { !it.eliminado && it.id != ignorar && it.montoMinor == montoMinor && it.moneda == moneda && kotlin.math.abs(it.cuandoOcurrio - ahoraMs) <= VENTANA_DE_DUPLICADO_MS }
+            .minByOrNull { kotlin.math.abs(it.cuandoOcurrio - ahoraMs) }
+
     /** Los métodos de pago que llevan alias de tarjeta. */
     val CON_TARJETA = setOf("CREDITO", "DEBITO")
 

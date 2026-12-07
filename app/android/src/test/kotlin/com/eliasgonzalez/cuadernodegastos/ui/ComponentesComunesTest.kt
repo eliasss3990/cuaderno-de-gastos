@@ -1,0 +1,63 @@
+package com.eliasgonzalez.cuadernodegastos.ui
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.io.File
+
+/**
+ * Los diálogos y las hojas de la app salen de un solo lugar (ui/componentes/dialogos): así se ven y se comportan igual en todas las
+ * pantallas. Esta prueba falla si alguien vuelve a dibujar uno «a mano» con el de Material.
+ */
+class ComponentesComunesTest {
+    private fun fuentes(): List<File> {
+        val base = listOf("src/main/kotlin", "android/src/main/kotlin").map { File(it) }.first { it.isDirectory }
+        return base.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+    }
+
+    private fun usosFueraDe(carpeta: String, patron: Regex) =
+        fuentes().filter { !it.path.replace('\\', '/').contains("/$carpeta/") }.filter { patron.containsMatchIn(it.readText()) }.map { it.name }
+
+    @Test
+    fun laPruebaEncuentraLasFuentes() {
+        // si no las encontrara, las otras dos pasarían en vacío
+        org.junit.Assert.assertTrue(fuentes().size > 50)
+    }
+
+    @Test
+    fun losDialogosSeDibujanSoloConLaBaseComun() {
+        // el selector de fecha es el de Material y tiene su propia forma
+        val crudos = usosFueraDe("ui/componentes/dialogos", Regex("""\bAlertDialog\(""")).filter { it != "ElegirFecha.kt" }
+        assertEquals("usar DialogoDeApp o DialogoDeConfirmar: $crudos", emptyList<String>(), crudos)
+    }
+
+    @Test
+    fun lasHojasSeDibujanSoloConHojaDeApp() {
+        val crudas = usosFueraDe("ui/componentes/dialogos", Regex("""\bModalBottomSheet\("""))
+        assertEquals("usar HojaDeApp: $crudas", emptyList<String>(), crudas)
+    }
+
+    @Test
+    fun losCamposDeMontoLeenYEscribenSoloConLasFuncionesDeDinero() {
+        // minorEscrito / textoDeEntrada / enOtraMoneda: una sola forma de leer, escribir y cambiar de moneda un monto tipeado
+        val sueltas = fuentes().filter { it.path.replace('\\', '/').contains("/pantallas/") }
+            .filter { Regex("""Dinero\.parsear\(|substringBefore\(','\)""").containsMatchIn(it.readText()) }.map { it.name }
+        assertEquals("usar Dinero.minorEscrito / Dinero.enOtraMoneda: $sueltas", emptyList<String>(), sueltas)
+    }
+
+    @Test
+    fun losBotonesDeLasConfirmacionesUsanLosTextosComunes() {
+        // «Conservar» y «Borrar» se escriben una sola vez (confirmar_conservar / confirmar_borrar): nada de uno por pantalla
+        val res = listOf("src/main/res/values/strings.xml", "android/src/main/res/values/strings.xml").map { File(it) }.first { it.isFile }.readText()
+        val propios = Regex("""<string name="(\w*(?:conservar|borrar_si))">""").findAll(res).map { it.groupValues[1] }.filter { it != "confirmar_conservar" }.toList()
+        assertEquals("usar confirmar_conservar / confirmar_borrar: $propios", emptyList<String>(), propios)
+    }
+
+    @Test
+    fun losSelectoresDeMonedaYDePagoSalenDeLosComunes() {
+        // SelectorDeMoneda / SelectorDePago: los mismos chips y textos en todos los formularios (el de gasto usa chips a lo ancho a propósito)
+        val aMano = fuentes().filter { !it.path.replace('\\', '/').contains("/pantallas/comun/") }
+            .filter { it.name !in setOf("CargarGastoPantalla.kt", "BuscarPantalla.kt", "ResumenPantalla.kt") }
+            .filter { Regex("""for \(\w+ in METODOS_DE_PAGO\)|\$\{\w+\.simbolo\} \$\{""").containsMatchIn(it.readText()) }.map { it.name }
+        assertEquals("usar SelectorDePago / opcionDeMoneda: $aMano", emptyList<String>(), aMano)
+    }
+}

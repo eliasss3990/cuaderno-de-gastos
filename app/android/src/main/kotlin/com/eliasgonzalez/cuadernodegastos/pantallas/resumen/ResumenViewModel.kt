@@ -2,6 +2,7 @@
 package com.eliasgonzalez.cuadernodegastos.pantallas.resumen
 
 import java.time.ZoneId
+import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Efectivo
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Lugares
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.delay
@@ -42,7 +43,16 @@ class ResumenViewModel(
                 val l = lector()
                 Resumen.armar(l, ahoraMs())?.let { r ->
                     val zona = ZoneId.of(r.viaje.zonaHoraria)
-                    ArmadoDeResumen.armar(r).copy(lugares = ArmadoDeResumen.armarLugares(Lugares.armar(l), l.monedas().associate { it.moneda.codigo to it.moneda }, zona))
+                    // una sola lectura de monedas y una sola hora para toda la pasada (el «hoy» y el «ayer» no cambian a la mitad)
+                    val delPlan = l.monedas()
+                    val monedas = delPlan.associate { it.moneda.codigo to it.moneda }
+                    val ahora = ahoraMs()
+                    val movimientos = l.movimientosDeEfectivo()
+                    val saldos = Efectivo.saldos(r.viaje, delPlan, l.gastos(), l.gastosFijos(), movimientos)
+                    ArmadoDeResumen.armar(r).copy(
+                        lugares = ArmadoDeResumen.armarLugares(Lugares.armar(l), monedas, zona),
+                        efectivo = EfectivoEnPantalla(saldos.map { ArmadoDeEfectivo.tarjeta(it, monedas, ahora, zona) }, movimientos.map { ArmadoDeEfectivo.fila(it, monedas, ahora, zona) }),
+                    )
                 }
                     // el viaje todavía no está (no bajó su alta): se espera, no es un error de lectura
                     ?: ResumenEstado(cargando = false, descargando = true, espera = esperaDe(e))

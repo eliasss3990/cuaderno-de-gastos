@@ -237,4 +237,21 @@ class DetalleViewModelTest {
         aplicar("attachment.remove", "attachment", foto, """{"quitado":1}""")
         assertEquals(listOf(pdf), LectorDelViaje(almacen).adjuntosDe(gasto).map { it.id })
     }
+
+    @Test
+    fun alSalirSeBorranLasCopiasQueSePrestaronAlVisor() = runTest(hilo) {
+        adjunto(foto, "image/png", 1)
+        val archivo = java.io.File.createTempFile("arc", ".png").apply { writeBytes(ByteArray(5)) }
+        val copia = java.io.File.createTempFile("cop", ".png").apply { writeBytes(ByteArray(5)) }
+        val comp = com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.ComprobantesDelDueno(
+            backgroundScope, MutableStateFlow(0L), hilo, { LectorDelViaje(almacen).adjuntosDe(gasto) }, { null },
+            { com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.Apertura.Lista(archivo) }, { null }, null, null,
+            { a -> android.net.Uri.parse("content://x/1") to copia }, { "018f3a6e-3000-7000-8000-0000000000aa" },
+        )
+        backgroundScope.launch { comp.lista.collect {} }
+        comp.alAbrir(foto)
+        assertTrue(copia.exists())
+        comp.alSalir()
+        assertEquals(false, copia.exists())
+    }
 }

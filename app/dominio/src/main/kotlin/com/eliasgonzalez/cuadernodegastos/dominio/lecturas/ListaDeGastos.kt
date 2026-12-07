@@ -43,6 +43,14 @@ object ListaDeGastos {
         return GastosDelViaje(viaje, porDia(durante), porDia(antes), borrados.size)
     }
 
+    /** Todos los gastos vivos (del viaje y de la preparación) con su categoría y quién los cargó; null si el viaje todavía no está. */
+    fun vivos(lector: LectorDelViaje): List<GastoDeHoy>? {
+        lector.viaje() ?: return null
+        val categorias = lector.categorias().associateBy { it.id }
+        val integrantes = lector.integrantes().associateBy { it.id }
+        return lector.gastos().filter { !it.eliminado }.map { GastoDeHoy(it, categorias[it.categoriaId], it.autor?.let(integrantes::get)) }
+    }
+
     /** La papelera, de lo enviado más recientemente a lo más viejo; null si el viaje todavía no está. */
     fun papelera(lector: LectorDelViaje): List<GastoBorrado>? {
         lector.viaje() ?: return null

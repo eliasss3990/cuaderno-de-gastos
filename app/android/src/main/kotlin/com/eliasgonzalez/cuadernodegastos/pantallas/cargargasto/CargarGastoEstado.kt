@@ -4,7 +4,6 @@ package com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.EstadoDeAccion
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Dinero
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Moneda
-import com.eliasgonzalez.cuadernodegastos.dominio.base.ResultadoParseo
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.AvisoDelTope
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeGastos
 
@@ -15,10 +14,12 @@ const val LARGO = 2000
 data class OpcionDeCategoria(val id: String, val nombre: String, val emoji: String)
 
 /** Un método de pago con su código (el que viaja) y el texto que se muestra. */
-data class OpcionDePago(val codigo: String, val texto: String)
 
 /** Un comprobante elegido para el gasto que se está cargando. */
 data class Comprobante(val id: String, val esPdf: Boolean = false, val miniatura: String? = null, val preparando: Boolean = true)
+
+/** El gasto igual que ya está cargado, para preguntar si es el mismo: el monto leído y hace cuántos minutos. */
+data class PosibleDuplicado(val monto: String, val minutos: Int)
 
 data class CargarGastoEstado(
     val cargando: Boolean = true,
@@ -58,6 +59,10 @@ data class CargarGastoEstado(
     val listo: Boolean = false,
     /** El gasto guardado, para el aviso con deshacer. */
     val guardado: GastoGuardado? = null,
+    /** Hay un gasto igual cargado hace poco: se pregunta antes de guardar (sin bloquear). */
+    val posibleDuplicado: PosibleDuplicado? = null,
+    /** Duplicando: los campos como se precargaron (si siguen igual, salir no pregunta); null si no se duplica. */
+    val copia: List<Any?>? = null,
     /** Editando un gasto: lo que tenía al abrir (para saber si se cambió algo); null al cargar uno nuevo. */
     val inicial: List<Any?>? = null,
     /** Editando: si cambió algo que valga guardar (si no, "Guardar cambios" queda apagado). */
@@ -79,7 +84,7 @@ data class CargarGastoEstado(
     }
 
     /** Lo que se puede cambiar, para comparar con [inicial]. */
-    val campos: List<Any?> get() = listOf(moneda, monedaElegida?.let { (Dinero.parsear(montoTexto, it) as? ResultadoParseo.Ok)?.minor } ?: montoTexto, categoria, metodo, lugar.trim(), concepto.trim(), alias.trim(), nota.trim(), diaImputado)
+    val campos: List<Any?> get() = listOf(moneda, monedaElegida?.let { Dinero.minorEscrito(montoTexto, it, permiteCero = true) } ?: montoTexto, categoria, metodo, lugar.trim(), concepto.trim(), alias.trim(), nota.trim(), diaImputado)
 
     val conTarjeta: Boolean get() = metodo in CargaDeGastos.CON_TARJETA
     val monedaElegida: Moneda? get() = monedas.firstOrNull { it.codigo == moneda }
@@ -87,12 +92,12 @@ data class CargarGastoEstado(
     /** Cómo queda el viaje contra su tope con lo escrito: se avisa sin bloquear (ya pasado: desde que abre). */
     val avisoDelTope: AvisoDelTope get() {
         val m = monedaElegida ?: return AvisoDelTope.NINGUNO
-        val minor = (Dinero.parsear(montoTexto, m) as? ResultadoParseo.Ok)?.minor ?: 0
+        val minor = Dinero.minorEscrito(montoTexto, m, permiteCero = true) ?: 0
         return CargaDeGastos.avisoDelTope(minor, gastado[moneda] ?: 0, topes[moneda])
     }
 
     /** Si ya escribió algo que se perdería al salir. */
-    val cargoAlgo: Boolean get() = if (inicial != null) inicial.isNotEmpty() && hayCambios else montoTexto.isNotEmpty() || lugar.isNotBlank() || concepto.isNotBlank() || nota.isNotBlank() || alias.isNotBlank() || diaImputado != diaPropuesto || comprobantes.isNotEmpty()
+    val cargoAlgo: Boolean get() = if (inicial != null) inicial.isNotEmpty() && hayCambios else if (copia != null && campos == copia && comprobantes.isEmpty()) false else montoTexto.isNotEmpty() || lugar.isNotBlank() || concepto.isNotBlank() || nota.isNotBlank() || alias.isNotBlank() || diaImputado != diaPropuesto || comprobantes.isNotEmpty()
 }
 
 /** Lo que Hoy necesita para avisar: el id (para deshacer), el monto para leer ("₲ 150.005") y el día si no es hoy. */

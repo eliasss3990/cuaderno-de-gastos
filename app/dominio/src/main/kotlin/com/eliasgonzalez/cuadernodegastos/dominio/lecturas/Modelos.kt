@@ -18,12 +18,27 @@ data class Viaje(
 /** Un comprobante de un gasto (los quitados no se listan). */
 data class AdjuntoDelGasto(val id: String, val mime: String, val bytes: Long, val sha256: String, val tieneMiniatura: Boolean)
 
+/** Un atajo: un gasto que se repite, listo para registrarse con un toque (el ícono es el de su categoría). */
+data class Atajo(
+    val id: String,
+    val nombre: String,
+    val montoMinor: Long,
+    val moneda: String,
+    val categoriaId: String,
+    val metodoPago: String?,
+    val aliasTarjeta: String?,
+    val lugar: String?,
+    val orden: Long,
+)
+
 /** Una moneda del viaje con lo que el plan le fija. */
 data class MonedaDelPlan(
     val moneda: Moneda,
     val habilitada: Boolean,
     val topeMinor: Long?,
     val efectivoInicialMinor: Long?,
+    /** Cuándo se fijó el efectivo inicial (ms), para el viaje sin fecha de inicio. */
+    val efectivoInicialEn: Long? = null,
 )
 
 data class Integrante(val id: String, val apodo: String, val color: String, val emoji: String, val esOrganizador: Boolean)
