@@ -112,7 +112,8 @@ class HoyPantallaTest {
         var deshecho = 0
         var aviso by androidx.compose.runtime.mutableStateOf<AvisoDeGastos?>(AvisoDeGastos.Guardado("g1", "₲ 150.005"))
         compose.setContent { TemaCuaderno { HoyPantalla(dia, AccionesDeHoy(alDeshacerGasto = { deshecho++ }), aviso) } }
-        compose.onNodeWithText("Gasto guardado: ₲ 150.005").assertExists()
+        // el símbolo y el número no se separan de renglón (espacio sin corte)
+        compose.onNodeWithText("Gasto guardado: ₲\u00a0150.005").assertExists()
         compose.onRoot().captureRoboImage("build/capturas/hoy-gasto-guardado.png")
         compose.onNodeWithText("Deshacer").performClick()
         assertEquals(1, deshecho)

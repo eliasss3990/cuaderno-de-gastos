@@ -155,7 +155,8 @@ class AvisosViewModel(
 fun AvisoDeAbajo(aviso: AvisoDeGastos?, alDeshacer: () -> Unit, modifier: Modifier = Modifier) {
     val texto = when (aviso) {
         is AvisoDeGastos.Guardado -> aviso.otroDia?.let { stringResource(R.string.hoy_gasto_guardado_otro_dia, aviso.monto, diaParaLeer(it)) }
-            ?: stringResource(R.string.hoy_gasto_guardado, aviso.monto)
+            // con el modo serio, el texto neutro; si no, una frase cálida (siempre la misma para el mismo gasto)
+            ?: if (LocalModoSerio.current) stringResource(R.string.hoy_gasto_guardado, aviso.monto.sinCorte()) else Frases.deGuardado(androidx.compose.ui.res.stringArrayResource(R.array.frases_de_guardado), aviso.gastoId, aviso.monto.sinCorte())
         is AvisoDeGastos.Deshecho -> stringResource(R.string.hoy_gasto_deshecho, aviso.monto)
         AvisoDeGastos.NoSePudoDeshacer -> stringResource(R.string.hoy_no_se_pudo_deshacer)
         is AvisoDeGastos.EnPapelera -> stringResource(R.string.gastos_en_papelera, aviso.monto)

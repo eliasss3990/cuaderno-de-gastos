@@ -52,6 +52,8 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.ubicacion.Vista
 import com.eliasgonzalez.cuadernodegastos.pantallas.ubicacion.Eleccion
 import com.eliasgonzalez.cuadernodegastos.pantallas.ubicacion.AccionesDelMapa
 import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import com.eliasgonzalez.cuadernodegastos.sincronizacion.Sincronizacion
 import com.eliasgonzalez.cuadernodegastos.dominio.operaciones.Resultado
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.PuntoDeArranque
@@ -272,6 +274,8 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
             val contexto = LocalContext.current
             val ubicacion by app.ajustes.ubicacion.collectAsState()
             val soloWifi by app.ajustes.soloWifi.collectAsState()
+            val modoSerio by app.ajustes.modoSerio.collectAsState()
+            val vibrar by app.ajustes.vibrarAlGuardar.collectAsState()
             // se vuelve a mirar al volver de los ajustes del sistema, donde se pudo dar el permiso
             var permiso by remember { mutableStateOf(tienePermisoDeUbicacion(contexto)) }
             val ciclo = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
@@ -284,10 +288,12 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
             val perfilVm = viewModel { MiPerfilViewModel({ s1.lector(viaje) }, s1.cambios, { s1.credenciales(viaje)?.integrante }, { s1.guardarPlan(viaje, it) }) }
             val perfil by perfilVm.estado.collectAsState()
             AjustesPantalla(
-                AjustesEstado(ubicacion, permiso, soloWifi, BuildConfig.VERSION_NAME, app.actualizador != null),
+                AjustesEstado(ubicacion, permiso, soloWifi, modoSerio, vibrar, BuildConfig.VERSION_NAME, app.actualizador != null),
                 AccionesDeAjustes(
                     alVolver = { salirDe(nav, Rutas.AJUSTES) },
                     alCambiarUbicacion = { v -> app.ajustes.ubicacionActiva(v); app.ubicacion.alCambiarHabilitada(v) },
+                    alCambiarModoSerio = app.ajustes::modoSerio,
+                    alCambiarVibrar = app.ajustes::vibrarAlGuardar,
                     alCambiarSoloWifi = { v ->
                         app.ajustes.soloWifi(v)
                         // al apagarlo, lo que esperaba Wi-Fi se sube enseguida
@@ -567,6 +573,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
             var abriendoCarga by remember { mutableStateOf(false) }
             var atajoEnCurso by remember { mutableStateOf(false) }
             val contextoDeHoy = LocalContext.current
+            val vibrarAlGuardar = LocalHapticFeedback.current
             val cerradoAhora by cerradoDelViaje(app, viaje)
             var eligiendoViaje by rememberSaveable { mutableStateOf(false) }
             if (eligiendoViaje) {
@@ -622,7 +629,10 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                                     when {
                                         r == null -> Toast.makeText(contextoDeHoy, R.string.atajo_no_se_pudo, Toast.LENGTH_LONG).show()
                                         r.first == null -> viajeCerrado = true
-                                        else -> avisos.mostrar(viaje, AvisoDeGastos.Guardado(r.first!!, r.second, null))
+                                        else -> {
+                                            avisos.mostrar(viaje, AvisoDeGastos.Guardado(r.first!!, r.second, null))
+                                            if (app.ajustes.vibra()) vibrarAlGuardar.performHapticFeedback(HapticFeedbackType.Confirm)
+                                        }
                                     }
                                 } finally {
                                     atajoEnCurso = false
@@ -1083,10 +1093,13 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
             // con la ubicación apagada en Ajustes no se pide el permiso
             val ubicacionActiva by app.ajustes.ubicacion.collectAsState()
             if (ubicacionActiva) PedirPermisoDeUbicacion(app.ubicacion)
+            val vibrarAlGuardar = LocalHapticFeedback.current
             FormularioDeGasto(e, vm, alCerrar = { salirDe(nav, Rutas.CARGAR_GASTO) }) { g ->
                 // la pantalla de abajo (Hoy o Gastos) muestra el aviso con deshacer; solo si todavía está acá
                 if (nav.currentDestination?.route == Rutas.CARGAR_GASTO) {
                     avisos.mostrar(viaje, AvisoDeGastos.Guardado(g.id, g.monto, g.otroDia))
+                    // una vibración suave, ya guardado (con el modo serio, nada)
+                    if (app.ajustes.vibra()) vibrarAlGuardar.performHapticFeedback(HapticFeedbackType.Confirm)
                     nav.popBackStack()
                 }
             }
