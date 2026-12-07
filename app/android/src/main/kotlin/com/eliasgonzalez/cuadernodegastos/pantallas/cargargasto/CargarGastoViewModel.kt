@@ -2,6 +2,7 @@
 // hilo principal; lo que decide qué viaja está en CargaDeGastos (dominio).
 package com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.METODOS_DE_PAGO
 import kotlinx.coroutines.sync.withLock
 import com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.AltaDeAdjunto
 import com.eliasgonzalez.cuadernodegastos.adjuntos.ResultadoDePreparar
@@ -29,16 +30,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-/** Los métodos de pago, en el orden en que se ofrecen. */
-val METODOS_DE_PAGO = listOf(
-    OpcionDePago("EFECTIVO", "Efectivo"),
-    OpcionDePago("CREDITO", "Crédito"),
-    OpcionDePago("DEBITO", "Débito"),
-    OpcionDePago("PIX", "Pix"),
-    OpcionDePago("TRANSFERENCIA", "Transferencia o QR"),
-    OpcionDePago("OTRO", "Otro"),
-)
 
 class CargarGastoViewModel(
     /** El lector del viaje (bloquea: se usa en `hilo`). */

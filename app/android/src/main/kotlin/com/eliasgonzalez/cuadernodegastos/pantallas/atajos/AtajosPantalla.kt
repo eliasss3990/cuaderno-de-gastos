@@ -1,6 +1,8 @@
 // La lista de atajos del viaje y la hoja para editar uno.
 package com.eliasgonzalez.cuadernodegastos.pantallas.atajos
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.SelectorDePago
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.SelectorDeMoneda
 import androidx.compose.runtime.getValue
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.HojaDeApp
 import androidx.compose.foundation.background
@@ -37,12 +39,10 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.selectableGroup
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.eliasgonzalez.cuadernodegastos.R
-import com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto.METODOS_DE_PAGO
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.colorDe
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.BarraSuperior
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.IconoDeBarra
@@ -153,11 +153,7 @@ fun ContenidoDeLaHoja(h: HojaDeAtajo, acciones: AccionesDeAtajos, lugar: Int = -
     ) {
         Text(stringResource(R.string.atajo_editar), style = Tema.texto.tituloDeBarra, color = Tema.colores.tinta)
         CampoDeTexto(stringResource(R.string.fijo_nombre), h.nombre, acciones.alCambiarNombre, mayusculas = true, accion = ImeAction.Next, largoMaximo = 100, error = h.error?.takeIf { delNombre }?.let { stringResource(it) })
-        if (h.monedas.size > 1) {
-            FlowRow(Modifier.fillMaxWidth().semantics { selectableGroup() }, horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
-                for (m in h.monedas) ChipDeOpcion(m, m == h.moneda, { acciones.alElegirMoneda(m) })
-            }
-        }
+        SelectorDeMoneda(h.monedas, h.moneda, acciones.alElegirMoneda)
         CampoDeTexto(
             stringResource(R.string.atajo_monto), h.monto, acciones.alCambiarMonto, accion = ImeAction.Next, teclado = KeyboardType.Decimal,
             error = h.error?.takeIf { delMonto }?.let { stringResource(it) },
@@ -169,9 +165,7 @@ fun ContenidoDeLaHoja(h: HojaDeAtajo, acciones: AccionesDeAtajos, lugar: Int = -
             }
         }
         Text(stringResource(R.string.atajo_como_pago), style = Tema.texto.etiqueta, color = Tema.colores.etiqueta)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
-            for (m in METODOS_DE_PAGO) ChipDeOpcion(m.texto, m.codigo == h.metodo, { acciones.alElegirMetodo(m.codigo) }, desmarcable = true)
-        }
+        SelectorDePago(h.metodo, acciones.alElegirMetodo)
         CampoDeTexto(stringResource(R.string.atajo_lugar), h.lugar, acciones.alCambiarLugar, mayusculas = true, accion = ImeAction.Done, largoMaximo = 100)
         if (h.id.isNotEmpty() && lugar >= 0 && cuantos > 1) {
             Text(stringResource(R.string.categoria_lugar_actual, lugar + 1, cuantos), style = Tema.texto.fuerte, color = Tema.colores.tinta, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })

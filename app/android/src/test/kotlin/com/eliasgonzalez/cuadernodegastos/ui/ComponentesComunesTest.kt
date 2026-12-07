@@ -43,4 +43,13 @@ class ComponentesComunesTest {
             .filter { Regex("""Dinero\.parsear\(|substringBefore\(','\)""").containsMatchIn(it.readText()) }.map { it.name }
         assertEquals("usar Dinero.minorEscrito / Dinero.enOtraMoneda: $sueltas", emptyList<String>(), sueltas)
     }
+
+    @Test
+    fun losSelectoresDeMonedaYDePagoSalenDeLosComunes() {
+        // SelectorDeMoneda / SelectorDePago: los mismos chips y textos en todos los formularios (el de gasto usa chips a lo ancho a propósito)
+        val aMano = fuentes().filter { !it.path.replace('\\', '/').contains("/pantallas/comun/") }
+            .filter { it.name !in setOf("CargarGastoPantalla.kt", "BuscarPantalla.kt", "ResumenPantalla.kt") }
+            .filter { Regex("""for \(\w+ in METODOS_DE_PAGO\)|\$\{\w+\.simbolo\} \$\{""").containsMatchIn(it.readText()) }.map { it.name }
+        assertEquals("usar SelectorDePago / opcionDeMoneda: $aMano", emptyList<String>(), aMano)
+    }
 }

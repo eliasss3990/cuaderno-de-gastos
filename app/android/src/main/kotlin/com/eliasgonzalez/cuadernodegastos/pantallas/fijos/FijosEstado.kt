@@ -1,6 +1,8 @@
 // Lo que muestran la lista de gastos fijos y el formulario de uno.
 package com.eliasgonzalez.cuadernodegastos.pantallas.fijos
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.OpcionDeMoneda
+
 data class TotalDeFijos(val plural: String, val total: String, val pagado: String, val pendiente: String?)
 
 data class FijoEnLista(val emoji: String, val fondo: String, val id: String, val nombre: String, val total: String, val pagado: Boolean, /** "R$ 280,00 × 10 noches". */ val cuenta: String, /** "Crédito · Foz". */ val detalle: String?)
@@ -26,8 +28,6 @@ data class FijosEstado(
     val aviso: AvisoDeFijo? = null,
 )
 
-data class MonedaDeFijo(val codigo: String, val texto: String)
-
 data class CategoriaDeFijo(val id: String, val nombre: String, val emoji: String)
 
 data class FijoEstado(
@@ -35,7 +35,7 @@ data class FijoEstado(
     val leyendo: Boolean = true,
     val editando: Boolean = false,
     val nombre: String = "",
-    val monedas: List<MonedaDeFijo> = emptyList(),
+    val monedas: List<OpcionDeMoneda> = emptyList(),
     val moneda: String = "",
     val monto: String = "",
     val decimales: Int = 0,

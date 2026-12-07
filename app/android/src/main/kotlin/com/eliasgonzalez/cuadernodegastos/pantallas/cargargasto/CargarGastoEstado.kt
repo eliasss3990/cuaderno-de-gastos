@@ -14,7 +14,6 @@ const val LARGO = 2000
 data class OpcionDeCategoria(val id: String, val nombre: String, val emoji: String)
 
 /** Un método de pago con su código (el que viaja) y el texto que se muestra. */
-data class OpcionDePago(val codigo: String, val texto: String)
 
 /** Un comprobante elegido para el gasto que se está cargando. */
 data class Comprobante(val id: String, val esPdf: Boolean = false, val miniatura: String? = null, val preparando: Boolean = true)

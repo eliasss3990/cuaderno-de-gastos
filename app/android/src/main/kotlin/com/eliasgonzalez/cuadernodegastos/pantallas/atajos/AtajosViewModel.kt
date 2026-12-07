@@ -1,6 +1,8 @@
 // La lista de atajos y la hoja para editar uno. Se guarda contra lo que se vio al abrir la hoja.
 package com.eliasgonzalez.cuadernodegastos.pantallas.atajos
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.METODOS_DE_PAGO
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.opcionDeMoneda
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.eliasgonzalez.cuadernodegastos.R
@@ -10,7 +12,6 @@ import com.eliasgonzalez.cuadernodegastos.dominio.gastos.BorradorDeAtajo
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CambioDePlan
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeAtajos
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.LectorDelViaje
-import com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto.METODOS_DE_PAGO
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -70,7 +71,7 @@ class AtajosViewModel(
                     antes = CargaDeAtajos.como(a).let { it.copy(nombre = it.nombre.trim(), lugar = it.lugar?.trim()?.takeIf { t -> t.isNotEmpty() }) }
                     HojaDeAtajo(
                         id, a.nombre, a.moneda, m?.let { Dinero.textoDeEntrada(a.montoMinor, it) }.orEmpty(), a.categoriaId, a.metodoPago, a.lugar.orEmpty(),
-                        monedas = delPlan.map { it.codigo },
+                        monedas = delPlan.map(::opcionDeMoneda),
                         categorias = l.categorias().filter { !it.archivada || it.id == a.categoriaId }.map { OpcionDeCategoria(it.id, it.nombre, it.emoji) },
                     )
                 }.getOrNull()

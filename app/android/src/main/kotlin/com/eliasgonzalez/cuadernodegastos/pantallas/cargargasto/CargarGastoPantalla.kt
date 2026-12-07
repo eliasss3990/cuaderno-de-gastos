@@ -2,6 +2,7 @@
 // Las partes viven en `partes/`.
 package com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.METODOS_DE_PAGO
 import com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto.partes.Comprobantes
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.ui.platform.testTag
