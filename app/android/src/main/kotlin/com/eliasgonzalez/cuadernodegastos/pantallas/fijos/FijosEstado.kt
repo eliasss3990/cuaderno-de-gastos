@@ -5,7 +5,7 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.comun.OpcionDeMoneda
 
 data class TotalDeFijos(val plural: String, val total: String, val pagado: String, val pendiente: String?)
 
-data class FijoEnLista(val emoji: String, val fondo: String, val id: String, val nombre: String, val total: String, val pagado: Boolean, /** "R$ 280,00 × 10 noches". */ val cuenta: String, /** "Crédito · Foz". */ val detalle: String?)
+data class FijoEnLista(val emoji: String, val fondo: String, val id: String, val nombre: String, val total: String, val pagado: Boolean, /** "R$ 280,00 × 10 noches". */ val cuenta: String, /** "Crédito · Foz". */ val detalle: String?, val pendiente: Boolean = false, val rechazado: Boolean = false)
 
 /** Qué se acaba de hacer desde la lista; [seDeshace] ofrece volver atrás. */
 data class AvisoDeFijo(

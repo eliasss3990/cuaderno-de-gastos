@@ -186,6 +186,8 @@ class LectorDelViaje(private val cola: Cola) {
     fun gastosFijos(): List<GastoFijo> = cola.transaccion {
         // una sola lectura coherente, y la lista de los que se están borrando una sola vez
         val quitandose = quitandose("fixed_cost")
+        val sinConfirmar = cola.sinConfirmar()
+        val enCuarentena = cola.enEstado(EstadoOp.CUARENTENA).map { it.op.entidadTipo to it.op.entidadId }.toSet()
         cola.entidadesDe("fixed_cost").filterKeys { it !in quitandose }.mapNotNull { (id, c) ->
         GastoFijo(
             id = id,
@@ -201,6 +203,8 @@ class LectorDelViaje(private val cola: Cola) {
             nota = texto(c, "nota"),
             categoriaId = texto(c, "categoria_id"),
             coordenadas = decimal(c, "lat", 90.0)?.let { lat -> decimal(c, "lon", 180.0)?.let { lon -> Coordenadas(lat, lon, null) } },
+            sinConfirmar = ("fixed_cost" to id) in sinConfirmar,
+            enCuarentena = ("fixed_cost" to id) in enCuarentena,
         )
         }.sortedWith(porNombre({ it.nombre }, { it.id }))
     }

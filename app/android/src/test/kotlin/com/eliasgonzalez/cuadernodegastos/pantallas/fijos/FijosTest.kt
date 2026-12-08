@@ -304,4 +304,19 @@ class FijosTest {
         compose.onNodeWithText("Quitar").assertDoesNotExist()
         assertEquals(0, quitada)
     }
+
+    @Test
+    fun laListaMarcaLosFijosSinEnviarYLosQueElServidorNoAcepto() {
+        val marcados = ArmadoDeFijos.armar(
+            listOf(
+                GastoFijo("a", "Hotel Cataratas", "BRL", 28_000, 10, "CREDITO", 1, "noches", "Visa", "Foz", null, sinConfirmar = true),
+                GastoFijo("b", "Auto", "BRL", 1_000, 14, null, null, enCuarentena = true),
+                GastoFijo("c", "Seguro", "BRL", 500, 1, null, null),
+            ),
+            listOf(MonedaDelPlan(Moneda("BRL", 2, "R$"), true, null, null)),
+        )
+        compose.setContent { TemaCuaderno { FijosPantalla(marcados, {}, {}, {}) } }
+        compose.onNodeWithText("Sin enviar").performScrollTo().assertExists()
+        compose.onNodeWithText("No aceptado").performScrollTo().assertExists()
+    }
 }
