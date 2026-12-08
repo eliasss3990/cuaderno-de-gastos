@@ -1,0 +1,148 @@
+name: Sembrar caché de Gradle
+
+# Guarda el caché de Gradle bajo next y main para que los PR lo restauren (setup-gradle no guarda en los PR) y el CI
+# deje de pegarle a Maven Central. Los ids de job (app-checks, sim-e2e, release) deben coincidir con los de ci-app.yml
+# y release-app.yml (el caché completo de Gradle se busca por el id del job).
+on:
+  push:
+    branches: [next, main]
+    paths:
+      - 'app/*.gradle.kts'
+      - 'app/**/*.gradle.kts'
+      - 'app/gradle/**'
+      - 'app/gradle.properties'
+      - '.github/workflows/warm-gradle-cache.yml'
+  # GitHub borra los cachés sin uso en 7 días; el cron corre sobre main y desde ahí renueva también los de next
+  schedule:
+    - cron: '23 5 * * 1,4'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: warm-gradle-cache-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  SDK_KEY: android-sdk-37.1-build-tools-37.0.0
+
+jobs:
+  app-checks:
+    name: Sembrar caché de Gradle (app)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          build-root-directory: app
+          cache-read-only: false
+      - uses: android-actions/setup-android@v4
+      # solo restaura: el caché del SDK lo guarda warm-sdk-cache.yml (en next y en main)
+      - name: Restaurar paquetes del Android SDK
+        id: sdk-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            /usr/local/lib/android/sdk/platforms
+            /usr/local/lib/android/sdk/build-tools
+          key: ${{ env.SDK_KEY }}
+      - name: Instalar paquetes del SDK necesarios
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platforms;android-37.1" "build-tools;37.0.0" > /dev/null
+      # lo que el CI baja (lint, compilar pruebas, debug) y la publicada con R8 del PR a main: debe pasar
+      - name: Bajar las dependencias de la app
+        working-directory: app
+        run: >
+          bash "$GITHUB_WORKSPACE/.github/scripts/gradlew-con-reintentos.sh"
+          lintDebug assembleDebug assembleRelease :dominio:testClasses :datos:testClasses :red:testClasses
+          --console=plain
+      # las de ejecución de las pruebas solo se bajan al correrlas; una prueba que falle no debe dejar sin caché
+      - name: Bajar las dependencias de las pruebas
+        continue-on-error: true
+        working-directory: app
+        run: >
+          bash "$GITHUB_WORKSPACE/.github/scripts/gradlew-con-reintentos.sh"
+          :dominio:test :datos:test :red:test testDebugUnitTest --continue --console=plain
+
+  sim-e2e:
+    name: Sembrar caché de Gradle (app contra el servidor real)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          build-root-directory: app
+          cache-read-only: false
+      # sin -PservidorDePrueba las pruebas contra el servidor real se saltean: queda la resolución de dependencias de :red
+      - name: Bajar las dependencias del cliente
+        working-directory: app
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/gradlew-con-reintentos.sh" :red:test --console=plain
+
+  # la publicación corre solo en main
+  release:
+    name: Sembrar caché de Gradle (publicación)
+    # en un push a main ya corre release-app.yml con este mismo id de job y guardaría lo mismo
+    if: github.ref == 'refs/heads/main' && github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          build-root-directory: app
+          cache-read-only: false
+      - uses: android-actions/setup-android@v4
+      # solo restaura: el caché del SDK lo guarda warm-sdk-cache.yml (en next y en main)
+      - name: Restaurar paquetes del Android SDK
+        id: sdk-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            /usr/local/lib/android/sdk/platforms
+            /usr/local/lib/android/sdk/build-tools
+          key: ${{ env.SDK_KEY }}
+      - name: Instalar paquetes del SDK necesarios
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platforms;android-37.1" "build-tools;37.0.0" > /dev/null
+      # sin keystore: baja las mismas dependencias que la publicada firmada (R8 incluido)
+      - name: Bajar las dependencias de la publicada
+        working-directory: app
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/gradlew-con-reintentos.sh" assembleRelease --console=plain
+
+  # un cron solo corre sobre main: desde acá se dispara lo mismo sobre next para que su caché no venza
+  refrescar-next:
+    name: Renovar también los cachés de next
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Disparar la siembra sobre next
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # los dos se intentan aunque el primero falle
+        run: |
+          fallo=0
+          gh workflow run warm-gradle-cache.yml --ref next --repo "$GITHUB_REPOSITORY" || fallo=1
+          gh workflow run warm-sdk-cache.yml --ref next --repo "$GITHUB_REPOSITORY" || fallo=1
+          exit "$fallo"
