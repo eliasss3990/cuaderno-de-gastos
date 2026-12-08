@@ -1,6 +1,8 @@
 // La hoja para elegir viaje y la pantalla con todos los viajes (los cerrados, de solo lectura).
 package com.eliasgonzalez.cuadernodegastos.pantallas.viajes
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.rememberCuerpoListo
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.HojaDeApp
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -103,13 +105,15 @@ fun SelectorDeViaje(viajes: List<ViajeEnPantalla>, acciones: AccionesDeViajes, a
 
 @Composable
 fun ViajesPantalla(viajes: List<ViajeEnPantalla>, cargando: Boolean, acciones: AccionesDeViajes) {
+    val listo = rememberCuerpoListo()
     Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
         BarraSuperior(stringResource(R.string.viajes_titulo), icono = IconoDeBarra.VOLVER, alTocarIcono = acciones.alVolver)
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l),
             verticalArrangement = Arrangement.spacedBy(Tema.espacios.m),
         ) {
-            if (!cargando && viajes.isEmpty()) Text(stringResource(R.string.viajes_vacio), style = Tema.texto.cuerpo, color = Tema.colores.apagado)
+            if (cargando || !listo) Cargando()
+            if (!cargando && listo && viajes.isEmpty()) Text(stringResource(R.string.viajes_vacio), style = Tema.texto.cuerpo, color = Tema.colores.apagado)
             for (v in viajes.filter { it.estado != EstadoViaje.CERRADO }) TarjetaDeViaje(v, conTotal = false) { acciones.alElegir(v.id) }
             val cerrados = viajes.filter { it.estado == EstadoViaje.CERRADO }
             if (cerrados.isNotEmpty()) {

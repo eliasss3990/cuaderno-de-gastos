@@ -1,6 +1,9 @@
 // Gastos: los del viaje (o los de la preparación) día por día, con lo gastado cada día; tocar uno abre su detalle.
 package com.eliasgonzalez.cuadernodegastos.pantallas.gastos
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.itemCargando
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.rememberCuerpoListo
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.FranjaDeCerrado
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.EsperaDelViaje
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.LocalSoloLectura
@@ -99,10 +102,11 @@ fun GastosPantalla(estado: GastosEstado, pestana: Int, acciones: AccionesDeGasto
             // una lista por pestaña: cambiar de pestaña no anima filas que se van y vienen (no quedan encimadas)
             // cada pestaña recuerda hasta dónde se bajó
             val desplazamientos = listOf(rememberLazyListState(), rememberLazyListState())
+            val listo = rememberCuerpoListo()
             key(pestana) {
             val desplazamiento = desplazamientos[pestana]
             // en horizontal o tablet, un ancho cómodo de lectura y centrado
-            LazyColumn(Modifier.fillMaxSize().wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l), state = desplazamiento) {
+            if (estado.cargando || !listo) Cargando() else LazyColumn(Modifier.fillMaxSize().wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l), state = desplazamiento) {
                 // la preparación se explica y se suma (quien entra por primera vez no sabe qué es)
                 if (pestana == 1 && estado.antesDe != null) {
                     item(key = "explicacion") {
@@ -165,7 +169,7 @@ fun GastosPantalla(estado: GastosEstado, pestana: Int, acciones: AccionesDeGasto
             // al desplazar, una línea (encima de todo, también del día fijo) marca dónde la lista pasa por debajo de las pestañas
             if (desplazamiento.canScrollBackward) HorizontalDivider(color = Tema.colores.linea)
             }
-            if (!estado.descargando && !estado.noSePudoLeer) AbajoDeLaLista(aviso, acciones.alDeshacer, estado.enPapelera, acciones.alAbrirPapelera, acciones.alCargarGasto, Modifier.align(Alignment.BottomCenter), soloLectura)
+            if (!estado.cargando && listo && !estado.descargando && !estado.noSePudoLeer) AbajoDeLaLista(aviso, acciones.alDeshacer, estado.enPapelera, acciones.alAbrirPapelera, acciones.alCargarGasto, Modifier.align(Alignment.BottomCenter), soloLectura)
         }
     }
 }

@@ -1,6 +1,7 @@
 // El resumen del día: se abre a mano desde Hoy (la app no manda notificaciones).
 package com.eliasgonzalez.cuadernodegastos.pantallas.resumendeldia
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,6 +50,7 @@ fun ResumenDelDiaRuta(vm: CalculoDelViajeViewModel<ResumenDelDia>, alVolver: () 
         BarraSuperior(stringResource(R.string.resumen_dia_barra), IconoDeBarra.VOLVER, alVolver)
         when {
             estado != null -> ResumenDelDiaPantalla(estado)
+            d.cargando -> Cargando()
             !d.cargando -> Box(Modifier.fillMaxSize().padding(Tema.espacios.l), contentAlignment = Alignment.Center) {
                 Text(stringResource(if (d.noSePudoLeer) R.string.resumen_dia_no_se_pudo else R.string.resumen_dia_sin_viaje), style = Tema.texto.cuerpo, color = Tema.colores.apagado, textAlign = TextAlign.Center)
             }

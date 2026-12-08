@@ -1,6 +1,7 @@
 // El código para sumar un celular: en QR para escanear, en grande para dictar, y para compartir.
 package com.eliasgonzalez.cuadernodegastos.pantallas.invitar
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.IndicadorDeEspera
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,7 +15,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -75,7 +75,7 @@ fun InvitarPantalla(estado: InvitarEstado, acciones: AccionesDeInvitar) {
                 }
                 BotonPrincipal(stringResource(R.string.invitar_compartir), { acciones.alCompartir(codigo) }, Modifier.fillMaxWidth())
             }
-            if (estado.pidiendo) CircularProgressIndicator(color = Tema.colores.principal)
+            if (estado.pidiendo) IndicadorDeEspera(40.dp, 4.dp)
             estado.fallo?.let {
                 Text(
                     stringResource(

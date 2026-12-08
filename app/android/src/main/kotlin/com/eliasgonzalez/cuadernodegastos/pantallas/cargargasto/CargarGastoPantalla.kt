@@ -2,6 +2,8 @@
 // Las partes viven en `partes/`.
 package com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.rememberCuerpoListo
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.METODOS_DE_PAGO
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.SelectorDeMoneda
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.SelectorDePago
@@ -172,10 +174,14 @@ fun CargarGastoPantalla(estado: CargarGastoEstado, acciones: AccionesDeCargarGas
             foco.clearFocus()
         }
     }
+    val listo = rememberCuerpoListo()
     Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding().imePadding()) {
         BarraSuperior(stringResource(if (estado.editando) R.string.gasto_titulo_editar else R.string.gasto_titulo), icono = IconoDeBarra.CERRAR, alTocarIcono = cerrar)
         // mientras carga, solo la barra: nunca un formulario con valores falsos ("0", sin moneda) que después salta
-        if (estado.cargando) return@Column
+        if (estado.cargando || !listo) {
+            Cargando()
+            return@Column
+        }
         // con el teclado del sistema abierto el monto sale de la vista: un resumen fijo para no guardar a ciegas
         if (tecladoDelSistema && estado.montoTexto.isNotEmpty() && desplazamiento.value > finDelMonto) {
             // la categoría solo si su sección se ve (no nombrar lo que la persona no vio)

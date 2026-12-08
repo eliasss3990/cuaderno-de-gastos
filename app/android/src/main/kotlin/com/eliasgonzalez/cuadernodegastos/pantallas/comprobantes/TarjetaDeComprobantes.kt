@@ -1,6 +1,7 @@
 // Los comprobantes de un gasto o de un gasto fijo: miniaturas para tocar y abrir, quitar y agregar.
 package com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.IndicadorDeEspera
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -76,7 +76,7 @@ fun TarjetaDeComprobantes(comprobantes: List<ComprobanteEnDetalle>, editable: Bo
                             imagen != null -> Image(imagen, null, Modifier.size(64.dp), contentScale = ContentScale.Crop)
                             c.esPdf -> Text("PDF", style = Tema.texto.fuerte, color = Tema.colores.apagado)
                             c.fallo || !c.tieneMiniatura || c.miniatura != null -> Text("🖼", style = Tema.texto.grande)
-                            else -> CircularProgressIndicator(Modifier.size(24.dp).semantics { contentDescription = cargando }, strokeWidth = 2.dp)
+                            else -> IndicadorDeEspera(24.dp, 2.dp, descripcion = cargando)
                         }
                     }
                     Text(nombre, style = Tema.texto.cuerpo, color = Tema.colores.tinta, modifier = Modifier.weight(1f))
@@ -91,7 +91,7 @@ fun TarjetaDeComprobantes(comprobantes: List<ComprobanteEnDetalle>, editable: Bo
             }
         }
         val trabajandoConElComprobante = stringResource(R.string.comprobante_trabajando)
-        if (trabajando) CircularProgressIndicator(Modifier.size(24.dp).semantics { contentDescription = trabajandoConElComprobante }, strokeWidth = 2.dp)
+        if (trabajando) IndicadorDeEspera(24.dp, 2.dp, descripcion = trabajandoConElComprobante)
         if (editable) {
             Spacer(Modifier.height(Tema.espacios.s))
             val lleno = comprobantes.size >= AltaDeAdjunto.MAXIMO_POR_DUENO

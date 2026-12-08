@@ -1,6 +1,8 @@
 // Las categorías del viaje: la lista (con las archivadas abajo) y la hoja para crear o editar una.
 package com.eliasgonzalez.cuadernodegastos.pantallas.categorias
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.rememberCuerpoListo
 import androidx.compose.runtime.getValue
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.HojaDeApp
 import androidx.compose.foundation.BorderStroke
@@ -87,6 +89,7 @@ data class AccionesDeCategorias(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CategoriasPantalla(estado: CategoriasEstado, acciones: AccionesDeCategorias, soloLectura: Boolean = false) {
+    val listo = rememberCuerpoListo()
     Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
         BarraSuperior(stringResource(R.string.categorias_titulo), icono = IconoDeBarra.VOLVER, alTocarIcono = acciones.alVolver)
         val desplazamiento = rememberScrollState()
@@ -97,7 +100,8 @@ fun CategoriasPantalla(estado: CategoriasEstado, acciones: AccionesDeCategorias,
             verticalArrangement = Arrangement.spacedBy(Tema.espacios.m),
         ) {
             if (estado.noSePudoLeer) Text(stringResource(R.string.fijo_no_se_pudo_abrir), style = Tema.texto.cuerpo, color = Tema.colores.apagado)
-            if (!estado.cargando && !estado.noSePudoLeer) {
+            if (estado.cargando || !listo) Cargando()
+            if (!estado.cargando && listo && !estado.noSePudoLeer) {
                 // arriba de la lista: se lee antes de tocar
                 if (!soloLectura && estado.activas.size > 1) Text(stringResource(R.string.categorias_explica), style = Tema.texto.aviso, color = Tema.colores.apagado)
                 Tarjeta {

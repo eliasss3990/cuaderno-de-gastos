@@ -1,6 +1,7 @@
 // El formulario de un gasto fijo: monto por unidad × cantidad, si ya se pagó y cómo.
 package com.eliasgonzalez.cuadernodegastos.pantallas.fijos
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.DialogoDeBorrar
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.SelectorDePago
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.SelectorDeMoneda
@@ -109,6 +110,7 @@ fun FijoPantalla(e: FijoEstado, acciones: AccionesDeFijo, comprobantes: Comproba
             verticalArrangement = Arrangement.spacedBy(Tema.espacios.m),
         ) {
             val error = @Composable { campo: String -> e.errores[campo]?.let { stringResource(it) } }
+            if (e.leyendo) Cargando()
             if (cerrado && e.editando && !e.leyendo) {
                 // con el viaje cerrado no se guarda nada: se ven los datos, los comprobantes y la ubicación, sin acciones
                 Text(stringResource(R.string.fijos_cerrado), style = Tema.texto.aviso, color = Tema.colores.tintaDelAviso)

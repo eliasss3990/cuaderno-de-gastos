@@ -1,6 +1,7 @@
 // Los botones: de ancho completo, al menos 52 de alto y bordes redondos.
 package com.eliasgonzalez.cuadernodegastos.ui.componentes.botones
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.IndicadorDeEspera
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.BorderStroke
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
@@ -59,7 +59,7 @@ fun BotonPrincipal(
         },
     ) {
         // con letra grande el texto pasa a dos líneas en vez de cortarse (el alto es mínimo, no fijo)
-        if (cargando) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Tema.colores.superficie)
+        if (cargando) IndicadorDeEspera(20.dp, 2.dp, color = Tema.colores.superficie)
         Text(if (cargando) textoEnCurso else texto, style = Tema.texto.boton, textAlign = TextAlign.Center, modifier = if (cargando) Modifier.padding(start = 10.dp) else Modifier)
     }
 }
@@ -95,7 +95,7 @@ private fun BotonConBorde(
         border = BorderStroke(Tema.medidas.bordeDeBoton, color),
         colors = ButtonDefaults.outlinedButtonColors(containerColor = Tema.colores.superficie, contentColor = color),
     ) {
-        if (cargando) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = color)
+        if (cargando) IndicadorDeEspera(20.dp, 2.dp, color = color)
         Text(if (cargando) textoEnCurso else texto, style = Tema.texto.boton, textAlign = TextAlign.Center, modifier = if (cargando) Modifier.padding(start = 10.dp) else Modifier)
     }
 }
