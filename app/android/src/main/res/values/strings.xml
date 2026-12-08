@@ -5,7 +5,7 @@
     <string name="app_name_largo">Cuaderno de Gastos</string>
     <string name="bienvenida_bajada">Los gastos del viaje, de toda la familia. Se anotan sin señal y se comparten solos.</string>
     <string name="bienvenida_crear">Crear un viaje</string>
-    <string name="bienvenida_tengo_codigo">Unirme a un viaje con un código</string>
+    <string name="unirme_con_codigo">Unirme a un viaje con un código</string>
     <string name="bienvenida_aclaracion">Para crear el viaje o unirte necesitás internet solo esta vez. Después funciona sin señal.</string>
     <!-- unirse -->
     <string name="unirse_codigo">Código de invitación</string>
@@ -135,6 +135,7 @@
     <string name="gastos_vacio_viaje">No hay gastos del viaje. Tocá «Cargar gasto» para anotar uno.</string>
     <string name="gastos_vacio_preparacion">Todavía no anotaron gastos de antes del viaje. Para anotar uno, tocá «Cargar gasto» y elegí el día en «Más datos».</string>
     <string name="gastos_ver_detalle">ver el gasto</string>
+    <string name="gastos_elegir_uno">Elegí un gasto de la lista para verlo acá</string>
     <string name="gastos_en_papelera">Gasto enviado a la papelera: %1$s</string>
     <string name="gastos_restaurado">Gasto restaurado: %1$s</string>
     <string name="gastos_no_se_pudo_restaurar">No se pudo restaurar.</string>
@@ -247,7 +248,6 @@
     <string name="historial_no_se_pudo">No se pudo armar el historial. Probá de nuevo.</string>
     <string name="historial_sin_gasto">Este gasto ya no está en el celular.</string>
     <string name="cargando">Cargando</string>
-    <string name="sello_anotado">ANOTADO</string>
     <string name="ajustes_espacio">ESPACIO</string>
     <string name="ajustes_espacio_ocupan">Se pueden liberar: %1$s</string>
     <string name="ajustes_espacio_detalle">Los que ya están en el servidor se pueden borrar de acá</string>
@@ -415,7 +415,7 @@
     <string name="invitar_titulo">Invitar</string>
     <string name="invitar_reemplazo_titulo">Celular nuevo</string>
     <string name="invitar_reemplazo_explica">Para el celular nuevo de %1$s: queda con su mismo nombre y sus gastos. Si tenía otro, deja de funcionar y lo que no haya enviado se pierde.</string>
-    <string name="invitar_explica">En el otro celular: «Unirme a un viaje» y después «Escanear código QR». O que escriban el código.</string>
+    <string name="invitar_explica">En el otro celular: «Unirme a un viaje con un código» (con viajes, en «Tus viajes») y después «Escanear código QR». O que escriban el código.</string>
     <string name="invitar_qr">Código QR de la invitación</string>
     <string name="invitar_un_uso">Sirve una sola vez · %1$s</string>
     <string name="invitar_compartir">Compartir código</string>
@@ -424,10 +424,13 @@
     <string name="invitar_sin_conexion">Para invitar hace falta conexión.</string>
     <string name="invitar_demasiadas">Ya hay muchos códigos sin usar: usá uno de los que ya compartiste, o probá mañana.</string>
     <string name="invitar_fallo">No se pudo pedir el código.</string>
-    <string name="invitar_mensaje">Sumate al viaje «%1$s» en Cuaderno de Gastos: abrí la app, tocá «Unirme a un viaje con un código» y escribí %2$s. Sirve una sola vez, hasta %3$s.</string>
+    <string name="invitar_mensaje">Sumate al viaje «%1$s» en Cuaderno de Gastos: tocá este enlace %4$s\n\nSi no se abre, entrá a la app, tocá «Unirme a un viaje con un código» (con viajes, está en «Tus viajes») y escribí %2$s. Sirve una sola vez, hasta %3$s.</string>
     <string name="unirse_escanear">Escanear código QR</string>
     <string name="unirse_sin_lector">El lector no está listo: probá de nuevo en un momento y con conexión, o escribí el código.</string>
     <string name="unirse_qr_ajeno">Ese QR no es una invitación a un viaje.</string>
+    <string name="invitacion_espera">Cuando termines con esto, abrimos la invitación.</string>
+    <string name="unirse_llego_por_enlace">Llegaste con un enlace de invitación. Unite solo si lo mandó alguien que conocés.</string>
+    <string name="unirse_enlace_malo">El enlace no trae un código válido. Escribí el código que te pasaron.</string>
     <string name="invitar_vencido">Ese código venció. Pedí uno nuevo.</string>
     <string name="viaje_sacando">Sacando el celular…</string>
     <string name="viaje_sacado">Se sacó el celular de %1$s.</string>

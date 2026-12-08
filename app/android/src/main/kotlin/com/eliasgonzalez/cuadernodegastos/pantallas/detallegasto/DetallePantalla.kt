@@ -83,12 +83,13 @@ data class AccionesDeDetalle(
 )
 
 @Composable
-fun DetallePantalla(estado: DetalleEstado, acciones: AccionesDeDetalle, accion: EstadoDeAccion = EstadoDeAccion.LISTA, fallo: FalloDeDetalle? = null, aviso: String? = null, soloLectura: Boolean = false, errorDeComprobante: Int? = null, trabajando: Boolean = false, mensajeDeAtajo: Int? = null, sePuedeDuplicar: Boolean = true) {
+fun DetallePantalla(estado: DetalleEstado, acciones: AccionesDeDetalle, accion: EstadoDeAccion = EstadoDeAccion.LISTA, fallo: FalloDeDetalle? = null, aviso: String? = null, soloLectura: Boolean = false, errorDeComprobante: Int? = null, trabajando: Boolean = false, mensajeDeAtajo: Int? = null, sePuedeDuplicar: Boolean = true, enPanel: Boolean = false) {
     // mientras se manda a la papelera o se restaura no se edita (y el botón de la acción queda "…ando")
     val enviando = accion.ocupada
     val listo = rememberCuerpoListo()
     Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
-        BarraSuperior(stringResource(R.string.detalle_titulo), icono = IconoDeBarra.VOLVER, alTocarIcono = acciones.alVolver)
+        // en el panel derecho de Gastos no se "vuelve": se cierra (la lista sigue a la vista)
+        BarraSuperior(stringResource(R.string.detalle_titulo), icono = if (enPanel) IconoDeBarra.CERRAR else IconoDeBarra.VOLVER, alTocarIcono = acciones.alVolver)
         if (estado.noSePudoLeer) {
             Text(
                 stringResource(R.string.no_se_pudo_leer), style = Tema.texto.cuerpo, color = Tema.colores.apagado, textAlign = TextAlign.Center,

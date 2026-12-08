@@ -8,7 +8,6 @@ import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.itemCargando
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.rememberCuerpoListo
 import androidx.compose.foundation.lazy.items
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.FranjaDeCerrado
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.SelloAnotado
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.TarjetaDeResumenFinal
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.Espera
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.EsperaDelViaje
@@ -156,7 +155,6 @@ fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos
             if (!estado.cargando && listo && !estado.descargando && !estado.noSePudoLeer) {
                 AbajoDeLaLista(aviso, acciones.alDeshacerGasto, estado.enPapelera, acciones.alAbrirPapelera, acciones.alCargarGasto, Modifier.align(Alignment.BottomCenter), soloLectura)
             }
-            SelloAnotado(aviso)
             }
     }
 }

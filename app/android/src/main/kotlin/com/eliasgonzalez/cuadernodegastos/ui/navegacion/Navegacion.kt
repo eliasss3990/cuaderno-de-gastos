@@ -48,6 +48,7 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.atajos.AtajosPantalla
 import com.eliasgonzalez.cuadernodegastos.pantallas.atajos.AtajosViewModel
 import com.eliasgonzalez.cuadernodegastos.pantallas.categorias.CategoriasViewModel
 import androidx.navigation.navArgument
+import androidx.navigation.compose.currentBackStackEntryAsState
 import com.eliasgonzalez.cuadernodegastos.pantallas.fijos.AccionesDeFijo
 import com.eliasgonzalez.cuadernodegastos.pantallas.fijos.FijoPantalla
 import com.eliasgonzalez.cuadernodegastos.pantallas.fijos.FijoViewModel
@@ -95,6 +96,7 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.comun.prepararEscaner
 import androidx.compose.ui.platform.LocalResources
 import android.content.Intent
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.codigoParaLeer
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.enlaceDeInvitacion
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.escanearQr
 import com.eliasgonzalez.cuadernodegastos.pantallas.invitar.AccionesDeInvitar
 import com.eliasgonzalez.cuadernodegastos.pantallas.invitar.InvitarPantalla
@@ -151,6 +153,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import android.view.accessibility.AccessibilityManager
+import androidx.navigation.NavBackStackEntry
+import androidx.compose.ui.platform.LocalConfiguration
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.ALTO_PARA_LISTA_Y_DETALLE
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.ANCHO_PARA_LISTA_Y_DETALLE
+import com.eliasgonzalez.cuadernodegastos.pantallas.gastos.SinGastoElegido
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -176,9 +183,12 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.unirse.UnirsePantalla
 import com.eliasgonzalez.cuadernodegastos.pantallas.unirse.UnirseViewModel
 import kotlinx.coroutines.flow.map
 
-/** `viajeInicial`: si ya hay un viaje en el celular, la app abre en su Hoy. */
+/**
+ * `viajeInicial`: si ya hay un viaje en el celular, la app abre en su Hoy. `invitacion`: se abrió con un enlace de invitación
+ * ("" si su código no sirve); se abre la pantalla de unirse con el código escrito y se avisa con `alAtenderInvitacion`.
+ */
 @Composable
-fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
+fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion: String? = null, alAtenderInvitacion: () -> Unit = {}) {
     val nav = rememberNavController()
     val app = LocalContext.current.applicationContext as CuadernoApp
     val celular = android.os.Build.MODEL
@@ -205,6 +215,29 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
     val accesos = remember { mutableStateMapOf<String, Acceso>().apply { if (viajeInicial != null && accesoInicial != null) put(viajeInicial, accesoInicial) } }
     // lo último que mostró Gastos (con su viaje), para no volver a verla vacía al entrar
     var ultimaListaDeGastos by remember { mutableStateOf(GastosEstado() to "") }
+    val entradaActual = nav.currentBackStackEntryAsState().value
+    val contextoDeLaInvitacion = LocalContext.current
+    // el aviso de «espero a que termines» sale una vez por invitación
+    var invitacionAvisada by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(invitacion, entradaActual) {
+        if (invitacion == null) return@LaunchedEffect
+        // un formulario a medio llenar espera: unirse deja la app en el viaje nuevo y borraría lo de abajo
+        val decision = decidirInvitacion(entradaActual?.destination?.route, invitacion, entradaActual?.arguments?.getString("codigo"))
+        when (decision) {
+            DecisionDeInvitacion.Esperar -> Unit
+            DecisionDeInvitacion.EsperarConAviso -> if (invitacionAvisada != invitacion) {
+                invitacionAvisada = invitacion
+                Toast.makeText(contextoDeLaInvitacion, R.string.invitacion_espera, Toast.LENGTH_LONG).show()
+            }
+            DecisionDeInvitacion.YaEstaAbierta -> alAtenderInvitacion()
+            is DecisionDeInvitacion.Abrir -> {
+                // si unirse ya estaba abierta con otro código (otro enlace mientras se escribía), se reemplaza: el código nuevo manda
+                if (decision.reemplazandoUnirse) nav.popBackStack()
+                nav.navigate(Rutas.unirse(invitacion.ifEmpty { null }, enlaceMalo = invitacion.isEmpty()))
+                alAtenderInvitacion()
+            }
+        }
+    }
     // entre pantallas, "fade through": la que sale se va rápido y recién después entra la otra (no se leen encimadas)
     NavHost(
         navController = nav, startDestination = viajeInicial?.let(Rutas::hoy) ?: Rutas.BIENVENIDA,
@@ -214,7 +247,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
         composable(Rutas.BIENVENIDA) {
             val actualizacion = app.actualizador?.estado?.collectAsState()?.value
             BienvenidaPantalla(
-                alCrearViaje = { nav.navigate(Rutas.NUEVO_VIAJE) }, alTenerCodigo = { nav.navigate(Rutas.UNIRSE) },
+                alCrearViaje = { nav.navigate(Rutas.NUEVO_VIAJE) }, alTenerCodigo = { nav.navigate(Rutas.unirse()) },
                 versionNueva = actualizacion?.version, alActualizar = { nav.navigate(Rutas.ACTUALIZAR) },
             )
         }
@@ -364,6 +397,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     // el viaje que ya se está viendo no se recrea: solo se vuelve
                     alElegir = { id -> if (nav.currentDestination?.route == Rutas.VIAJES) { if (id == actual) salirDe(nav, Rutas.VIAJES) else entrar(nav, id) } },
                     alCrear = { if (nav.currentDestination?.route == Rutas.VIAJES) nav.navigate(Rutas.NUEVO_VIAJE) },
+                    alUnirse = { if (nav.currentDestination?.route == Rutas.VIAJES) nav.navigate(Rutas.unirse()) },
                 ),
             )
         }
@@ -558,8 +592,11 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
             }
             NuevoViajePantalla(e, accionesDelPlan(vm) { salirDe(nav, Rutas.PLAN) })
         }
-        composable(Rutas.UNIRSE) {
-            val vm = viewModel { UnirseViewModel(app.viajes::unirse, celular) }
+        composable(Rutas.UNIRSE, arguments = listOf(navArgument("codigo") { nullable = true }, navArgument("malo") { nullable = true })) { entrada ->
+            // el código que trae un enlace de invitación llega escrito; nunca une solo: falta el apodo y tocar «Unirme»
+            val codigoDelEnlace = entrada.arguments?.getString("codigo")
+            val enlaceMalo = entrada.arguments?.getString("malo") != null
+            val vm = viewModel { UnirseViewModel(app.viajes::unirse, celular, codigoInicial = codigoDelEnlace, enlaceMalo = enlaceMalo) }
             val e by vm.estado.collectAsState()
             ofrecerSiLaRechazan(app, nav, e.mensaje)
             LaunchedEffect(e.entrarA) {
@@ -611,7 +648,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                 RevocadoPantalla(
                     revocado,
                     alVerCopia = { viendoCopia = viaje },
-                    alUnirse = { if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.UNIRSE) },
+                    alUnirse = { if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.unirse()) },
                     alProbarDeNuevo = { s.reintentar(viaje) },
                 )
                 return@composable
@@ -651,6 +688,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                         },
                         alVerAnteriores = { eligiendoViaje = false; if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.VIAJES) },
                         alCrear = { eligiendoViaje = false; if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.NUEVO_VIAJE) },
+                        alUnirse = { eligiendoViaje = false; if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.unirse()) },
                     ),
                     alCerrar = { eligiendoViaje = false },
                 )
@@ -760,11 +798,23 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
             var abriendoCarga by remember { mutableStateOf(false) }
             val cerradoAhora by cerradoDelViaje(app, viaje)
             val alcance = rememberCoroutineScope()
+            var elegido by rememberSaveable { mutableStateOf<String?>(null) }
+            var eleccion by rememberSaveable { mutableIntStateOf(0) }
+            var enviandoEnPanel by remember { mutableStateOf(false) }
+            val ventana = LocalConfiguration.current
+            val conPanel = ventana.screenWidthDp >= ANCHO_PARA_LISTA_Y_DETALLE && ventana.screenHeightDp >= ALTO_PARA_LISTA_Y_DETALLE
+            // sin panel (girado a vertical) no queda un gasto «elegido» viejo para cuando vuelva
+            LaunchedEffect(conPanel) { if (!conPanel && !enviandoEnPanel) elegido = null }
+            // Atrás cierra primero el gasto abierto del panel (no sale de Gastos)
+            BackHandler(enabled = conPanel && elegido != null && !enviandoEnPanel) { elegido = null }
             GastosPantalla(
                 e, pestanaDeGastos,
                 AccionesDeGastos(
                     alElegirPestana = { pestanaDeGastos = it },
-                    alAbrirGasto = { id -> if (nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.detalle(viaje, id)) },
+                    alAbrirGasto = { id ->
+                        // mientras se manda a la papelera no se cambia de gasto (se perdería el aviso con deshacer)
+                        if (conPanel) { if (!enviandoEnPanel && id != elegido) { elegido = id; eleccion++ } } else if (nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.detalle(viaje, id))
+                    },
                     alCargarGasto = {
                         if (!abriendoCarga) {
                             abriendoCarga = true
@@ -803,6 +853,16 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                 ),
                 aviso, soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
                 alVerCerrado = if (cerradoAhora) ({ paraCargar = false; viajeCerrado = true }) else null,
+                elegido = elegido.takeIf { conPanel },
+                panel = if (conPanel) ({
+                    val actual = elegido
+                    if (actual == null) SinGastoElegido() else key(actual) {
+                        DetalleEnRuta(
+                            app, nav, viaje, actual, entrada, Rutas.GASTOS, avisos, accesibilidad, accesos, enPanel = true, alCerrar = { elegido = null },
+                            claveDelModelo = "$actual#$eleccion", alCambiarEnvio = { enviandoEnPanel = it },
+                        )
+                    }
+                }) else null,
             )
             if (viajeCerrado) {
                 EstadoEnRuta(
@@ -950,7 +1010,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                 AccionesDeInvitar(
                     alVolver = { salirDe(nav, Rutas.INVITAR) },
                     alCompartir = { codigo ->
-                        val texto = recursos.getString(R.string.invitar_mensaje, e.viaje, codigoParaLeer(codigo), e.hasta)
+                        val texto = recursos.getString(R.string.invitar_mensaje, e.viaje, codigoParaLeer(codigo), e.hasta, enlaceDeInvitacion(codigo))
                         val enviar = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto)
                         runCatching { contexto.startActivity(Intent.createChooser(enviar, null)) }
                     },
@@ -1003,91 +1063,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
         composable(Rutas.DETALLE) { entrada ->
             val viaje = entrada.arguments?.getString("viaje").orEmpty()
             val gasto = entrada.arguments?.getString("gasto").orEmpty()
-            val viajeCerrado by cerradoDelViaje(app, viaje)
-            val s = app.sincronizacion
-            val vm = viewModel {
-                DetalleViewModel(
-                    { s.lector(viaje) }, gasto, s.cambios,
-                    aLaPapelera = { id -> s.registrar(viaje) { sinc -> CargaDeGastos.aLaPapelera(id, Ids.nuevo(), sinc.nuevaMarca()) } },
-                    restaurar = { id -> s.registrar(viaje) { sinc -> CargaDeGastos.restaurar(id, Ids.nuevo(), sinc.nuevaMarca()) } },
-                    comprobantes = { g -> s.comprobantes(viaje, g) },
-                    miniatura = { a -> s.miniatura(viaje, a) },
-                    abrirComprobante = { a -> s.abrirAdjunto(viaje, a) },
-                    quitarComprobante = { a -> s.quitarAdjunto(viaje, a) },
-                    preparar = { uri, id -> PreparadorDeAdjuntos(app.contentResolver, java.io.File(app.cacheDir, "adjuntos-nuevos")).preparar(uri, id) },
-                    agregarComprobante = { adjunto, p -> s.agregarAdjunto(viaje, "EXPENSE", gasto, p, adjunto) },
-                    copiaParaVer = { archivo -> copiaParaVer(app, archivo) },
-                    guardarAtajo = { nombre -> guardarComoAtajo(app, viaje, gasto, nombre) },
-                )
-            }
-            val mensajeDeAtajo by vm.mensajeDeAtajo.collectAsState()
-            val e by vm.estado.collectAsState()
-            val accion by vm.accion.collectAsState()
-            val enviando = accion.ocupada
-            val fallo by vm.fallo.collectAsState()
-            val enviado by vm.enviado.collectAsState()
-            // mandado a la papelera: vuelve y la pantalla de abajo avisa con deshacer
-            LaunchedEffect(enviado) {
-                enviado?.let { (id, monto) ->
-                    if (nav.currentDestination?.route == Rutas.DETALLE) {
-                        avisos.mostrar(viaje, AvisoDeGastos.EnPapelera(id, monto))
-                        nav.popBackStack()
-                    }
-                }
-            }
-            // volvió de editar con cambios: se avisa un rato (la marca se borra al leerla: no reaparece)
-            val marca by entrada.savedStateHandle.getStateFlow(CAMBIOS_GUARDADOS, false).collectAsState()
-            var cambios by rememberSaveable { mutableStateOf(false) }
-            // la marca se borra al leerla; la espera va en otro efecto (borrar la marca no la corta)
-            LaunchedEffect(marca) {
-                if (marca) {
-                    entrada.savedStateHandle[CAMBIOS_GUARDADOS] = false
-                    cambios = true
-                }
-            }
-            LaunchedEffect(cambios) {
-                if (cambios) {
-                    delay(duracionDelAviso(accesibilidad))
-                    cambios = false
-                }
-            }
-            val contextoDelMapa = LocalContext.current
-            val alcanceDelDetalle = rememberCoroutineScope()
-            BackHandler(enabled = enviando) {}
-            val paraVer by vm.paraVer.collectAsState()
-            val errorDeComprobante by vm.errorDeComprobante.collectAsState()
-            val trabajando by vm.trabajandoConComprobante.collectAsState()
-            // un comprobante bajado se abre con el visor del sistema (una copia pasajera, que se limpia sola)
-            LaunchedEffect(paraVer) {
-                paraVer?.let { (uri, tipo) ->
-                    vm.alAbrirlo()
-                    if (!abrirComprobanteConElVisor(contextoDelMapa, uri, tipo)) Toast.makeText(contextoDelMapa, R.string.comprobante_sin_visor, Toast.LENGTH_LONG).show()
-                }
-            }
-            DetallePantalla(
-                e,
-                AccionesDeDetalle(
-                    alCambiarUbicacion = { if (nav.currentDestination?.route == Rutas.DETALLE && !enviando) nav.navigate(Rutas.ubicacion(viaje, gasto)) },
-                    alQuitarUbicacion = { alcanceDelDetalle.launch { guardarUbicacion(contextoDelMapa, s, viaje, gasto, null) } },
-                    alVerEnElMapa = { que -> if (!abrirEnMapa(contextoDelMapa, que)) Toast.makeText(contextoDelMapa, R.string.lugares_sin_mapa, Toast.LENGTH_LONG).show() },
-                    // mientras se manda a la papelera no se sale (si no, se perdería el aviso con deshacer)
-                    alVolver = { if (!enviando) salirDe(nav, Rutas.DETALLE) },
-                    alEditar = { if (nav.currentDestination?.route == Rutas.DETALLE) nav.navigate(Rutas.editar(viaje, gasto)) },
-                    alDuplicar = { if (nav.currentDestination?.route == Rutas.DETALLE && !enviando && !viajeCerrado) nav.navigate(Rutas.cargarGasto(viaje, gasto)) },
-                    alVerHistorial = { if (nav.currentDestination?.route == Rutas.DETALLE) nav.navigate(Rutas.historial(viaje, gasto)) },
-                    alEnviarAPapelera = vm::alEnviarAPapelera,
-                    alRestaurar = vm::alRestaurar,
-                    alVerComprobantes = vm::alVerComprobantes,
-                    alAbrirComprobante = vm::alAbrirComprobante,
-                    alQuitarComprobante = vm::alQuitarComprobante,
-                    alAgregarComprobante = vm::alAgregarComprobante,
-                    alDescartarErrorDeComprobante = vm::alDescartarErrorDeComprobante,
-                    alRomperseLaMiniatura = vm::alRomperseLaMiniatura,
-                    alGuardarComoAtajo = vm::alGuardarComoAtajo,
-                ),
-                accion = accion, fallo = fallo, errorDeComprobante = errorDeComprobante, trabajando = trabajando, mensajeDeAtajo = mensajeDeAtajo, sePuedeDuplicar = !viajeCerrado,
-                aviso = if (cambios) stringResource(R.string.detalle_cambios_guardados) else null, soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
-            )
+            DetalleEnRuta(app, nav, viaje, gasto, entrada, Rutas.DETALLE, avisos, accesibilidad, accesos, enPanel = false, alCerrar = { nav.popBackStack() })
         }
         composable(Rutas.UBICACION) { entrada ->
             RutaDeUbicacion(app, nav, entrada.arguments?.getString("viaje").orEmpty(), entrada.arguments?.getString("gasto").orEmpty(), esFijo = false, ruta = Rutas.UBICACION)
@@ -1149,6 +1125,108 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
             }
         }
     }
+}
+
+/**
+ * El detalle de un gasto con su lógica. Lo usan la ruta propia (pantalla completa) y el panel derecho de Gastos en pantallas anchas:
+ * [ruta] es la pantalla que lo contiene y [alCerrar] lo saca (vuelve atrás, o deja el panel sin gasto elegido).
+ */
+@Composable
+private fun DetalleEnRuta(
+    app: CuadernoApp, nav: NavHostController, viaje: String, gasto: String, entrada: NavBackStackEntry, ruta: String,
+    avisos: AvisosViewModel, accesibilidad: AccessibilityManager, accesos: MutableMap<String, Acceso>, enPanel: Boolean, alCerrar: () -> Unit,
+    // cada vez que se elige el gasto en el panel va una clave nueva: el ViewModel no arrastra un «enviado» de la vez anterior
+    claveDelModelo: String = gasto, alCambiarEnvio: (Boolean) -> Unit = {},
+) {
+    val viajeCerrado by cerradoDelViaje(app, viaje)
+    val s = app.sincronizacion
+    val vm = viewModel(key = "detalle-$claveDelModelo") {
+        DetalleViewModel(
+            { s.lector(viaje) }, gasto, s.cambios,
+            aLaPapelera = { id -> s.registrar(viaje) { sinc -> CargaDeGastos.aLaPapelera(id, Ids.nuevo(), sinc.nuevaMarca()) } },
+            restaurar = { id -> s.registrar(viaje) { sinc -> CargaDeGastos.restaurar(id, Ids.nuevo(), sinc.nuevaMarca()) } },
+            comprobantes = { g -> s.comprobantes(viaje, g) },
+            miniatura = { a -> s.miniatura(viaje, a) },
+            abrirComprobante = { a -> s.abrirAdjunto(viaje, a) },
+            quitarComprobante = { a -> s.quitarAdjunto(viaje, a) },
+            preparar = { uri, id -> PreparadorDeAdjuntos(app.contentResolver, java.io.File(app.cacheDir, "adjuntos-nuevos")).preparar(uri, id) },
+            agregarComprobante = { adjunto, p -> s.agregarAdjunto(viaje, "EXPENSE", gasto, p, adjunto) },
+            copiaParaVer = { archivo -> copiaParaVer(app, archivo) },
+            guardarAtajo = { nombre -> guardarComoAtajo(app, viaje, gasto, nombre) },
+        )
+    }
+    val mensajeDeAtajo by vm.mensajeDeAtajo.collectAsState()
+    val e by vm.estado.collectAsState()
+    val accion by vm.accion.collectAsState()
+    val enviando = accion.ocupada
+    DisposableEffect(enviando) {
+        alCambiarEnvio(enviando)
+        onDispose { alCambiarEnvio(false) }
+    }
+    val fallo by vm.fallo.collectAsState()
+    val enviado by vm.enviado.collectAsState()
+    // mandado a la papelera: vuelve y la pantalla de abajo avisa con deshacer
+    LaunchedEffect(enviado) {
+        enviado?.let { (id, monto) ->
+            if (nav.currentDestination?.route == ruta) {
+                avisos.mostrar(viaje, AvisoDeGastos.EnPapelera(id, monto))
+                alCerrar()
+            }
+        }
+    }
+    // volvió de editar con cambios: se avisa un rato (la marca se borra al leerla: no reaparece)
+    val marca by entrada.savedStateHandle.getStateFlow(CAMBIOS_GUARDADOS, false).collectAsState()
+    var cambios by rememberSaveable { mutableStateOf(false) }
+    // la marca se borra al leerla; la espera va en otro efecto (borrar la marca no la corta)
+    LaunchedEffect(marca) {
+        if (marca) {
+            entrada.savedStateHandle[CAMBIOS_GUARDADOS] = false
+            cambios = true
+        }
+    }
+    LaunchedEffect(cambios) {
+        if (cambios) {
+            delay(duracionDelAviso(accesibilidad))
+            cambios = false
+        }
+    }
+    val contextoDelMapa = LocalContext.current
+    val alcanceDelDetalle = rememberCoroutineScope()
+    BackHandler(enabled = enviando) {}
+    val paraVer by vm.paraVer.collectAsState()
+    val errorDeComprobante by vm.errorDeComprobante.collectAsState()
+    val trabajando by vm.trabajandoConComprobante.collectAsState()
+    // un comprobante bajado se abre con el visor del sistema (una copia pasajera, que se limpia sola)
+    LaunchedEffect(paraVer) {
+        paraVer?.let { (uri, tipo) ->
+            vm.alAbrirlo()
+            if (!abrirComprobanteConElVisor(contextoDelMapa, uri, tipo)) Toast.makeText(contextoDelMapa, R.string.comprobante_sin_visor, Toast.LENGTH_LONG).show()
+        }
+    }
+    DetallePantalla(
+        e,
+        AccionesDeDetalle(
+            alCambiarUbicacion = { if (nav.currentDestination?.route == ruta && !enviando) nav.navigate(Rutas.ubicacion(viaje, gasto)) },
+            alQuitarUbicacion = { alcanceDelDetalle.launch { guardarUbicacion(contextoDelMapa, s, viaje, gasto, null) } },
+            alVerEnElMapa = { que -> if (!abrirEnMapa(contextoDelMapa, que)) Toast.makeText(contextoDelMapa, R.string.lugares_sin_mapa, Toast.LENGTH_LONG).show() },
+            // mientras se manda a la papelera no se sale (si no, se perdería el aviso con deshacer)
+            alVolver = { if (!enviando) { if (enPanel) alCerrar() else salirDe(nav, ruta) } },
+            alEditar = { if (nav.currentDestination?.route == ruta) nav.navigate(Rutas.editar(viaje, gasto)) },
+            alDuplicar = { if (nav.currentDestination?.route == ruta && !enviando && !viajeCerrado) nav.navigate(Rutas.cargarGasto(viaje, gasto)) },
+            alVerHistorial = { if (nav.currentDestination?.route == ruta) nav.navigate(Rutas.historial(viaje, gasto)) },
+            alEnviarAPapelera = vm::alEnviarAPapelera,
+            alRestaurar = vm::alRestaurar,
+            alVerComprobantes = vm::alVerComprobantes,
+            alAbrirComprobante = vm::alAbrirComprobante,
+            alQuitarComprobante = vm::alQuitarComprobante,
+            alAgregarComprobante = vm::alAgregarComprobante,
+            alDescartarErrorDeComprobante = vm::alDescartarErrorDeComprobante,
+            alRomperseLaMiniatura = vm::alRomperseLaMiniatura,
+            alGuardarComoAtajo = vm::alGuardarComoAtajo,
+        ),
+        accion = accion, fallo = fallo, errorDeComprobante = errorDeComprobante, trabajando = trabajando, mensajeDeAtajo = mensajeDeAtajo, sePuedeDuplicar = !viajeCerrado,
+        aviso = if (cambios) stringResource(R.string.detalle_cambios_guardados) else null, soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado, enPanel = enPanel,
+    )
 }
 
 private fun accionesDelPlan(vm: NuevoViajeViewModel, alCerrar: () -> Unit) = AccionesDeNuevoViaje(

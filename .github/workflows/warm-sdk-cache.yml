@@ -1,14 +1,17 @@
 name: Sembrar caché del SDK
 
 # Un PR solo lee cachés de su rama o de la rama base. Este flujo guarda el caché
-# del SDK de Android una vez bajo refs/heads/next para que los PR lo restauren.
+# del SDK de Android bajo refs/heads/next y refs/heads/main para que los PR lo restauren.
 # La clave y los paquetes deben coincidir con los de ci-app.yml y release-app.yml.
 on:
   push:
-    branches: [next]
+    branches: [next, main]
     paths:
       - 'app/**'
       - '.github/workflows/warm-sdk-cache.yml'
+  # los cachés sin uso se borran en 7 días; el cron corre sobre main y warm-gradle-cache.yml lo dispara sobre next
+  schedule:
+    - cron: '41 5 * * 1,4'
   workflow_dispatch:
 
 permissions:

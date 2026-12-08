@@ -114,7 +114,7 @@ jobs:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease --console=plain
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/gradlew-con-reintentos.sh" assembleRelease --console=plain
       - name: Preparar el instalador y su huella
         working-directory: app/android/build/outputs/apk/release
         # la app baja estos dos nombres y no instala nada que no coincida con la huella

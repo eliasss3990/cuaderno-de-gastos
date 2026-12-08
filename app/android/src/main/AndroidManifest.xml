@@ -24,10 +24,26 @@
         <activity
             android:windowSoftInputMode="adjustResize"
             android:name=".MainActivity"
+            android:launchMode="singleTask"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- el enlace de una invitación (https://cuaderno.eliasg.uk/unirse#CODIGO); el servidor lo verifica con su assetlinks.json -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="cuaderno.eliasg.uk" android:path="/unirse" />
+                <data android:path="/unirse/" />
+            </intent-filter>
+            <!-- el botón «Abrir en la app» de esa página (cuaderno://unirse#CODIGO) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="cuaderno" android:host="unirse" />
             </intent-filter>
         </activity>
 

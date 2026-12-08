@@ -104,6 +104,9 @@ fun UnirsePantalla(estado: UnirseEstado, acciones: AccionesDeUnirse) {
             verticalArrangement = Arrangement.spacedBy(separacionDeCampos),
         ) {
             Text(stringResource(R.string.unirse_explicacion), style = Tema.texto.cuerpo.copy(fontSize = 14.sp), color = Tema.colores.etiqueta)
+            // cualquier app o página puede mandar un enlace de invitación: se avisa de dónde vino y se pide fijarse
+            if (estado.llegoPorEnlace) Text(stringResource(R.string.unirse_llego_por_enlace), style = Tema.texto.aviso, color = Tema.colores.aviso)
+            if (estado.enlaceMalo) Text(stringResource(R.string.unirse_enlace_malo), style = Tema.texto.aviso, color = Tema.colores.error)
             CampoDeTexto(
                 stringResource(R.string.unirse_codigo), estado.codigo, acciones.alCambiarCodigo,
                 teclado = KeyboardType.Ascii, estiloDelValor = estiloDelCodigo, ayuda = stringResource(R.string.unirse_codigo_ayuda),
