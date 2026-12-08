@@ -1,6 +1,8 @@
 // La papelera: lo borrado a mano, de todos; cada gasto se restaura o se elimina para siempre, y se puede vaciar.
 package com.eliasgonzalez.cuadernodegastos.pantallas.papelera
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.itemCargando
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.rememberCuerpoListo
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.LocalSoloLectura
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalConfiguration
@@ -107,8 +109,13 @@ fun PapeleraPantalla(
                 IndicadorDeSincronizacion(estado.sincronizacion, estado.tono)
             }
         }
+        val listo = rememberCuerpoListo()
         Box(Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(Modifier.fillMaxSize().wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l)) {
+                if (estado.cargando || !listo) {
+                    itemCargando()
+                    return@LazyColumn
+                }
                 if (estado.noSePudoLeer) {
                     item { Vacio(stringResource(R.string.no_se_pudo_leer)) }
                 } else if (!estado.cargando && estado.gastos.isEmpty()) {

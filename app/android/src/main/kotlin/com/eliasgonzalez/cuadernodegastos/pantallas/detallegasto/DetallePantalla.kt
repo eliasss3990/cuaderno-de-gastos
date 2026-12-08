@@ -1,6 +1,8 @@
 // El detalle de un gasto: el monto, qué fue y sus datos; desde acá se edita o se manda a la papelera.
 package com.eliasgonzalez.cuadernodegastos.pantallas.detallegasto
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.rememberCuerpoListo
 import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.AccionesDeComprobantes
 import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.TarjetaDeComprobantes
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -84,6 +86,7 @@ data class AccionesDeDetalle(
 fun DetallePantalla(estado: DetalleEstado, acciones: AccionesDeDetalle, accion: EstadoDeAccion = EstadoDeAccion.LISTA, fallo: FalloDeDetalle? = null, aviso: String? = null, soloLectura: Boolean = false, errorDeComprobante: Int? = null, trabajando: Boolean = false, mensajeDeAtajo: Int? = null, sePuedeDuplicar: Boolean = true) {
     // mientras se manda a la papelera o se restaura no se edita (y el botón de la acción queda "…ando")
     val enviando = accion.ocupada
+    val listo = rememberCuerpoListo()
     Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
         BarraSuperior(stringResource(R.string.detalle_titulo), icono = IconoDeBarra.VOLVER, alTocarIcono = acciones.alVolver)
         if (estado.noSePudoLeer) {
@@ -100,7 +103,10 @@ fun DetallePantalla(estado: DetalleEstado, acciones: AccionesDeDetalle, accion: 
             )
             return@Column
         }
-        if (estado.cargando) return@Column
+        if (estado.cargando || !listo) {
+            Cargando()
+            return@Column
+        }
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l),
             horizontalAlignment = Alignment.CenterHorizontally,

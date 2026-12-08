@@ -1,6 +1,8 @@
 // La lista de atajos del viaje y la hoja para editar uno.
 package com.eliasgonzalez.cuadernodegastos.pantallas.atajos
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.rememberCuerpoListo
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.DialogoDeBorrar
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.SelectorDePago
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.SelectorDeMoneda
@@ -78,6 +80,7 @@ data class AccionesDeAtajos(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AtajosPantalla(estado: AtajosEstado, acciones: AccionesDeAtajos, soloLectura: Boolean = false) {
+    val listo = rememberCuerpoListo()
     Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
         BarraSuperior(stringResource(R.string.atajos_titulo), icono = IconoDeBarra.VOLVER, alTocarIcono = acciones.alVolver)
         Column(
@@ -85,7 +88,8 @@ fun AtajosPantalla(estado: AtajosEstado, acciones: AccionesDeAtajos, soloLectura
             verticalArrangement = Arrangement.spacedBy(Tema.espacios.m),
         ) {
             if (estado.noSePudoLeer) Text(stringResource(R.string.fijo_no_se_pudo_abrir), style = Tema.texto.cuerpo, color = Tema.colores.apagado)
-            if (!estado.cargando && !estado.noSePudoLeer) {
+            if (estado.cargando || !listo) Cargando()
+            if (!estado.cargando && listo && !estado.noSePudoLeer) {
                 if (estado.atajos.isEmpty()) {
                     Text(stringResource(R.string.atajos_vacio), style = Tema.texto.cuerpo, color = Tema.colores.apagado)
                 } else {

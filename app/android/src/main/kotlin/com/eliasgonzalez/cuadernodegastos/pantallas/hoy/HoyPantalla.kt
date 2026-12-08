@@ -2,6 +2,8 @@
 // cómo empezar). Las partes viven en `partes/`.
 package com.eliasgonzalez.cuadernodegastos.pantallas.hoy
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.itemCargando
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.rememberCuerpoListo
 import androidx.compose.foundation.lazy.items
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.FranjaDeCerrado
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.SelloAnotado
@@ -81,11 +83,15 @@ fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos
             if (!soloLectura && alVerCerrado != null) FranjaDeCerrado(alVerCerrado)
             if (!soloLectura && alVerCerrado != null && alVerResumenFinal != null) TarjetaDeResumenFinal(alVerResumenFinal)
             // el botón de cargar flota sobre la lista, justo encima de las pestañas (crezcan o no con la letra)
+            val listo = rememberCuerpoListo()
             Box(Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(Modifier.fillMaxSize().wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l)) {
                 // la tarjeta del día va siempre: a primera hora es cuando más sirve ver cuánto hay para hoy
                 item { Spacer(Modifier.height(Tema.espacios.xs)) }
-                if (estado.cargando) return@LazyColumn
+                if (estado.cargando || !listo) {
+                    itemCargando()
+                    return@LazyColumn
+                }
                 // con el servidor rechazando esta versión se ofrece aunque no se sepa cuál es la nueva, y con el viaje sin bajar
                 if (versionNueva != null || hayQueActualizar) {
                     item {

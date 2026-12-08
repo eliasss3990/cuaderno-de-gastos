@@ -1,6 +1,8 @@
 // Resumen del viaje: el uso del tope y, de a una moneda, en qué, quién y cuándo se gastó.
 package com.eliasgonzalez.cuadernodegastos.pantallas.resumen
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.itemCargando
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.rememberCuerpoListo
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.AvisoDeGastos
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.AvisoDeAbajo
 import androidx.compose.ui.Alignment
@@ -86,6 +88,7 @@ fun ResumenPantalla(estado: ResumenEstado, moneda: String?, acciones: AccionesDe
         }
         // cada pestaña recuerda hasta dónde se bajó
         val desplazamientos = listOf(rememberLazyListState(), rememberLazyListState(), rememberLazyListState())
+        val listo = rememberCuerpoListo()
         Box(Modifier.weight(1f).fillMaxWidth()) {
             key(pestana) {
             LazyColumn(
@@ -101,7 +104,10 @@ fun ResumenPantalla(estado: ResumenEstado, moneda: String?, acciones: AccionesDe
                     item { EsperaDelViaje(estado.espera, acciones.alProbarAhora) }
                     return@LazyColumn
                 }
-                if (estado.cargando) return@LazyColumn
+                if (estado.cargando || !listo) {
+                    itemCargando()
+                    return@LazyColumn
+                }
                 if (pestana == 2) {
                     // con el viaje cerrado no se cargan movimientos (la ingesta los rechaza)
                     pestanaDeEfectivo(estado.efectivo, accionesDeEfectivo.alAbrir, puedeCargar = !soloLectura && !viajeCerrado, alAbrirMovimiento = accionesDeEfectivo.alAbrirMovimiento)

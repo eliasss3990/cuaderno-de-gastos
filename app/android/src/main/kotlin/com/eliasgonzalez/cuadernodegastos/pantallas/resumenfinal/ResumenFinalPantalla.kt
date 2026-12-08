@@ -1,6 +1,7 @@
 // El resumen final: cuatro láminas que se deslizan, con su barra de progreso arriba.
 package com.eliasgonzalez.cuadernodegastos.pantallas.resumenfinal
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -168,6 +169,8 @@ fun ResumenFinalRuta(vm: CalculoDelViajeViewModel<ResumenFinalDelViaje>) {
             },
             alFallar = { Toast.makeText(contexto, fallo, Toast.LENGTH_SHORT).show() },
         )
+    } else if (d.cargando) {
+        Box(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding(), contentAlignment = Alignment.Center) { Cargando() }
     } else if (!d.cargando) {
         Box(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding().padding(Tema.espacios.l), contentAlignment = Alignment.Center) {
             Text(

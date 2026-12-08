@@ -1,6 +1,8 @@
 // La lista de gastos fijos: el total por moneda (pagado y pendiente) y cada uno con su cuenta.
 package com.eliasgonzalez.cuadernodegastos.pantallas.fijos
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.rememberCuerpoListo
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.MarcaDeEnvio
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.colorDe
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.AvisoBreve
@@ -43,6 +45,7 @@ import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 
 @Composable
 fun FijosPantalla(estado: FijosEstado, alVolver: () -> Unit, alNuevo: () -> Unit, alAbrir: (String) -> Unit, soloLectura: Boolean = false, alPagar: (String) -> Unit = {}, alDeshacer: () -> Unit = {}, cerrado: Boolean = false) {
+    val listo = rememberCuerpoListo()
     Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
         BarraSuperior(stringResource(R.string.fijos_titulo), icono = IconoDeBarra.VOLVER, alTocarIcono = alVolver)
         // con el viaje cerrado los fijos se pueden ver pero no cambiar
@@ -52,7 +55,8 @@ fun FijosPantalla(estado: FijosEstado, alVolver: () -> Unit, alNuevo: () -> Unit
             verticalArrangement = Arrangement.spacedBy(Tema.espacios.m),
         ) {
             if (estado.noSePudoLeer) Text(stringResource(R.string.fijo_no_se_pudo_abrir), style = Tema.texto.cuerpo, color = Tema.colores.apagado)
-            if (!estado.cargando && !estado.noSePudoLeer) {
+            if (estado.cargando || !listo) Cargando()
+            if (!estado.cargando && listo && !estado.noSePudoLeer) {
                 if (estado.fijos.isEmpty()) {
                     Text(stringResource(R.string.fijos_vacio), style = Tema.texto.cuerpo, color = Tema.colores.apagado, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 32.dp))
                 } else {

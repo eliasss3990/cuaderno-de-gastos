@@ -52,6 +52,13 @@ class ComponentesComunesTest {
     }
 
     @Test
+    fun elCirculoDeCargandoSeDibujaSoloEnLosComponentesComunes() {
+        // Cargando / IndicadorDeEspera: el mismo círculo, con el mismo aviso para el lector de pantalla, en toda la app
+        val sueltos = usosFueraDe("ui/componentes", Regex("""\bCircularProgressIndicator\("""))
+        assertEquals("usar Cargando o IndicadorDeEspera: $sueltos", emptyList<String>(), sueltos)
+    }
+
+    @Test
     fun losCamposDeMontoLeenYEscribenSoloConLasFuncionesDeDinero() {
         // minorEscrito / textoDeEntrada / enOtraMoneda: una sola forma de leer, escribir y cambiar de moneda un monto tipeado
         val sueltas = fuentes().filter { it.path.replace('\\', '/').contains("/pantallas/") }

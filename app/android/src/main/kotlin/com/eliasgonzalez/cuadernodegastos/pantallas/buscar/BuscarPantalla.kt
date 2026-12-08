@@ -1,6 +1,7 @@
 // Buscar gastos: el texto, los filtros y, abajo, lo encontrado con su total.
 package com.eliasgonzalez.cuadernodegastos.pantallas.buscar
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.itemCargando
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -103,6 +104,7 @@ fun BuscarPantalla(estado: BuscarEstado, acciones: AccionesDeBuscar, criterios: 
             }
             when {
                 estado.noSePudoLeer -> item { Texto(R.string.no_se_pudo_leer) }
+                estado.cargando -> itemCargando()
                 c.vacio -> if (!estado.cargando) item { Texto(R.string.buscar_pide) }
                 // el resultado llega un instante después de lo escrito: hasta entonces no se dice «nada»
                 estado.criterios != c -> Unit

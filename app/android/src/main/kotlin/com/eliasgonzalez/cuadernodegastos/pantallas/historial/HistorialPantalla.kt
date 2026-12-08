@@ -1,6 +1,7 @@
 // El historial de un gasto: quién cambió qué y cuándo.
 package com.eliasgonzalez.cuadernodegastos.pantallas.historial
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,6 +47,7 @@ fun HistorialRuta(vm: CalculoDelViajeViewModel<HistorialDelGasto>, alVolver: () 
         BarraSuperior(stringResource(R.string.historial_titulo), IconoDeBarra.VOLVER, alVolver)
         when {
             estado != null -> HistorialPantalla(estado)
+            d.cargando -> Cargando()
             !d.cargando -> Box(Modifier.fillMaxSize().padding(Tema.espacios.l), contentAlignment = Alignment.Center) {
                 Text(stringResource(if (d.noSePudoLeer) R.string.historial_no_se_pudo else R.string.historial_sin_gasto), style = Tema.texto.cuerpo, color = Tema.colores.apagado, textAlign = TextAlign.Center)
             }
