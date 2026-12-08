@@ -1,6 +1,7 @@
 // Lo que dibuja el detalle de un gasto, ya con textos decididos.
 package com.eliasgonzalez.cuadernodegastos.pantallas.detallegasto
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.UbicacionEnPantalla
 import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.ComprobanteEnDetalle
 
 /** Un dato del gasto: "Quién" → "🦁 Papá". */
@@ -28,6 +29,3 @@ data class DetalleEstado(
     /** El nombre que se ofrece al guardar este gasto como atajo. */
     val nombreDeAtajo: String = "",
 )
-
-/** [detalle]: "Tomada por el celular (± 12 m)", o null si se marcó a mano; [enElMapa]: "lat,lon". */
-data class UbicacionEnPantalla(val detalle: String?, val enElMapa: String)

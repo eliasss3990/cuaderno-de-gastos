@@ -15,6 +15,7 @@ import com.eliasgonzalez.cuadernodegastos.datos.RegistroDeAdjuntosSqlite
 import com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.GestorDeAdjuntos
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CambioDePlan
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Ids
+import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeFijos
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeGastos
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.LecturaDeUbicacion
 import com.eliasgonzalez.cuadernodegastos.dominio.sincronizacion.ResultadoDePapelera
@@ -274,6 +275,12 @@ class Sincronizacion(
     fun fijarUbicacion(viaje: String, gasto: String, punto: Pair<Double, Double>?): Resultado = registrar(viaje) { sinc ->
         if (punto == null) CargaDeGastos.quitarUbicacion(gasto, Ids.nuevo(), sinc.nuevaMarca())
         else CargaDeGastos.ubicarAMano(gasto, punto.first, punto.second, Ids.nuevo(), sinc.nuevaMarca())
+    }
+
+    /** Lo mismo para un gasto fijo: pone la ubicación elegida en el mapa, o la quita si [punto] es null. Bloquea. */
+    fun fijarUbicacionDeFijo(viaje: String, fijo: String, punto: Pair<Double, Double>?): Resultado = registrar(viaje) { sinc ->
+        if (punto == null) CargaDeFijos.quitarUbicacion(fijo, Ids.nuevo(), sinc.nuevaMarca())
+        else CargaDeFijos.ubicarAMano(fijo, punto.first, punto.second, Ids.nuevo(), sinc.nuevaMarca())
     }
 
     private class PlanRechazado : RuntimeException()
