@@ -132,4 +132,13 @@ class DetallePantallaTest {
         compose.onNodeWithText("papelera", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Restaurar").assertDoesNotExist()
     }
+
+    @Test
+    fun enElPanelDeGastosLaBarraCierraEnVezDeVolver() {
+        var volver = 0
+        compose.setContent { TemaCuaderno { DetallePantalla(gasto, AccionesDeDetalle(alVolver = { volver++ }), enPanel = true) } }
+        compose.onNodeWithContentDescription("Volver").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Cerrar").performClick()
+        org.junit.Assert.assertEquals(1, volver)
+    }
 }

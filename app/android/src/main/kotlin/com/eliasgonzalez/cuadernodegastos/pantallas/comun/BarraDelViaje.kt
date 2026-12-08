@@ -17,6 +17,10 @@ import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.Pestana
 /** Desde este ancho (dp) las pestañas pasan a la izquierda: un celular girado o una tableta. */
 const val ANCHO_PARA_PESTANAS_LATERALES = 600
 
+/** Gastos con la lista a la izquierda y el detalle a la derecha: una tableta apaisada (un celular girado no tiene alto para el detalle). */
+const val ANCHO_PARA_LISTA_Y_DETALLE = 840
+const val ALTO_PARA_LISTA_Y_DETALLE = 480
+
 @Composable
 private fun pestanas(activa: Int, alIrA: (Int) -> Unit) = listOf(
     "🏠" to R.string.pestana_hoy, "📒" to R.string.pestana_gastos,

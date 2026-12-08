@@ -1,5 +1,6 @@
 package com.eliasgonzalez.cuadernodegastos.pantallas.gastos
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.runtime.setValue
@@ -140,5 +141,43 @@ class GastosPantallaTest {
         compose.onNodeWithText("Cargar gasto", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Probar ahora").performClick()
         assertEquals(1, pruebas)
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w1000dp-h625dp-xxhdpi")
+    fun enTabletApaisadaLaListaYElPanelDelGastoElegidoSeVenJuntos() {
+        var abierto = ""
+        compose.setContent {
+            TemaCuaderno {
+                GastosPantalla(lista, 0, AccionesDeGastos(alAbrirGasto = { abierto = it }), elegido = "2", panel = { androidx.compose.material3.Text("PANEL DEL GASTO 2") })
+            }
+        }
+        compose.onNodeWithText("PANEL DEL GASTO 2").assertIsDisplayed()
+        compose.onNodeWithText("Almuerzo en familia", useUnmergedTree = true).assertIsDisplayed()
+        // la fila elegida se anuncia como seleccionada (y solo ella)
+        compose.onNode(androidx.compose.ui.test.isSelected() and androidx.compose.ui.test.hasText("Peaje", substring = true)).assertExists()
+        compose.onNode(androidx.compose.ui.test.isSelected() and androidx.compose.ui.test.hasText("Supermercado", substring = true)).assertDoesNotExist()
+        // las pestañas laterales siguen a la vista
+        compose.onNodeWithText("Resumen").assertIsDisplayed()
+        // tocar otra fila avisa cuál (la ruta decide qué panel mostrar)
+        compose.onNodeWithText("Supermercado", useUnmergedTree = true).performClick()
+        assertEquals("3", abierto)
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w1000dp-h625dp-xxhdpi")
+    fun sinGastoElegidoElPanelExplicaQueHacer() {
+        compose.setContent { TemaCuaderno { GastosPantalla(lista, 0, AccionesDeGastos(), panel = { SinGastoElegido() }) } }
+        compose.onNodeWithText("Elegí un gasto de la lista para verlo acá").assertIsDisplayed()
+    }
+
+    @Test
+    fun enPantallaAngostaNoHayPanel() {
+        compose.setContent { TemaCuaderno { GastosPantalla(lista, 0, AccionesDeGastos()) } }
+        compose.onNodeWithText("Elegí un gasto de la lista para verlo acá").assertDoesNotExist()
+        // sin panel ninguna fila lleva la marca de seleccionada (el lector no anuncia «no seleccionado» en cada una)
+        for (t in listOf("Almuerzo en familia", "Peaje", "Supermercado", "Cataratas")) {
+            compose.onNode(androidx.compose.ui.test.isSelected() and androidx.compose.ui.test.hasText(t, substring = true)).assertDoesNotExist()
+        }
     }
 }

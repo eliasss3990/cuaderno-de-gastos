@@ -135,6 +135,7 @@
     <string name="gastos_vacio_viaje">No hay gastos del viaje. Tocá «Cargar gasto» para anotar uno.</string>
     <string name="gastos_vacio_preparacion">Todavía no anotaron gastos de antes del viaje. Para anotar uno, tocá «Cargar gasto» y elegí el día en «Más datos».</string>
     <string name="gastos_ver_detalle">ver el gasto</string>
+    <string name="gastos_elegir_uno">Elegí un gasto de la lista para verlo acá</string>
     <string name="gastos_en_papelera">Gasto enviado a la papelera: %1$s</string>
     <string name="gastos_restaurado">Gasto restaurado: %1$s</string>
     <string name="gastos_no_se_pudo_restaurar">No se pudo restaurar.</string>

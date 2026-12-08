@@ -23,6 +23,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -75,9 +78,9 @@ data class AccionesDeGastos(
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
-fun GastosPantalla(estado: GastosEstado, pestana: Int, acciones: AccionesDeGastos, aviso: AvisoDeGastos? = null, soloLectura: Boolean = false, alVerCerrado: (() -> Unit)? = null) = CompositionLocalProvider(LocalSoloLectura provides soloLectura) {
+fun GastosPantalla(estado: GastosEstado, pestana: Int, acciones: AccionesDeGastos, aviso: AvisoDeGastos? = null, soloLectura: Boolean = false, alVerCerrado: (() -> Unit)? = null, elegido: String? = null, panel: (@Composable () -> Unit)? = null) = CompositionLocalProvider(LocalSoloLectura provides soloLectura) {
     val dias = if (pestana == 0) estado.delViaje else estado.preparacion
-    ConPestanasDelViaje(1, acciones.alIrA, Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
+    val cuerpo: @Composable ColumnScope.() -> Unit = {
         BarraSuperior(stringResource(R.string.pestana_gastos)) { if (!soloLectura && estado.sincronizacion.isNotEmpty()) IndicadorDeSincronizacion(estado.sincronizacion, estado.tono) }
         if (soloLectura) FranjaDeCopia(acciones.alSalirDeLaCopia)
         if (!soloLectura && alVerCerrado != null) FranjaDeCerrado(alVerCerrado)
@@ -161,7 +164,7 @@ fun GastosPantalla(estado: GastosEstado, pestana: Int, acciones: AccionesDeGasto
                     itemsIndexed(d.gastos, key = { _, g -> g.id }) { i, g ->
                         // al irse o volver de la papelera, la fila se anima (se ve qué cambió)
                         // sin fundidos: la que se va desaparece y las de abajo suben (nunca encimadas); la primera carga aparece entera
-                        Column(Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)) { FilaDeGasto(g, ultima = i == d.gastos.lastIndex) { acciones.alAbrirGasto(g.id) } }
+                        Column(Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)) { FilaDeGasto(g, ultima = i == d.gastos.lastIndex, alTocar = { acciones.alAbrirGasto(g.id) }, elegida = g.id == elegido) }
                     }
                 }
                 item { Spacer(Modifier.height(espacioBajoLosBotones())) }
@@ -171,6 +174,26 @@ fun GastosPantalla(estado: GastosEstado, pestana: Int, acciones: AccionesDeGasto
             }
             if (!estado.cargando && listo && !estado.descargando && !estado.noSePudoLeer) AbajoDeLaLista(aviso, acciones.alDeshacer, estado.enPapelera, acciones.alAbrirPapelera, acciones.alCargarGasto, Modifier.align(Alignment.BottomCenter), soloLectura)
         }
+    }
+    ConPestanasDelViaje(1, acciones.alIrA, Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
+        if (panel == null) {
+            cuerpo()
+        } else {
+            // pantalla ancha: la lista a la izquierda y el gasto elegido a la derecha
+            Row(Modifier.weight(1f).fillMaxWidth()) {
+                Column(Modifier.weight(0.4f).fillMaxHeight(), content = cuerpo)
+                VerticalDivider(color = Tema.colores.linea)
+                Box(Modifier.weight(0.6f).fillMaxHeight()) { panel() }
+            }
+        }
+    }
+}
+
+/** El panel derecho de Gastos sin ningún gasto elegido. */
+@Composable
+fun SinGastoElegido() {
+    Box(Modifier.fillMaxSize().padding(Tema.espacios.xl), contentAlignment = Alignment.Center) {
+        Text(stringResource(R.string.gastos_elegir_uno), style = Tema.texto.cuerpo, color = Tema.colores.apagado, textAlign = TextAlign.Center)
     }
 }
 
