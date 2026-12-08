@@ -10,7 +10,7 @@ import type { Configuracion } from "../src/configuracion.js";
 import { ErrorDeConfiguracion } from "../src/configuracion.js";
 import { RegistroDeMemoria } from "./ayudas/registroDeMemoria.js";
 import { jpeg } from "./ayudas/adjuntos.js";
-import { entornoApi, NUEVO, VIAJE } from "./ayudas/entornoApi.js";
+import { ENLACES_DE_PRUEBA, entornoApi, NUEVO, VIAJE } from "./ayudas/entornoApi.js";
 
 const PEPPER_A = "a".repeat(64);
 const PEPPER_B = "b".repeat(64);
@@ -43,6 +43,18 @@ const post = (url: string, cuerpo: object, cabeceras: Record<string, string> = {
   fetch(url, { method: "POST", headers: { "content-type": "application/json", ...cabeceras }, body: JSON.stringify(cuerpo) });
 
 describe("arrancar", () => {
+  it("con los datos de la app en la configuración sirve la página de invitación y assetlinks; sin ellos esas rutas no existen", async () => {
+    const con = await levantar(entorno(), { enlacesDeApp: ENLACES_DE_PRUEBA });
+    const assetlinks = await fetch(`${con.url}/.well-known/assetlinks.json`);
+    expect([assetlinks.status, (await assetlinks.json() as { target: { package_name: string } }[])[0]?.target.package_name]).toEqual([200, ENLACES_DE_PRUEBA.paquete]);
+    expect((await fetch(`${con.url}/unirse`)).status).toBe(200);
+    expect(con.registro.entradas.find((x) => x.evento === "servidor_iniciado")?.campos.enlaces_de_app).toBe(true);
+    const sin = await levantar(entorno());
+    expect(sin.registro.entradas.some((e) => e.nivel === "warn" && e.evento === "enlaces_de_app_sin_configurar")).toBe(true);
+    expect(con.registro.entradas.some((e) => e.evento === "enlaces_de_app_sin_configurar")).toBe(false);
+    for (const ruta of ["/.well-known/assetlinks.json", "/unirse", "/unirse.js"]) expect([ruta, (await fetch(`${sin.url}${ruta}`)).status]).toEqual([ruta, 404]);
+  });
+
   it("escucha de verdad en el puerto pedido, crea la base en DATA_DIR y atiende la salud", async () => {
     const e = entorno();
     const { servidor, url } = await levantar(e);
@@ -359,7 +371,7 @@ describe("arrancar", () => {
     const lineas: string[] = [];
     const destino = { write: (l: string) => void lineas.push(l) };
     const e = entorno();
-    const servidor = await arrancar(configuracion(e, { nivelDeLog: "info" }), { destino });
+    const servidor = await arrancar(configuracion(e, { nivelDeLog: "info", enlacesDeApp: ENLACES_DE_PRUEBA }), { destino });
     servidores.push(servidor);
     expect((await fetch(`http://127.0.0.1:${servidor.puerto}/healthz`)).status).toBe(200);
     const inicio = JSON.parse(lineas.find((l) => l.includes("servidor_iniciado")) ?? "{}") as Record<string, unknown>;
@@ -367,7 +379,7 @@ describe("arrancar", () => {
 
     const otro = entorno();
     const callado: string[] = [];
-    const sirviendo = await arrancar(configuracion(otro, { nivelDeLog: "warn" }), { destino: { write: (l: string) => void callado.push(l) } });
+    const sirviendo = await arrancar(configuracion(otro, { nivelDeLog: "warn", enlacesDeApp: ENLACES_DE_PRUEBA }), { destino: { write: (l: string) => void callado.push(l) } });
     servidores.push(sirviendo);
     await fetch(`http://127.0.0.1:${sirviendo.puerto}/healthz`);
     expect(callado).toEqual([]); // el arranque y los pedidos son info: con warn no se escribe nada

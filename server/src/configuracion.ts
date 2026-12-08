@@ -19,6 +19,20 @@ export interface Configuracion {
   readonly aceptarPepperNuevo: boolean;
   /** Carpeta de los respaldos de la base (debe existir); sin valor no hay respaldos automáticos antes de migrar. */
   readonly dirRespaldos?: string;
+  /** Los datos de la app para la página de invitación y la verificación de enlaces de Android; sin ellos esas rutas no existen. */
+  readonly enlacesDeApp?: EnlacesDeApp;
+}
+
+/** Los datos de la app para la página de invitación (/unirse) y la verificación de enlaces de Android (/.well-known/assetlinks.json). */
+export interface EnlacesDeApp {
+  /** El paquete de la app que se abre con los enlaces de /unirse. */
+  readonly paquete: string;
+  /** Huellas SHA-256 públicas del certificado con el que se firma la app (las ve cualquiera en el APK publicado). */
+  readonly huellas: readonly string[];
+  /** El esquema propio de la app (`cuaderno` en `cuaderno://unirse#CODIGO`): lo usa el botón «Abrir en la app». */
+  readonly esquema: string;
+  /** Dónde bajar la app (https, sin usuario ni clave); sin valor, la página no ofrece la descarga. */
+  readonly descarga?: string;
 }
 
 export class ErrorDeConfiguracion extends Error {
@@ -30,7 +44,7 @@ export class ErrorDeConfiguracion extends Error {
 
 const PUERTO_POR_DEFECTO = 8094;
 
-/** `PORT`, `DATA_DIR`, `ADJUNTOS_DIR`, `PEPPER_FILE`, `LOG_LEVEL`, `APP_MIN_VERSION`, `ACEPTAR_PEPPER_NUEVO` y `BACKUP_DIR`; lanza `ErrorDeConfiguracion` con todos los problemas juntos. */
+/** `PORT`, `DATA_DIR`, `ADJUNTOS_DIR`, `PEPPER_FILE`, `LOG_LEVEL`, `APP_MIN_VERSION`, `ACEPTAR_PEPPER_NUEVO`, `BACKUP_DIR` y los de la app (`APP_PAQUETE`, `APP_HUELLAS_SHA256`, `APP_ESQUEMA`, `APP_DESCARGA_URL`); lanza `ErrorDeConfiguracion` con todos los problemas juntos. */
 export function leerConfiguracion(env: Readonly<Record<string, string | undefined>>): Configuracion {
   const errores: string[] = [];
   const valor = (nombre: string): string => (env[nombre] ?? "").trim();
@@ -58,6 +72,8 @@ export function leerConfiguracion(env: Readonly<Record<string, string | undefine
   const pepperNuevo = valor("ACEPTAR_PEPPER_NUEVO");
   if (pepperNuevo !== "" && pepperNuevo !== "1") errores.push(`ACEPTAR_PEPPER_NUEVO solo puede ser 1 o vacío (llegó "${pepperNuevo}")`);
 
+  const enlacesDeApp = leerEnlacesDeApp(valor, errores);
+
   if (errores.length > 0) throw new ErrorDeConfiguracion(`configuración inválida: ${errores.join("; ")}`);
   const dirRespaldos = valor("BACKUP_DIR");
   return {
@@ -69,5 +85,52 @@ export function leerConfiguracion(env: Readonly<Record<string, string | undefine
     aceptarPepperNuevo: pepperNuevo === "1",
     ...(versionMinima === "" ? {} : { versionMinima }),
     ...(dirRespaldos === "" ? {} : { dirRespaldos }),
+    ...(enlacesDeApp === undefined ? {} : { enlacesDeApp }),
   };
+}
+
+const PAQUETE = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/;
+const HUELLA = /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/;
+const ESQUEMA = /^[a-z][a-z0-9+.-]*$/;
+// esquemas que el navegador o el sistema interpretan por sí mismos: no son el de una app propia
+const ESQUEMAS_AJENOS = new Set([
+  "http", "https", "javascript", "data", "file", "blob", "vbscript", "intent", "content", "about", "ftp", "ws", "wss", "view-source", "filesystem", "jar",
+  "mailto", "tel", "sms", "market", "android-app", "chrome",
+]);
+
+/**
+ * Los datos de la app (`APP_PAQUETE`, `APP_HUELLAS_SHA256` separadas por coma, `APP_ESQUEMA` y, opcional, `APP_DESCARGA_URL`): todo o nada.
+ * Sin `APP_PAQUETE` no se sirven la página de invitación ni `assetlinks.json`; con él, faltan las huellas y el esquema o es un error.
+ */
+function leerEnlacesDeApp(valor: (nombre: string) => string, errores: string[]): EnlacesDeApp | undefined {
+  const paquete = valor("APP_PAQUETE");
+  const huellasCrudas = valor("APP_HUELLAS_SHA256");
+  const esquema = valor("APP_ESQUEMA");
+  const descarga = valor("APP_DESCARGA_URL");
+  if (paquete === "") {
+    for (const nombre of ["APP_HUELLAS_SHA256", "APP_ESQUEMA", "APP_DESCARGA_URL"]) {
+      if (valor(nombre) !== "") errores.push(`${nombre} sin APP_PAQUETE (los datos de la app van juntos)`);
+    }
+    return undefined;
+  }
+  const antes = errores.length;
+  if (!PAQUETE.test(paquete)) errores.push(`APP_PAQUETE no es un paquete de Android (llegó "${paquete}")`);
+  if (huellasCrudas === "") errores.push("falta APP_HUELLAS_SHA256 (las huellas SHA-256 del certificado de la app, separadas por coma)");
+  const huellas = huellasCrudas === "" ? [] : [...new Set(huellasCrudas.split(",").map((h) => h.trim().toUpperCase()))];
+  for (const huella of huellas) if (!HUELLA.test(huella)) errores.push(`APP_HUELLAS_SHA256 tiene una huella que no es SHA-256 con dos puntos (llegó "${huella}")`);
+  if (esquema === "") errores.push("falta APP_ESQUEMA (el esquema propio de la app, por ejemplo cuaderno)");
+  else if (!ESQUEMA.test(esquema) || ESQUEMAS_AJENOS.has(esquema)) errores.push(`APP_ESQUEMA no es un esquema propio válido (llegó "${esquema}")`);
+  if (descarga !== "") {
+    let valida = false;
+    try {
+      const url = new URL(descarga);
+      valida = url.protocol === "https:" && url.username === "" && url.password === "";
+    } catch {
+      valida = false;
+    }
+    if (!valida) // no se repite el valor: puede traer una clave y no debe quedar en el registro del arranque
+    errores.push("APP_DESCARGA_URL debe ser una dirección https sin usuario ni clave");
+  }
+  if (errores.length > antes) return undefined;
+  return { paquete, huellas, esquema, ...(descarga === "" ? {} : { descarga }) };
 }

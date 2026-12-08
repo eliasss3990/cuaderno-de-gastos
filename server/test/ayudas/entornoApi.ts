@@ -3,6 +3,7 @@ import { abrirBase } from "../../src/almacen/base/base.js";
 import { IdentidadSqlite } from "../../src/almacen/identidad/identidadSqlite.js";
 import { servicioDeIdentidadSobre } from "../../src/almacen/identidad/servicioSqlite.js";
 import { construirApi } from "../../src/api.js";
+import type { EnlacesDeApp } from "../../src/configuracion.js";
 import type { Aleatorio } from "../../src/dominio/identidad/credenciales.js";
 import type { ServicioDeIdentidad } from "../../src/dominio/identidad/servicioIdentidad.js";
 import { AlmacenSqlite } from "../../src/almacen/operaciones/almacenSqlite.js";
@@ -13,6 +14,14 @@ import { CanalEnMemoria } from "../../src/dominio/operaciones/canalEnVivo.js";
 import { ServicioDeSincronizacion } from "../../src/dominio/operaciones/sincronizacion.js";
 import { MetricasEnMemoria } from "../../src/observabilidad/metricas.js";
 import { RegistroDeMemoria } from "./registroDeMemoria.js";
+
+/** Datos de una app de mentira para las rutas públicas: ninguna prueba depende de los de producción. */
+export const ENLACES_DE_PRUEBA: EnlacesDeApp = {
+  paquete: "ar.ejemplo.cuadernoprueba",
+  huellas: ["AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99"],
+  esquema: "cuadernoprueba",
+  descarga: "https://descargas.ejemplo.org/app",
+};
 
 export const AHORA = 1802000000000;
 export const PEPPER = Uint8Array.from({ length: 32 }, (_, i) => i + 1);
@@ -42,7 +51,7 @@ export interface Alta {
 }
 
 /** La API armada sobre una base en memoria, con registro y métricas para inspeccionar. Las métricas son estrictas: una etiqueta inválida salta. */
-export function entornoApi(opciones: { canal?: CanalEnMemoria; limiteDeSubidas?: LimiteDeSubidas; discoEnAlerta?: () => boolean; alEscribir?: () => void; latidoMs?: number; versionMinima?: string; servicio?: ServicioDeIdentidad; reloj?: () => number } = {}) {
+export function entornoApi(opciones: { canal?: CanalEnMemoria; limiteDeSubidas?: LimiteDeSubidas; discoEnAlerta?: () => boolean; alEscribir?: () => void; latidoMs?: number; versionMinima?: string; servicio?: ServicioDeIdentidad; reloj?: () => number; enlacesDeApp?: EnlacesDeApp | null } = {}) {
   const db = abrirBase(":memory:");
   const identidad = new IdentidadSqlite(db);
   const reloj = { ahora: AHORA };
@@ -53,7 +62,7 @@ export function entornoApi(opciones: { canal?: CanalEnMemoria; limiteDeSubidas?:
   const adjuntos = new ServicioDeAdjuntos({ almacenDe: (tripId) => new AlmacenSqlite(db, tripId), archivos });
   const registro = new RegistroDeMemoria();
   const metricas = new MetricasEnMemoria();
-  const app: FastifyInstance = construirApi({ servicio, sincronizacion, adjuntos, canal, ...(opciones.alEscribir === undefined ? {} : { alEscribir: opciones.alEscribir }), ...(opciones.discoEnAlerta === undefined ? {} : { discoEnAlerta: opciones.discoEnAlerta }), ...(opciones.limiteDeSubidas === undefined ? {} : { limiteDeSubidas: opciones.limiteDeSubidas }), ...(opciones.latidoMs === undefined ? {} : { latidoMs: opciones.latidoMs }), ahora: () => reloj.ahora, registro, metricas, ...(opciones.versionMinima === undefined ? {} : { versionMinima: opciones.versionMinima }), ...(opciones.reloj === undefined ? {} : { reloj: opciones.reloj }) });
+  const app: FastifyInstance = construirApi({ servicio, sincronizacion, adjuntos, canal, ...(opciones.alEscribir === undefined ? {} : { alEscribir: opciones.alEscribir }), ...(opciones.discoEnAlerta === undefined ? {} : { discoEnAlerta: opciones.discoEnAlerta }), ...(opciones.limiteDeSubidas === undefined ? {} : { limiteDeSubidas: opciones.limiteDeSubidas }), ...(opciones.latidoMs === undefined ? {} : { latidoMs: opciones.latidoMs }), ahora: () => reloj.ahora, registro, metricas, ...(opciones.versionMinima === undefined ? {} : { versionMinima: opciones.versionMinima }), ...(opciones.reloj === undefined ? {} : { reloj: opciones.reloj }), ...(opciones.enlacesDeApp === null ? {} : { enlacesDeApp: opciones.enlacesDeApp ?? ENLACES_DE_PRUEBA }) });
   const con = (token: string, extra: Record<string, string> = {}) => ({ authorization: `Bearer ${token}`, ...extra });
 
   async function crearViaje(cuerpo: object = VIAJE): Promise<Alta> {
