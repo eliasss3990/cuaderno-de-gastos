@@ -13,7 +13,7 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.comun.FranjaDeCopia
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.CompositionLocalProvider
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.BarraDelViaje
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.ConPestanasDelViaje
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.espacioBajoLosBotones
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.AbajoDeLaLista
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.AvisoDeGastos
@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -70,7 +72,7 @@ private val margenDelVacio = 32.dp
 
 @Composable
 fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos? = null, soloLectura: Boolean = false, versionNueva: String? = null, hayQueActualizar: Boolean = false, alVerCerrado: (() -> Unit)? = null, alVerResumenFinal: (() -> Unit)? = null, alVerResumenDelDia: (() -> Unit)? = null, atajoEnCurso: Boolean = false) = CompositionLocalProvider(LocalSoloLectura provides soloLectura) {
-    Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
+    ConPestanasDelViaje(0, acciones.alIrA, Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
             BarraSuperior(if (estado.descargando || estado.noSePudoLeer) stringResource(R.string.tu_viaje) else estado.titulo, alTocarTitulo = acciones.alElegirViaje, descripcionDelTitulo = stringResource(R.string.hoy_cambiar_de_viaje)) {
                 // en la copia ya lo dice la franja, y el indicador largo le quitaría lugar al nombre
                 if (!soloLectura && estado.sincronizacion.isNotEmpty()) IndicadorDeSincronizacion(estado.sincronizacion, estado.tono)
@@ -80,7 +82,7 @@ fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos
             if (!soloLectura && alVerCerrado != null && alVerResumenFinal != null) TarjetaDeResumenFinal(alVerResumenFinal)
             // el botón de cargar flota sobre la lista, justo encima de las pestañas (crezcan o no con la letra)
             Box(Modifier.weight(1f).fillMaxWidth()) {
-            LazyColumn(Modifier.fillMaxSize().padding(horizontal = Tema.espacios.l)) {
+            LazyColumn(Modifier.fillMaxSize().wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l)) {
                 // la tarjeta del día va siempre: a primera hora es cuando más sirve ver cuánto hay para hoy
                 item { Spacer(Modifier.height(Tema.espacios.xs)) }
                 if (estado.cargando) return@LazyColumn
@@ -150,7 +152,6 @@ fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos
             }
             SelloAnotado(aviso)
             }
-            BarraDelViaje(0, acciones.alIrA)
     }
 }
 

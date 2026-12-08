@@ -9,7 +9,7 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.comun.sinCorte
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.IndicadorDeSincronizacion
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.LaunchedEffect
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.BarraDelViaje
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.ConPestanasDelViaje
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.background
@@ -94,7 +94,7 @@ fun PapeleraPantalla(
         val p = confirmando ?: return@LaunchedEffect
         if (!estado.cargando && (if (p == VACIAR) aVaciar.none { it in presentes } else p !in presentes)) confirmando = null
     }
-    Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
+    ConPestanasDelViaje(desde, acciones.alIrA, Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
         // con letra grande en pantalla angosta el indicador va debajo: al lado, el título se corta
         val ancho = LocalConfiguration.current.screenWidthDp
         val letra = LocalDensity.current.fontScale
@@ -148,7 +148,6 @@ fun PapeleraPantalla(
                 accion = vaciando, textoEnCurso = stringResource(R.string.papelera_vaciando),
             )
         }
-        BarraDelViaje(desde, acciones.alIrA)
     }
     // en la copia no queda ningún diálogo de borrar abierto
     val pedido = confirmando.takeUnless { soloLectura }
