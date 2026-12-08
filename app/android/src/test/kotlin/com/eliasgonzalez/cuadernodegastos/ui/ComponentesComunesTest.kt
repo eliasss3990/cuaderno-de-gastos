@@ -69,8 +69,8 @@ class ComponentesComunesTest {
     @Test
     fun loTecleadoEnUnCampoDeMontoPasaPorFormatearTecleado() {
         // solo el teclado propio de Cargar gasto (que arma el texto tecla a tecla) formatea sin mirar lo anterior
-        val sueltas = fuentes().filter { it.path.replace('\\', '/').contains("/pantallas/") && it.name != "CargarGastoViewModel.kt" }
-            .filter { it.readText().contains("Dinero.formatearEntrada(") }.map { it.name }
+        val sueltas = fuentes().filter { it.name != "CargarGastoViewModel.kt" }
+            .filter { Regex("""\bformatearEntrada\(""").containsMatchIn(it.readText()) }.map { it.name }
         assertEquals("usar Dinero.formatearTecleado: $sueltas", emptyList<String>(), sueltas)
     }
 

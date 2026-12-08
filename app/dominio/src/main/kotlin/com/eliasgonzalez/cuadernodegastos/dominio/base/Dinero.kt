@@ -113,8 +113,8 @@ object Dinero {
     fun formatearTecleado(anterior: String, nuevo: String, moneda: Moneda): String {
         val i = if (nuevo.length == anterior.length + 1) nuevo.indices.firstOrNull { it >= anterior.length || nuevo[it] != anterior[it] } else null
         val esPuntoNuevo = i != null && i == nuevo.lastIndex && nuevo[i] == '.' && nuevo.removeRange(i, i + 1) == anterior
-        val leido = if (esPuntoNuevo && moneda.decimales > 0 && ',' !in anterior) nuevo.replaceRange(i!!, i + 1, ",") else nuevo
-        return formatearEntrada(if (anterior.length + 1 < nuevo.length) puntoPegadoComoComa(leido, moneda) else leido, moneda)
+        val leido = if (esPuntoNuevo && moneda.decimales > 0 && ',' !in anterior) nuevo.dropLast(1) + "," else nuevo
+        return formatearEntrada(if (nuevo.length - anterior.length in -1..1) leido else puntoPegadoComoComa(leido, moneda), moneda)
     }
 
     // texto pegado: un solo punto con 1 a `decimales` dígitos detrás y sin coma es decimal ("12.50"); con 3 dígitos son miles ("1.250")

@@ -80,4 +80,10 @@ class DineroEscrituraTest {
         assertEquals("1.250", Dinero.formatearTecleado("", "1.250", pyg))
         assertEquals("1250", Dinero.formatearTecleado("", "12.50", pyg).replace(".", ""))
     }
+
+    @Test
+    fun pegarSobreUnaSeleccionTambienLeeElPuntoDecimal() {
+        assertEquals("12,5", Dinero.formatearTecleado("1.234.567", "12.5", brl))
+        assertEquals("125", Dinero.formatearTecleado("1.234.567", "125", brl))
+    }
 }
