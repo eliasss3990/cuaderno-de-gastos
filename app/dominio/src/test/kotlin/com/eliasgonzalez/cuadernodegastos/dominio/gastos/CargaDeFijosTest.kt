@@ -106,4 +106,12 @@ class CargaDeFijosTest {
         aplicar { op, m -> CargaDeFijos.ubicarAMano(id, -25.5, -54.6, op, m) }
         assertEquals(-25.5, com.eliasgonzalez.cuadernodegastos.dominio.lecturas.PuntoDeArranque.paraFijo(LectorDelViaje(a), id)!!.lat, 0.0)
     }
+
+    @Test
+    fun unFijoRecienAplicadoNoEstaSinConfirmarNiRechazadoEnEsteAlmacen() {
+        aplicar(CargaDeFijos.alta(id, hotel, ahora))
+        // el almacén de pruebas aplica directo (no pasa por la cola de envío): las marcas arrancan apagadas
+        val f = fijos().single()
+        assertEquals(false to false, f.sinConfirmar to f.enCuarentena)
+    }
 }

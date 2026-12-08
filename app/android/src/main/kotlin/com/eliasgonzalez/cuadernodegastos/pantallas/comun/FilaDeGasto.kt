@@ -48,12 +48,7 @@ fun FilaDeGasto(g: GastoEnPantalla, ultima: Boolean, alTocar: (() -> Unit)? = nu
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(g.quien, style = Tema.texto.chico.copy(fontSize = 13.sp), color = Tema.colores.apagado)
                 // todavía no llegó a los demás: dicho en palabras, no solo con el reloj
-                if (g.pendiente) {
-                    Row(Modifier.background(Tema.colores.avisoSuave, RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("⏳", style = Tema.texto.etiqueta, modifier = Modifier.padding(end = 4.dp).clearAndSetSemantics {})
-                        Text(stringResource(if (LocalSoloLectura.current) R.string.copia_no_subido else R.string.hoy_sin_enviar), style = Tema.texto.etiqueta, color = Tema.colores.aviso, softWrap = false)
-                    }
-                }
+                MarcaDeEnvio(g.pendiente, g.rechazado)
             }
             if (apilar) Text(g.monto, style = Tema.texto.monto, color = Tema.colores.tinta, softWrap = false)
         }
@@ -72,4 +67,6 @@ data class GastoEnPantalla(
     val monto: String,
     val codigo: String,
     val pendiente: Boolean,
+    /** El servidor no aceptó un cambio propio de este gasto. */
+    val rechazado: Boolean = false,
 )

@@ -143,6 +143,7 @@ object ArmadoDeHoy {
             monto = moneda?.let { Dinero.formatear(g.gasto.montoMinor, it) } ?: "${g.gasto.moneda} ${g.gasto.montoMinor}",
             codigo = g.gasto.moneda,
             pendiente = g.gasto.sinConfirmar,
+            rechazado = g.gasto.enCuarentena,
         )
     }
 
