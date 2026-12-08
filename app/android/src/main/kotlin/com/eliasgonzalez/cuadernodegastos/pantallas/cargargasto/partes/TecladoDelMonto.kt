@@ -37,21 +37,25 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.eliasgonzalez.cuadernodegastos.R
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 
 private val altoDeTecla = 56.dp
+private val altoDeTeclaCompacta = 48.dp
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun TecladoDelMonto(conComa: Boolean, alTocar: (Char) -> Unit, alBorrar: () -> Unit, alBorrarTodo: () -> Unit, alCerrar: () -> Unit) {
+fun TecladoDelMonto(conComa: Boolean, alTocar: (Char) -> Unit, alBorrar: () -> Unit, alBorrarTodo: () -> Unit, alCerrar: () -> Unit, compacto: Boolean = false) {
+    val alto = if (compacto) altoDeTeclaCompacta else altoDeTecla
+    val separacion = if (compacto) 4.dp else 8.dp
     // una vibración corta confirma cada tecla (como el teclado del sistema); más marcada al borrar todo
     val vibrar = LocalHapticFeedback.current
     Column(
         Modifier.fillMaxWidth().background(Tema.colores.pista).padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(separacion),
     ) {
         // la flecha para cerrarlo, arriba a la derecha (como en los teclados del sistema): lejos de los números
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -60,16 +64,16 @@ fun TecladoDelMonto(conComa: Boolean, alTocar: (Char) -> Unit, alBorrar: () -> U
             }
         }
         for (fila in listOf("123", "456", "789")) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { for (c in fila) Tecla(c.toString(), Modifier.weight(1f)) { vibrar.performHapticFeedback(HapticFeedbackType.TextHandleMove); alTocar(c) } }
+            Row(horizontalArrangement = Arrangement.spacedBy(separacion)) { for (c in fila) Tecla(c.toString(), Modifier.weight(1f), alto = alto) { vibrar.performHapticFeedback(HapticFeedbackType.TextHandleMove); alTocar(c) } }
         }
         val borrar = stringResource(R.string.gasto_borrar_digito)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (conComa) Tecla(",", Modifier.weight(1f), suave = true) { vibrar.performHapticFeedback(HapticFeedbackType.TextHandleMove); alTocar(',') } else Spacer(Modifier.weight(1f))
-            Tecla("0", Modifier.weight(1f)) { vibrar.performHapticFeedback(HapticFeedbackType.TextHandleMove); alTocar('0') }
+        Row(horizontalArrangement = Arrangement.spacedBy(separacion)) {
+            if (conComa) Tecla(",", Modifier.weight(1f), suave = true, alto = alto) { vibrar.performHapticFeedback(HapticFeedbackType.TextHandleMove); alTocar(',') } else Spacer(Modifier.weight(1f))
+            Tecla("0", Modifier.weight(1f), alto = alto) { vibrar.performHapticFeedback(HapticFeedbackType.TextHandleMove); alTocar('0') }
             val fuenteDeBorrar = remember { MutableInteractionSource() }
             val borrando by fuenteDeBorrar.collectIsPressedAsState()
             Box(
-                Modifier.weight(1f).heightIn(min = altoDeTecla).clip(RoundedCornerShape(12.dp))
+                Modifier.weight(1f).heightIn(min = alto).clip(RoundedCornerShape(12.dp))
                     .background(if (borrando) Tema.colores.principalSuave else Tema.colores.linea)
                     .border(1.dp, if (borrando) Tema.colores.principal else Tema.colores.bordeDeCampo, RoundedCornerShape(12.dp))
                     .combinedClickable(role = Role.Button, interactionSource = fuenteDeBorrar, indication = ripple(color = Tema.colores.principal), onClick = { vibrar.performHapticFeedback(HapticFeedbackType.TextHandleMove); alBorrar() }, onLongClick = { vibrar.performHapticFeedback(HapticFeedbackType.LongPress); alBorrarTodo() }).semantics { contentDescription = borrar },
@@ -80,12 +84,12 @@ fun TecladoDelMonto(conComa: Boolean, alTocar: (Char) -> Unit, alBorrar: () -> U
 }
 
 @Composable
-private fun Tecla(texto: String, modifier: Modifier, suave: Boolean = false, alTocar: () -> Unit) {
+private fun Tecla(texto: String, modifier: Modifier, alto: Dp, suave: Boolean = false, alTocar: () -> Unit) {
     // mientras se aprieta, la tecla se tiñe (se ve aunque haya sol); la coma se ve como un número (funciona igual)
     val fuente = remember { MutableInteractionSource() }
     val apretada by fuente.collectIsPressedAsState()
     Box(
-        modifier.heightIn(min = altoDeTecla).clip(RoundedCornerShape(12.dp))
+        modifier.heightIn(min = alto).clip(RoundedCornerShape(12.dp))
             .background(if (apretada) Tema.colores.principalSuave else Tema.colores.superficie)
             .border(1.dp, if (apretada) Tema.colores.principal else Tema.colores.bordeDeCampo, RoundedCornerShape(12.dp))
             .clickable(role = Role.Button, interactionSource = fuente, indication = ripple(color = Tema.colores.principal), onClick = alTocar),

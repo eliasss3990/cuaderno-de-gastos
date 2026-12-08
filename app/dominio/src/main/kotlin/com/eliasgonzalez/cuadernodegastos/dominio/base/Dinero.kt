@@ -30,6 +30,7 @@ object Dinero {
     private val MAX_BIG: BigInteger = BigInteger.valueOf(MAX_MONTO_MINOR)
     private val MILES = Regex("""\B(?=(\d{3})+(?!\d))""")
     private val PATRON = Regex("""^(0|[1-9][0-9]*|[1-9][0-9]{0,2}(?:\.[0-9]{3})+)(?:,([0-9]+))?$""")
+    private val PUNTO_DECIMAL_PEGADO = Regex("""^([0-9]*)\.([0-9]+)$""")
     private val CEROS_A_LA_IZQUIERDA = Regex("""^0+(?=\d)""")
 
     private fun comprobarDecimales(decimales: Int) {
@@ -106,6 +107,20 @@ object Dinero {
             if (d.isNotEmpty()) d = d.dropLast(1) else e = e.dropLast(1)
         }
         return agrupar(e) + (if (hayComa) ",$d" else "")
+    }
+
+    /** Como [formatearEntrada], pero un punto recién tecleado al final es coma decimal en monedas con decimales ("12.5" = 12,5). */
+    fun formatearTecleado(anterior: String, nuevo: String, moneda: Moneda): String {
+        val i = if (nuevo.length == anterior.length + 1) nuevo.indices.firstOrNull { it >= anterior.length || nuevo[it] != anterior[it] } else null
+        val esPuntoNuevo = i != null && i == nuevo.lastIndex && nuevo[i] == '.' && nuevo.removeRange(i, i + 1) == anterior
+        val leido = if (esPuntoNuevo && moneda.decimales > 0 && ',' !in anterior) nuevo.dropLast(1) + "," else nuevo
+        return formatearEntrada(if (nuevo.length - anterior.length in -1..1) leido else puntoPegadoComoComa(leido, moneda), moneda)
+    }
+
+    // texto pegado: un solo punto con 1 a `decimales` dígitos detrás y sin coma es decimal ("12.50"); con 3 dígitos son miles ("1.250")
+    private fun puntoPegadoComoComa(texto: String, moneda: Moneda): String {
+        val m = PUNTO_DECIMAL_PEGADO.matchEntire(texto) ?: return texto
+        return if (moneda.decimales > 0 && m.groupValues[2].length <= moneda.decimales) m.groupValues[1] + "," + m.groupValues[2] else texto
     }
 
     /**

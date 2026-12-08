@@ -104,7 +104,7 @@ class AtajosViewModel(
         h.copy(moneda = codigo, monto = Dinero.enOtraMoneda(h.monto, nueva).texto)
     }
 
-    fun alCambiarMonto(v: String) = cambiar { h -> h.copy(monto = monedas.firstOrNull { it.codigo == h.moneda }?.let { Dinero.formatearEntrada(v, it) } ?: v) }
+    fun alCambiarMonto(v: String) = cambiar { h -> h.copy(monto = monedas.firstOrNull { it.codigo == h.moneda }?.let { Dinero.formatearTecleado(h.monto, v, it) } ?: v) }
 
     fun alElegirCategoria(id: String) = cambiar { it.copy(categoria = id) }
 
