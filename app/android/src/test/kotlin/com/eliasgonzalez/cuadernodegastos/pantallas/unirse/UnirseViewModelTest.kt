@@ -1,5 +1,7 @@
 package com.eliasgonzalez.cuadernodegastos.pantallas.unirse
 
+import com.eliasgonzalez.cuadernodegastos.Enlaces
+
 import com.eliasgonzalez.cuadernodegastos.R
 import com.eliasgonzalez.cuadernodegastos.red.Perfil
 import com.eliasgonzalez.cuadernodegastos.red.Rechazo
@@ -138,7 +140,7 @@ class UnirseViewModelTest {
 
     @Test
     fun unQrConElEnlaceDeLaInvitacionRellenaElCodigo() {
-        vm.alEscanear("https://cuaderno.eliasg.uk/unirse#k7m4-9xq2")
+        vm.alEscanear("${Enlaces.SERVIDOR}/unirse#k7m4-9xq2")
         assertEquals("K7M49XQ2", vm.estado.value.codigo)
         assertNull(vm.estado.value.mensaje)
     }

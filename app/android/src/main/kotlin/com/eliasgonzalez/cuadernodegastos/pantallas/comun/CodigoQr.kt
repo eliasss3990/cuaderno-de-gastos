@@ -12,27 +12,52 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import com.eliasgonzalez.cuadernodegastos.BuildConfig
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 
-private const val ENLACE = "https://cuaderno.eliasg.uk/unirse#"
-private const val ENLACE_VIEJO = "cuaderno:"
-private const val ALFABETO = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
-private const val LARGO = 8
+// El nombre de la invitación en la ruta del servidor (/unirse) y en el esquema de la app (cuaderno://unirse): es parte del protocolo, no del despliegue.
+private const val RUTA_DE_INVITACION = "unirse"
 
-// cada forma con la que puede llegar un código: el enlace, el botón de la página y el QR de las versiones anteriores
-private val FORMAS_DEL_ENLACE = listOf(ENLACE, "https://cuaderno.eliasg.uk/unirse/#", "cuaderno://unirse#", "cuaderno://unirse/#")
+// El formato del QR de las versiones anteriores (cuaderno:CODIGO): quedó congelado en esas versiones, por eso no sigue al esquema configurable.
+private const val ENLACE_VIEJO = "cuaderno:"
+
+// El alfabeto y el largo de un código son los del servidor (credenciales.ts): no se configuran, y una prueba los compara con
+// conformance/codigos.json para que las dos copias no se separen.
+internal const val ALFABETO = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
+internal const val LARGO = 8
+
+/**
+ * Cada forma con la que puede llegar un código: el enlace del [servidor] (con y sin barra final) y el del [esquema] propio de la app, que
+ * es el del botón de la página. Todo termina en «#»: lo que sigue es el código.
+ */
+internal fun formasDelEnlace(servidor: String, esquema: String): List<String> {
+    val base = servidor.trimEnd('/')
+    return listOf("$base/$RUTA_DE_INVITACION#", "$base/$RUTA_DE_INVITACION/#", "$esquema://$RUTA_DE_INVITACION#", "$esquema://$RUTA_DE_INVITACION/#")
+}
+
+// el servidor y el esquema salen de gradle.properties (BuildConfig): nada de esto está escrito a mano acá
+private val FORMAS_DEL_ENLACE = formasDelEnlace(BuildConfig.SERVIDOR, BuildConfig.ESQUEMA_DE_INVITACION)
+
+// la primera forma es la que se arma y se comparte (https://<servidor>/unirse#): las demás solo se leen
+private val ENLACE_DE_INVITACION = FORMAS_DEL_ENLACE.first()
 
 /** El enlace de una invitación (lo que lleva el QR y lo que se comparte). El código va en el fragmento (#): el navegador no lo manda al servidor. */
-fun enlaceDeInvitacion(codigo: String) = ENLACE + codigo
+fun enlaceDeInvitacion(codigo: String) = ENLACE_DE_INVITACION + codigo
 
 /** Lo que va dentro del QR. */
 fun textoDelQr(codigo: String) = enlaceDeInvitacion(codigo)
 
+/** Los espacios que cuenta `\s` de JavaScript, que es lo que usan el servidor y la página (el `isWhitespace` de Kotlin no es el mismo conjunto). */
+private fun esEspacio(c: Char) = c in "\t\n\u000b\u000c\r \u00a0\u1680\u2028\u2029\u202f\u205f\u3000\ufeff" || c in '\u2000'..'\u200a'
+
+/** Lo que separa los grupos de un código: espacios y guiones (el común, los Unicode y el signo menos). */
+private fun esSeparador(c: Char) = esEspacio(c) || c == '-' || c in '\u2010'..'\u2015' || c == '\u2212'
+
 /** Como `normalizarCodigo` del servidor: sin espacios ni guiones, solo ASCII, en mayúsculas, del largo y del alfabeto de un código; si no, null. */
 internal fun normalizarCodigo(texto: String): String? {
-    val sinSeparadores = texto.filterNot { it.isWhitespace() || it == '-' || it in '\u2010'..'\u2015' || it == '\u2212' }
+    val sinSeparadores = texto.filterNot(::esSeparador)
     if (sinSeparadores.any { it.code > 0x7f }) return null
     val limpio = sinSeparadores.uppercase()
     return limpio.takeIf { it.length == LARGO && it.all { c -> c in ALFABETO } }
@@ -44,11 +69,12 @@ private fun decodificar(fragmento: String): String =
 
 /** El código de invitación de un QR o de un enlace, o null si es de otra cosa (o el código no tiene forma de código). */
 fun codigoDeInvitacion(leido: String): String? {
-    val texto = leido.trim()
+    val texto = leido.trim(::esEspacio)
     // del fragmento se toma lo que parece un código y se corta en lo primero que no lo es (un «.» o un «&x=1» que agregó un chat)
     FORMAS_DEL_ENLACE.firstOrNull { texto.startsWith(it, ignoreCase = true) }?.let { forma ->
-        val tramo = decodificar(texto.substring(forma.length)).takeWhile { it.isLetterOrDigit() || it == '-' || it.isWhitespace() }
-        return normalizarCodigo(tramo) ?: normalizarCodigo(tramo.takeWhile { !it.isWhitespace() })
+        val tramo = decodificar(texto.substring(forma.length)).takeWhile { it.isLetterOrDigit() || esSeparador(it) }
+        // si el tramo entero no es un código, se prueba cortando en lo primero que no es un separador común (una raya larga y un texto detrás) y en el primer espacio
+        return normalizarCodigo(tramo) ?: normalizarCodigo(tramo.takeWhile { it.isLetterOrDigit() || it == '-' || esEspacio(it) }) ?: normalizarCodigo(tramo.takeWhile { !esEspacio(it) })
     }
     return texto.takeIf { it.startsWith(ENLACE_VIEJO, ignoreCase = true) }?.substring(ENLACE_VIEJO.length)?.let(::normalizarCodigo)
 }
@@ -63,7 +89,7 @@ fun invitacionDeUnIntent(accion: String?, datos: String?, desdeElHistorial: Bool
 }
 
 /** ¿Es un enlace de invitación (aunque su código no sirva)? Abre la pantalla de unirse. */
-fun esEnlaceDeInvitacion(leido: String): Boolean = leido.trim().let { texto -> FORMAS_DEL_ENLACE.any { texto.startsWith(it.dropLast(1), ignoreCase = true) } }
+fun esEnlaceDeInvitacion(leido: String): Boolean = leido.trim(::esEspacio).let { texto -> FORMAS_DEL_ENLACE.any { texto.startsWith(it.dropLast(1), ignoreCase = true) } }
 
 /** "K7M49XQ2" como se lee en voz alta: "K7M4-9XQ2". */
 fun codigoParaLeer(codigo: String) = codigo.chunked(4).joinToString("-")
