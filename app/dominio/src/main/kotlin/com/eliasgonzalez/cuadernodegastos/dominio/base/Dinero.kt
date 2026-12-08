@@ -109,6 +109,18 @@ object Dinero {
     }
 
     /**
+     * Lo que se escribe en un campo de monto con el teclado del sistema: igual que [formatearEntrada], pero un punto recién
+     * tecleado cuenta como coma decimal en monedas con decimales ("12.5" es 12,5). Solo vale el carácter nuevo: los puntos que
+     * ya estaban son separadores de miles, y al borrar un dígito de "1.234" no se debe leer "1,23".
+     */
+    fun formatearTecleado(anterior: String, nuevo: String, moneda: Moneda): String {
+        val i = if (nuevo.length == anterior.length + 1) nuevo.indices.firstOrNull { it >= anterior.length || nuevo[it] != anterior[it] } else null
+        val esPuntoNuevo = i != null && nuevo[i] == '.' && nuevo.removeRange(i, i + 1) == anterior
+        val leido = if (esPuntoNuevo && moneda.decimales > 0 && ',' !in anterior) nuevo.replaceRange(i!!, i + 1, ",") else nuevo
+        return formatearEntrada(leido, moneda)
+    }
+
+    /**
      * Lo escrito en un campo de monto, leído como monto: null si todavía no se lee («12,» sí cuenta como 12, mientras se escribe), si
      * está vacío o si no es mayor que cero (salvo [permiteCero]). Es la forma única de leer lo que escribe la persona.
      */

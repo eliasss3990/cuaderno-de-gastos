@@ -134,7 +134,7 @@ class FijoViewModel(
         e.copy(moneda = c, monto = otra.texto, sinCentavos = otra.centavosQuitados != null)
     }
 
-    fun alCambiarMonto(v: String) = cambiar { e -> e.copy(monto = monedaDe(e.moneda)?.let { Dinero.formatearEntrada(v, it) } ?: v) }
+    fun alCambiarMonto(v: String) = cambiar { e -> e.copy(monto = monedaDe(e.moneda)?.let { Dinero.formatearTecleado(e.monto, v, it) } ?: v) }
 
     fun alCambiarCantidad(v: String) = cambiar { it.copy(cantidad = v.filter(Char::isDigit).take(6)) }
 

@@ -46,4 +46,26 @@ class DineroEscrituraTest {
         // a una con decimales no se pierde nada (se vuelve a dar formato)
         assertEquals(Dinero.EnOtraMoneda("1.200,5", null), Dinero.enOtraMoneda("1200,5", brl))
     }
+
+    @Test
+    fun unPuntoRecienTecleadoEsComaDecimalEnReales() {
+        assertEquals("12,", Dinero.formatearTecleado("12", "12.", brl))
+        assertEquals("12,5", Dinero.formatearTecleado("12,", "12,5", brl))
+        assertEquals("1.234,", Dinero.formatearTecleado("1.234", "1.234.", brl))
+        assertEquals("0,", Dinero.formatearTecleado("", ".", brl))
+        assertEquals("1,5", Dinero.formatearTecleado("15", "1.5", brl))
+    }
+
+    @Test
+    fun borrarUnDigitoOPegarTextoNoLeeLosPuntosDeMilesComoDecimales() {
+        assertEquals("123", Dinero.formatearTecleado("1.234", "1.23", brl))
+        assertEquals("1.234", Dinero.formatearTecleado("", "1.234", brl))
+        assertEquals("12,5", Dinero.formatearTecleado("12,", "12,.5", brl))
+    }
+
+    @Test
+    fun enGuaranisElPuntoSigueSiendoSeparadorDeMiles() {
+        assertEquals("125", Dinero.formatearTecleado("12", "12.5", pyg))
+        assertEquals("1.215.000", Dinero.formatearTecleado("1.215.00", "1.215.000", pyg))
+    }
 }

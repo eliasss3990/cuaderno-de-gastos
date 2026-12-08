@@ -179,9 +179,9 @@ class NuevoViajeViewModel(
 
     fun alElegirEmoji(i: Int) = cambiar { it.copy(emoji = i) }
 
-    fun alCambiarTope(codigo: String, texto: String) = cambiar { e -> e.copy(topes = e.topes + (codigo to Dinero.formatearEntrada(texto, monedaDe(e, codigo)))) }
+    fun alCambiarTope(codigo: String, texto: String) = cambiar { e -> e.copy(topes = e.topes + (codigo to Dinero.formatearTecleado(e.topes[codigo].orEmpty(), texto, monedaDe(e, codigo)))) }
 
-    fun alCambiarEfectivo(codigo: String, texto: String) = cambiar { e -> e.copy(efectivo = e.efectivo + (codigo to Dinero.formatearEntrada(texto, monedaDe(e, codigo)))) }
+    fun alCambiarEfectivo(codigo: String, texto: String) = cambiar { e -> e.copy(efectivo = e.efectivo + (codigo to Dinero.formatearTecleado(e.efectivo[codigo].orEmpty(), texto, monedaDe(e, codigo)))) }
 
     fun alCambiarObjetivos(o: String) = cambiar { it.copy(objetivos = o) }
 

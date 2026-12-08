@@ -67,6 +67,14 @@ class ComponentesComunesTest {
     }
 
     @Test
+    fun loTecleadoEnUnCampoDeMontoPasaPorFormatearTecleado() {
+        // solo el teclado propio de Cargar gasto (que arma el texto tecla a tecla) formatea sin mirar lo anterior
+        val sueltas = fuentes().filter { it.path.replace('\\', '/').contains("/pantallas/") && it.name != "CargarGastoViewModel.kt" }
+            .filter { it.readText().contains("Dinero.formatearEntrada(") }.map { it.name }
+        assertEquals("usar Dinero.formatearTecleado: $sueltas", emptyList<String>(), sueltas)
+    }
+
+    @Test
     fun losBotonesDeLasConfirmacionesUsanLosTextosComunes() {
         // «Conservar» y «Borrar» se escriben una sola vez (confirmar_conservar / confirmar_borrar): nada de uno por pantalla
         val res = listOf("src/main/res/values/strings.xml", "android/src/main/res/values/strings.xml").map { File(it) }.first { it.isFile }.readText()

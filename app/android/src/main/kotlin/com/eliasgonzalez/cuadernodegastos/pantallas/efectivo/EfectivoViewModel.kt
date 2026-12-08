@@ -133,7 +133,7 @@ class EfectivoViewModel(
 
     fun alCambiarMonto(campo: Int, texto: String) = cambiar { h ->
         val m = monedas[if (campo == 0) h.monedaA else h.monedaB] ?: return@cambiar h
-        val t = Dinero.formatearEntrada(texto, m)
+        val t = Dinero.formatearTecleado(if (campo == 0) h.montoA else h.montoB, texto, m)
         if (campo == 0) h.copy(montoA = t) else h.copy(montoB = t)
     }
 
