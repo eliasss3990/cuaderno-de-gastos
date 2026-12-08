@@ -78,3 +78,49 @@ describe("leerConfiguracion", () => {
     }
   });
 });
+
+describe("los datos de la app para la página de invitación y assetlinks", () => {
+  const HUELLA = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99";
+  const APP = { APP_PAQUETE: "ar.ejemplo.cuaderno", APP_HUELLAS_SHA256: HUELLA, APP_ESQUEMA: "cuaderno" };
+
+  it("sin ninguno de los datos no hay página ni assetlinks (la configuración sigue siendo válida)", () => {
+    expect(leerConfiguracion(BASE).enlacesDeApp).toBeUndefined();
+  });
+
+  it("lee el paquete, las huellas, el esquema y, si está, la dirección de descarga", () => {
+    expect(leerConfiguracion({ ...BASE, ...APP }).enlacesDeApp).toEqual({ paquete: "ar.ejemplo.cuaderno", huellas: [HUELLA], esquema: "cuaderno" });
+    expect(leerConfiguracion({ ...BASE, ...APP, APP_DESCARGA_URL: " https://ejemplo.org/app " }).enlacesDeApp?.descarga).toBe("https://ejemplo.org/app");
+  });
+
+  it("acepta varias huellas separadas por coma y las pasa a mayúsculas", () => {
+    const otra = HUELLA.toLowerCase().replaceAll("aa", "11");
+    const c = leerConfiguracion({ ...BASE, ...APP, APP_HUELLAS_SHA256: ` ${HUELLA} , ${otra} ` });
+    expect(c.enlacesDeApp?.huellas).toEqual([HUELLA, otra.toUpperCase()]);
+  });
+
+  it("van todos juntos: con el paquete faltan las huellas y el esquema, y sin el paquete sobran", () => {
+    expect(mensaje({ ...BASE, APP_PAQUETE: "ar.ejemplo.cuaderno" })).toMatch(/falta APP_HUELLAS_SHA256.*falta APP_ESQUEMA/);
+    expect(mensaje({ ...BASE, APP_ESQUEMA: "cuaderno", APP_HUELLAS_SHA256: HUELLA })).toMatch(/APP_HUELLAS_SHA256 sin APP_PAQUETE.*APP_ESQUEMA sin APP_PAQUETE/);
+    expect(mensaje({ ...BASE, APP_DESCARGA_URL: "https://ejemplo.org" })).toMatch(/APP_DESCARGA_URL sin APP_PAQUETE/);
+  });
+
+  it("una huella repetida cuenta una vez y una coma de más o una huella vacía entre comas es un error", () => {
+    expect(leerConfiguracion({ ...BASE, ...APP, APP_HUELLAS_SHA256: `${HUELLA},${HUELLA.toLowerCase()}` }).enlacesDeApp?.huellas).toEqual([HUELLA]);
+    for (const mal of [`${HUELLA},`, `${HUELLA},,${HUELLA}`, `,${HUELLA}`]) expect(mensaje({ ...BASE, ...APP, APP_HUELLAS_SHA256: mal }), mal).toMatch(/huella que no es SHA-256/);
+  });
+
+  it("el error de una dirección de descarga con usuario y clave no repite la clave", () => {
+    const texto = mensaje({ ...BASE, ...APP, APP_DESCARGA_URL: "https://usuario:SecretoDeLaClave@ejemplo.org/app" });
+    expect(texto).toMatch(/APP_DESCARGA_URL debe ser una dirección https sin usuario ni clave/);
+    expect(texto).not.toMatch(/SecretoDeLaClave|usuario:/);
+  });
+
+  it("rechaza lo que no tiene la forma de cada dato", () => {
+    expect(mensaje({ ...BASE, ...APP, APP_PAQUETE: "sinpunto" })).toMatch(/APP_PAQUETE no es un paquete de Android/);
+    expect(mensaje({ ...BASE, ...APP, APP_HUELLAS_SHA256: "AA:BB" })).toMatch(/huella que no es SHA-256/);
+    expect(mensaje({ ...BASE, ...APP, APP_HUELLAS_SHA256: HUELLA.replaceAll(":", "") })).toMatch(/huella que no es SHA-256/);
+    for (const mal of ["https", "http", "javascript", "data", "file", "intent", "content", "blob", "view-source", "mailto", "tel", "market", "android-app", "ws", "jar", "Cuaderno", "1app", "con espacio", "a://b"]) expect(mensaje({ ...BASE, ...APP, APP_ESQUEMA: mal }), mal).toMatch(/APP_ESQUEMA no es un esquema propio válido/);
+    for (const mal of ["http://ejemplo.org", "ejemplo.org", "javascript:alert(1)", "ftp://ejemplo.org", "https://usuario:clave@ejemplo.org", "https://usuario@ejemplo.org"]) expect(mensaje({ ...BASE, ...APP, APP_DESCARGA_URL: mal }), mal).toMatch(/APP_DESCARGA_URL debe ser una dirección https sin usuario ni clave/);
+  });
+});
+

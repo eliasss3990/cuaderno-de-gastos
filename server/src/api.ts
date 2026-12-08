@@ -15,6 +15,7 @@ import { crearManejadorDeErrores, manejarNoEncontrado } from "./http/errores.js"
 import { crearRegistroDePedidos, instalarPedidos } from "./http/pedidos.js";
 import { rutasDeAdjuntos } from "./http/rutasAdjuntos.js";
 import { rutasDeIdentidad } from "./http/rutasIdentidad.js";
+import type { EnlacesDeApp } from "./configuracion.js";
 import { rutasPublicas } from "./http/rutasPublicas.js";
 import { rutasDeSincronizacion } from "./http/rutasSincronizacion.js";
 import { parsearVersion } from "./http/versiones.js";
@@ -44,6 +45,8 @@ export interface DependenciasApi {
   readonly versionMinima?: string;
   /** Reloj monotónico en milisegundos para medir los pedidos; por defecto `performance.now`. */
   readonly reloj?: () => number;
+  /** Los datos de la app para la página de invitación y la verificación de enlaces de Android; sin ellos esas rutas no existen (404). */
+  readonly enlacesDeApp?: EnlacesDeApp;
 }
 
 export function construirApi(dep: DependenciasApi): FastifyInstance {
@@ -81,7 +84,7 @@ export function construirApi(dep: DependenciasApi): FastifyInstance {
   app.setNotFoundHandler(manejarNoEncontrado);
 
   app.get("/healthz", () => ({ estado: dep.discoEnAlerta?.() === true ? "alerta" : "ok" }));
-  rutasPublicas(app);
+  if (dep.enlacesDeApp !== undefined) rutasPublicas(app, dep.enlacesDeApp);
   rutasDeIdentidad(app, dep.servicio, dep.canal, (tripId) => dep.canal.notificar(tripId, dep.sincronizacion.cabezaDelViaje(tripId)));
   rutasDeAdjuntos(app, {
     identidad: dep.servicio,

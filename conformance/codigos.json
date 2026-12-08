@@ -1,0 +1,127 @@
+{
+  "descripcion": "El c\u00f3digo de invitaci\u00f3n: su alfabeto, su largo y c\u00f3mo se normaliza lo que escribe o pega una persona (separadores, espacios y guiones Unicode, solo ASCII). Lo leen las pruebas del servidor (credenciales.ts y el script de la p\u00e1gina de invitaci\u00f3n) y las de la app (CodigoQr.kt): si una de las copias cambia, la otra falla.",
+  "alfabeto": "23456789ABCDEFGHJKMNPQRSTUVWXYZ",
+  "largo": 8,
+  "normalizacion": [
+    {
+      "entrada": "K7M49XQ2",
+      "codigo": "K7M49XQ2"
+    },
+    {
+      "entrada": "k7m4-9xq2",
+      "codigo": "K7M49XQ2"
+    },
+    {
+      "entrada": "K7M4 9XQ2",
+      "codigo": "K7M49XQ2"
+    },
+    {
+      "entrada": "  K7M49XQ2  ",
+      "codigo": "K7M49XQ2"
+    },
+    {
+      "entrada": "K7M4\u20109XQ2",
+      "codigo": "K7M49XQ2"
+    },
+    {
+      "entrada": "K7M4\u22129XQ2",
+      "codigo": "K7M49XQ2"
+    },
+    {
+      "entrada": "23456789",
+      "codigo": "23456789"
+    },
+    {
+      "entrada": "ABCDEFGH",
+      "codigo": "ABCDEFGH"
+    },
+    {
+      "entrada": "K7M49XQ2\u00a0",
+      "codigo": "K7M49XQ2"
+    },
+    {
+      "entrada": "\ufeffK7M49XQ2",
+      "codigo": "K7M49XQ2"
+    },
+    {
+      "entrada": "K7M4\u30009XQ2",
+      "codigo": "K7M49XQ2"
+    },
+    {
+      "entrada": "K7M4\u20139XQ2",
+      "codigo": "K7M49XQ2"
+    },
+    {
+      "entrada": "K7M49XQ2\u2028",
+      "codigo": "K7M49XQ2"
+    },
+    {
+      "entrada": "K7M4\u202f9XQ2",
+      "codigo": "K7M49XQ2"
+    },
+    {
+      "entrada": "K7M4\u00ad9XQ2",
+      "codigo": null
+    },
+    {
+      "entrada": "K7M4\u20609XQ2",
+      "codigo": null
+    },
+    {
+      "entrada": "K7M49XQ",
+      "codigo": null
+    },
+    {
+      "entrada": "K7M49XQ22",
+      "codigo": null
+    },
+    {
+      "entrada": "K7M49XQ0",
+      "codigo": null
+    },
+    {
+      "entrada": "K7M49XQ1",
+      "codigo": null
+    },
+    {
+      "entrada": "K7M49XQI",
+      "codigo": null
+    },
+    {
+      "entrada": "K7M49XQL",
+      "codigo": null
+    },
+    {
+      "entrada": "K7M49XQO",
+      "codigo": null
+    },
+    {
+      "entrada": "K7M49XQ\u00df",
+      "codigo": null
+    },
+    {
+      "entrada": "K7M4\u200b9XQ2",
+      "codigo": null
+    },
+    {
+      "entrada": "\uff2b\uff2d\uff14\uff19\uff38\uff31\uff12\uff2b",
+      "codigo": null
+    },
+    {
+      "entrada": "K7M49XQ2.",
+      "codigo": null
+    },
+    {
+      "entrada": "",
+      "codigo": null
+    },
+    {
+      "entrada": "-",
+      "codigo": null
+    },
+    {
+      "entrada": "   ",
+      "codigo": null
+    }
+  ]
+}

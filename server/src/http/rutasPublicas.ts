@@ -1,29 +1,25 @@
 // Páginas públicas, sin autenticación ni versión de la app: la de invitación (/unirse) y la verificación de enlaces de
 // Android (/.well-known/assetlinks.json). El código de la invitación va en el fragmento (#) del enlace: el navegador no
 // lo manda al servidor, así que nunca queda en un registro; solo lo lee el script de la página.
+// Lo que depende del despliegue (paquete, huellas del certificado, esquema propio, URL de descarga) llega por configuración.
 
 import type { FastifyInstance } from "fastify";
+import type { EnlacesDeApp } from "../configuracion.js";
 import { ALFABETO_CODIGO, LARGO_CODIGO } from "../dominio/identidad/credenciales.js";
 
-export interface EnlacesDeApp {
-  /** El paquete de la app que se abre con los enlaces de https://cuaderno.eliasg.uk/unirse. */
-  readonly paquete: string;
-  /** Huellas SHA-256 públicas del certificado con el que se firma la app (las ve cualquiera en el APK publicado). */
-  readonly huellas: readonly string[];
-}
+/** El nombre de la invitación en la ruta del servidor (/unirse) y en el esquema de la app (cuaderno://unirse): es parte del protocolo, no del despliegue. */
+export const RUTA_DE_INVITACION = "unirse";
 
-/**
- * La huella de las versiones publicadas (la de app-v0.6.0 según apksigner). Las compilaciones de depuración usan otro paquete y otra clave:
- * no se verifican. Si la app pasa a otra clave, se suma su huella a la lista sin quitar la anterior (y hay que desplegar el servidor).
- */
-export const ENLACES_DE_APP: EnlacesDeApp = {
-  paquete: "com.eliasgonzalez.cuadernodegastos",
-  huellas: ["3B:E3:77:37:9D:E8:82:E3:DC:63:E5:AF:78:5B:1A:CA:05:B6:B7:4B:EF:75:1F:BA:8D:27:70:61:74:CA:74:B9"],
-};
+const escaparHtml = (texto: string): string =>
+  texto.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 
-const DESCARGA = "https://github.com/eliasss3990/cuaderno-de-gastos/releases/latest";
-
-const PAGINA = `<!doctype html>
+/** La página de invitación. */
+export function paginaDe(enlaces: EnlacesDeApp): string {
+  const descarga =
+    enlaces.descarga === undefined
+      ? ""
+      : `\n  <p>¿Todavía no tenés la app? <a href="${escaparHtml(enlaces.descarga)}">Bajá Cuaderno de Gastos</a> (Android) y volvé a tocar este enlace.</p>`;
+  return `<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -56,17 +52,20 @@ const PAGINA = `<!doctype html>
     <p>Este enlace no trae un código de invitación válido. Pedile a quien organiza el viaje que te mande uno nuevo.</p>
   </div>
   <p>También podés abrir la app, tocar «Unirme a un viaje con un código» (con viajes, está en «Tus viajes») y escribir el código.</p>
-  <noscript><p>Para ver tu código aquí hace falta activar JavaScript.</p></noscript>
-  <p>¿Todavía no tenés la app? <a href="${DESCARGA}">Bajá Cuaderno de Gastos</a> (Android) y volvé a tocar este enlace.</p>
+  <noscript><p>Para ver tu código aquí hace falta activar JavaScript.</p></noscript>${descarga}
 </main>
-<script src="/unirse.js"></script>
+<script src="/${RUTA_DE_INVITACION}.js"></script>
 </body>
 </html>
 `;
+}
 
-// Lee el código del fragmento con las mismas reglas que normalizarCodigo del servidor (separadores, solo ASCII, largo y
-// alfabeto) y lo escribe con textContent (nunca como HTML). Se genera con el alfabeto y el largo del servidor: no pueden divergir.
-const SCRIPT = String.raw`(function () {
+/**
+ * El script de la página: lee el código del fragmento con las mismas reglas que normalizarCodigo del servidor (separadores, solo ASCII, largo y
+ * alfabeto) y lo escribe con textContent (nunca como HTML). Se genera con el alfabeto y el largo del servidor: no pueden divergir.
+ */
+export function scriptDe(enlaces: EnlacesDeApp): string {
+  return String.raw`(function () {
   var ALFABETO = "${ALFABETO_CODIGO}";
   var LARGO = ${LARGO_CODIGO};
   function ver(id) { return document.getElementById(id); }
@@ -90,28 +89,26 @@ const SCRIPT = String.raw`(function () {
   var codigo = normalizar(crudo);
   if (codigo === null) { mostrar("sin-codigo"); return; }
   var abrir = ver("abrir");
-  if (abrir !== null) abrir.href = "cuaderno://unirse#" + codigo;
+  if (abrir !== null) abrir.href = ${JSON.stringify(`${enlaces.esquema}://${RUTA_DE_INVITACION}#`)} + codigo;
   var codigoVisible = ver("codigo");
   if (codigoVisible !== null) codigoVisible.textContent = codigo.slice(0, LARGO / 2) + "-" + codigo.slice(LARGO / 2);
   mostrar("con-codigo");
 })();
 `;
+}
 
 const POLITICA = "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
-/** Los contenidos, para que las pruebas los lean sin pasar por HTTP. */
-export const CONTENIDO_PUBLICO = { pagina: PAGINA, script: SCRIPT } as const;
-
-export function rutasPublicas(app: FastifyInstance, enlaces: EnlacesDeApp = ENLACES_DE_APP): void {
+export function rutasPublicas(app: FastifyInstance, enlaces: EnlacesDeApp): void {
   const estatico = { "cache-control": "public, max-age=60", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" } as const;
+  const pagina = paginaDe(enlaces);
+  const script = scriptDe(enlaces);
 
   // con y sin barra final: algunos chats agregan una al pegar el enlace
-  for (const ruta of ["/unirse", "/unirse/"]) {
-    app.get(ruta, (_request, reply) =>
-      reply.headers({ ...estatico, "content-security-policy": POLITICA }).type("text/html; charset=utf-8").send(PAGINA),
-    );
+  for (const ruta of [`/${RUTA_DE_INVITACION}`, `/${RUTA_DE_INVITACION}/`]) {
+    app.get(ruta, (_request, reply) => reply.headers({ ...estatico, "content-security-policy": POLITICA }).type("text/html; charset=utf-8").send(pagina));
   }
-  app.get("/unirse.js", (_request, reply) => reply.headers(estatico).type("text/javascript; charset=utf-8").send(SCRIPT));
+  app.get(`/${RUTA_DE_INVITACION}.js`, (_request, reply) => reply.headers(estatico).type("text/javascript; charset=utf-8").send(script));
   app.get("/.well-known/assetlinks.json", (_request, reply) =>
     reply
       .headers({ ...estatico, "cache-control": "public, max-age=3600" })
