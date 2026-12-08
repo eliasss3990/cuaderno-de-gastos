@@ -424,10 +424,13 @@
     <string name="invitar_sin_conexion">Para invitar hace falta conexión.</string>
     <string name="invitar_demasiadas">Ya hay muchos códigos sin usar: usá uno de los que ya compartiste, o probá mañana.</string>
     <string name="invitar_fallo">No se pudo pedir el código.</string>
-    <string name="invitar_mensaje">Sumate al viaje «%1$s» en Cuaderno de Gastos: abrí la app y tocá «Unirme a un viaje con un código». Si ya tenés viajes, lo encontrás en «Tus viajes» (el nombre del viaje, arriba en Hoy). Escribí %2$s. Sirve una sola vez, hasta %3$s.</string>
+    <string name="invitar_mensaje">Sumate al viaje «%1$s» en Cuaderno de Gastos: tocá este enlace %4$s\n\nSi no se abre, entrá a la app, tocá «Unirme a un viaje con un código» (con viajes, está en «Tus viajes») y escribí %2$s. Sirve una sola vez, hasta %3$s.</string>
     <string name="unirse_escanear">Escanear código QR</string>
     <string name="unirse_sin_lector">El lector no está listo: probá de nuevo en un momento y con conexión, o escribí el código.</string>
     <string name="unirse_qr_ajeno">Ese QR no es una invitación a un viaje.</string>
+    <string name="invitacion_espera">Cuando termines con esto, abrimos la invitación.</string>
+    <string name="unirse_llego_por_enlace">Llegaste con un enlace de invitación. Unite solo si lo mandó alguien que conocés.</string>
+    <string name="unirse_enlace_malo">El enlace no trae un código válido. Escribí el código que te pasaron.</string>
     <string name="invitar_vencido">Ese código venció. Pedí uno nuevo.</string>
     <string name="viaje_sacando">Sacando el celular…</string>
     <string name="viaje_sacado">Se sacó el celular de %1$s.</string>

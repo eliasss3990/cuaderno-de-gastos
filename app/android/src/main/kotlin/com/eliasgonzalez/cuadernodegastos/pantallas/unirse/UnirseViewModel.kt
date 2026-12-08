@@ -1,7 +1,7 @@
 // Unirse con un código: valida lo mínimo en la pantalla y deja el resto al servicio (fuera del hilo principal).
 package com.eliasgonzalez.cuadernodegastos.pantallas.unirse
 
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.codigoDelQr
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.codigoDeInvitacion
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.eliasgonzalez.cuadernodegastos.R
@@ -21,8 +21,12 @@ class UnirseViewModel(
     private val unirse: (String, Perfil) -> AltaDeViaje,
     private val nombreDelCelular: String,
     private val hilo: CoroutineDispatcher = Dispatchers.IO,
+    /** El código que trae un enlace de invitación (ya normalizado), si se abrió desde uno. */
+    codigoInicial: String? = null,
+    /** El enlace con el que se abrió no traía un código que sirva. */
+    enlaceMalo: Boolean = false,
 ) : ViewModel() {
-    private val _estado = MutableStateFlow(UnirseEstado())
+    private val _estado = MutableStateFlow(UnirseEstado(codigo = codigoInicial.orEmpty(), llegoPorEnlace = codigoInicial != null || enlaceMalo, enlaceMalo = enlaceMalo))
     val estado: StateFlow<UnirseEstado> = _estado
 
     // el código se muestra en mayúsculas (el servidor también acepta minúsculas y sin guion)
@@ -30,7 +34,7 @@ class UnirseViewModel(
 
     /** Lo que leyó la cámara; null: el lector no se pudo usar. */
     fun alEscanear(leido: String?) {
-        val codigo = leido?.let(::codigoDelQr)
+        val codigo = leido?.let(::codigoDeInvitacion)
         if (codigo != null) alCambiarCodigo(codigo)
         else _estado.update { it.copy(mensaje = if (leido == null) R.string.unirse_sin_lector else R.string.unirse_qr_ajeno) }
     }

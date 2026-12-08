@@ -4,7 +4,7 @@ package com.eliasgonzalez.cuadernodegastos.ui.navegacion
 object Rutas {
     const val BIENVENIDA = "bienvenida"
     const val NUEVO_VIAJE = "nuevo-viaje"
-    const val UNIRSE = "unirse"
+    const val UNIRSE = "unirse?codigo={codigo}&malo={malo}"
     const val HOY = "hoy/{viaje}"
     const val CARGAR_GASTO = "gasto/{viaje}?duplica={duplica}"
     const val GASTOS = "gastos/{viaje}"
@@ -30,6 +30,10 @@ object Rutas {
     const val INVITAR = "invitar/{viaje}?reemplaza={reemplaza}"
 
     fun hoy(viaje: String) = "hoy/$viaje"
+
+    /** Unirse a un viaje; con [codigo] llega escrito (de un enlace de invitación), con [enlaceMalo] el enlace no traía un código que sirva. */
+    fun unirse(codigo: String? = null, enlaceMalo: Boolean = false) =
+        "unirse" + listOfNotNull(codigo?.let { "codigo=$it" }, if (enlaceMalo) "malo=1" else null).joinToString("&", prefix = "?").takeIf { it != "?" }.orEmpty()
 
     fun cargarGasto(viaje: String, duplica: String? = null) = "gasto/$viaje" + (duplica?.let { "?duplica=$it" } ?: "")
 
