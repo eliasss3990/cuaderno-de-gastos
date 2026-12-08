@@ -27,6 +27,7 @@ import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.IconoRedondo
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import com.eliasgonzalez.cuadernodegastos.R
 
@@ -38,7 +39,7 @@ fun FilaDeGasto(g: GastoEnPantalla, ultima: Boolean, elegida: Boolean = false, a
         Modifier.fillMaxWidth()
             .let { if (elegida) it.background(Tema.colores.principalSuave) else it }
             .let { if (alTocar != null) it.clickable(role = Role.Button, onClickLabel = stringResource(R.string.gastos_ver_detalle), onClick = alTocar) else it }
-            .semantics(mergeDescendants = true) {}.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tema.espacios.m)) {
+            .semantics(mergeDescendants = true) { selected = elegida }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tema.espacios.m)) {
         // con letra grande el monto baja debajo del título (lado a lado no entran) y el ícono queda junto al título
         val apilar = LocalDensity.current.fontScale >= 1.3f
         Box(if (apilar) Modifier.align(Alignment.Top).padding(top = 2.dp) else Modifier) { IconoRedondo(g.emoji, colorDe(g.fondo)) }
