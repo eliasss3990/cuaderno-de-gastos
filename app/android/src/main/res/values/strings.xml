@@ -56,7 +56,6 @@
     <string name="nuevo_falta_apodo">Poné tu apodo en este viaje.</string>
     <string name="nuevo_fechas_al_reves">El viaje no puede terminar antes de empezar.</string>
     <string name="nuevo_sin_plan">El viaje quedó creado. El tope y el efectivo se guardan solos cuando haya internet.</string>
-    <string name="nuevo_agregar_moneda">Agregar moneda</string>
     <string name="hoy_vacio_titulo">Todavía no hay gastos de hoy</string>
     <string name="hoy_vacio_texto">Cuando pagues algo, tocá «Cargar gasto». Se guarda al instante, aunque no haya señal.</string>
     <string name="hoy_ultimos">ÚLTIMOS GASTOS DE HOY</string>

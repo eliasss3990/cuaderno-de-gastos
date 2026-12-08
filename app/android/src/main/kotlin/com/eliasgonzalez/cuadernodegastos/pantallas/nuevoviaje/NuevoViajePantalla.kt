@@ -53,7 +53,6 @@ data class AccionesDeNuevoViaje(
     val alElegirFin: (String?) -> Unit = {},
     val alCambiarSinFin: () -> Unit = {},
     val alCambiarMoneda: (String) -> Unit = {},
-    val alAgregarMoneda: () -> Unit = {},
     val alCambiarApodo: (String) -> Unit = {},
     val alElegirEmoji: (Int) -> Unit = {},
     val alSeguir: () -> Unit = {},
