@@ -544,6 +544,8 @@
     <string name="fijos_pendiente">Falta pagar %s</string>
     <string name="fijos_explica">Se descuentan del tope del viaje, ya pagados o no. No se suman a lo que gastan cada día.</string>
     <string name="fijos_vacio">Todavía no hay gastos fijos. Anoten acá el hotel, el auto o el seguro.</string>
+    <string name="fijos_cerrado">Viaje cerrado: los gastos fijos se pueden ver, pero ya no cambiar.</string>
+    <string name="fijo_ver">Gasto fijo</string>
     <string name="fijos_nuevo">Gasto fijo</string>
     <string name="fijo_nuevo">Nuevo gasto fijo</string>
     <string name="fijo_editar">Editar gasto fijo</string>

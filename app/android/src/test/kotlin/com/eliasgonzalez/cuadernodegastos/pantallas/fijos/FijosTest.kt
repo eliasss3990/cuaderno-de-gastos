@@ -278,4 +278,30 @@ class FijosTest {
         compose.setContent { TemaCuaderno { FijoPantalla(nuevo, AccionesDeFijo()) } }
         compose.onNodeWithText("Agregar ubicación").assertDoesNotExist()
     }
+
+    @Test
+    fun conElViajeCerradoLaListaSeVePeroNoOfreceNuevoNiPagar() {
+        compose.setContent { TemaCuaderno { FijosPantalla(lista, {}, {}, {}, cerrado = true) } }
+        compose.onNodeWithText("Viaje cerrado: los gastos fijos se pueden ver, pero ya no cambiar.").assertExists()
+        compose.onNodeWithText("Gasto fijo").assertDoesNotExist()
+        compose.onNodeWithText("Marcar como pagado").assertDoesNotExist()
+        compose.onNodeWithText("Hotel Cataratas", substring = true).assertExists()
+    }
+
+    @Test
+    fun conElViajeCerradoElFormularioSoloMuestraLosDatosSinGuardarNiBorrar() {
+        var quitada = 0
+        val u = com.eliasgonzalez.cuadernodegastos.pantallas.comun.UbicacionEnPantalla(null, "-25.5,-54.6")
+        compose.setContent { TemaCuaderno { FijoPantalla(hotel.copy(lugar = "Foz", total = "R$ 100,00"), AccionesDeFijo(alQuitarUbicacion = { quitada++ }), ubicacion = u, cerrado = true) } }
+        compose.onNodeWithText("Viaje cerrado: los gastos fijos se pueden ver, pero ya no cambiar.").assertExists()
+        compose.onNodeWithText("Hotel").assertExists()
+        compose.onNodeWithText("Foz").assertExists()
+        compose.onNodeWithText("Guardar gasto fijo").assertDoesNotExist()
+        compose.onNodeWithText("Borrar este gasto fijo").assertDoesNotExist()
+        // la ubicación se puede ver en el mapa, pero no cambiar ni quitar
+        compose.onNodeWithText("📍 Abrir en Maps").performScrollTo().assertExists()
+        compose.onNodeWithText("Cambiar").assertDoesNotExist()
+        compose.onNodeWithText("Quitar").assertDoesNotExist()
+        assertEquals(0, quitada)
+    }
 }
