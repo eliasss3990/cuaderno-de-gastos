@@ -53,7 +53,9 @@ class DineroEscrituraTest {
         assertEquals("12,5", Dinero.formatearTecleado("12,", "12,5", brl))
         assertEquals("1.234,", Dinero.formatearTecleado("1.234", "1.234.", brl))
         assertEquals("0,", Dinero.formatearTecleado("", ".", brl))
-        assertEquals("1,5", Dinero.formatearTecleado("15", "1.5", brl))
+        assertEquals("12", Dinero.formatearTecleado("12", "1.2", brl)) // en medio del número no cuenta
+        assertEquals("1.234", Dinero.formatearTecleado("1.234", ".1.234", brl))
+        assertEquals("1.234", Dinero.formatearTecleado("1.234", "1..234", brl))
     }
 
     @Test
