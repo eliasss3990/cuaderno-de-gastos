@@ -68,7 +68,10 @@ android {
             buildConfigField("String", "ACTUALIZACIONES", "\"https://github.com/eliasss3990/cuaderno-de-gastos\"")
             buildConfigField("long", "CIERRE_EN_SEGUNDO_PLANO_MS", "30000L")
             buildConfigField("long", "CONSULTA_DE_RESPALDO_MS", "60000L")
-            isMinifyEnabled = false
+            // R8: la publicada arranca y dibuja sus pantallas a la mitad del tiempo y el APK pesa la mitad; las reglas están en proguard-rules.pro
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // el mapa trae código nativo: la publicada lleva solo el de los celulares
             ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             if (hasReleaseSigning) {
