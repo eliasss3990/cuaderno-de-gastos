@@ -65,6 +65,19 @@ class CargarGastoPantallaTest {
     }
 
     @Test
+    @Config(qualifiers = "w914dp-h411dp-xxhdpi")
+    fun girado_elTecladoVaAlLadoYSeVeTodoElFormularioYLaUltimaFilaDeTeclas() {
+        compose.setContent { TemaCuaderno { CargarGastoPantalla(base.copy(montoTexto = "137,50"), AccionesDeCargarGasto()) } }
+        compose.onRoot().captureRoboImage("build/capturas/cargar-gasto-girado.png")
+        // lo que apilado quedaba en 0 dp o cortado por el borde de abajo
+        compose.onNodeWithText("137,50", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Guardar gasto").assertIsDisplayed()
+        compose.onNodeWithText("0").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Borrar; mantener apretado para borrar todo").assertIsDisplayed()
+        compose.onNodeWithText("7").assertIsDisplayed()
+    }
+
+    @Test
     fun conMontoYMasDatosConTarjeta() {
         compose.setContent {
             TemaCuaderno { CargarGastoPantalla(base.copy(montoTexto = "137,50", metodo = "CREDITO", lugar = "Restaurante Do Porto", mostrarMas = true), AccionesDeCargarGasto()) }

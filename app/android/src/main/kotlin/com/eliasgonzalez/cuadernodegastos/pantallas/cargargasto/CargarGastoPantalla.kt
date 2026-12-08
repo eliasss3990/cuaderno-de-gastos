@@ -10,12 +10,15 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.comun.SelectorDePago
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.opcionDeMoneda
 import com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto.partes.Comprobantes
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.text.TextAutoSize
@@ -30,6 +33,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -131,6 +135,8 @@ data class AccionesDeCargarGasto(
 private val tamanoDelMonto = 44.sp
 private val altoDelMonto = 60.dp
 private val altoDelAviso = 48.dp
+private const val ALTO_MINIMO_PARA_APILAR_EL_TECLADO = 480
+private val ANCHO_DEL_TECLADO_AL_LADO = 340.dp
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -193,74 +199,90 @@ fun CargarGastoPantalla(estado: CargarGastoEstado, acciones: AccionesDeCargarGas
                 modifier = Modifier.fillMaxWidth().background(Tema.colores.principalSuave).padding(horizontal = Tema.espacios.l, vertical = Tema.espacios.s),
             )
         }
-        Column(
-            // en horizontal o tablet, el mismo ancho de lectura que la lista y el detalle
-            Modifier.fillMaxWidth().weight(1f).verticalScroll(desplazamiento).wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l),
-            verticalArrangement = Arrangement.spacedBy(separacionDeCampos),
-        ) {
-            SelectorDeMoneda(estado.monedas.map(::opcionDeMoneda), estado.moneda, acciones.alElegirMoneda, aLoAncho = true)
-            Monto(estado, moneda, activo = montoActivo && !tecladoDelSistema, Modifier.onGloballyPositioned { finDelMonto = it.positionInParent().y.toInt() + it.size.height }) {
-                foco.clearFocus(); montoActivo = true
-            }
-            // con una sola categoría ("Otro") no hay nada que elegir: la sección no se muestra
-            if (estado.categorias.size > 1) {
-                Text(stringResource(R.string.gasto_categoria), style = Tema.texto.etiqueta, color = Tema.colores.etiqueta, modifier = Modifier.padding(top = Tema.espacios.s))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
-                    for (c in estado.categorias) ChipDeOpcion(c.nombre, c.id == estado.categoria, { acciones.alElegirCategoria(c.id) }, emoji = c.emoji.ifBlank { null })
+        // girado (poca altura) el teclado va a la derecha: apilado dejaría el formulario en 0 dp y cortaría la última fila de teclas
+        val alLado = LocalConfiguration.current.screenHeightDp < ALTO_MINIMO_PARA_APILAR_EL_TECLADO
+        val conTeclado = montoActivo && !tecladoDelSistema && !estado.cargando
+        Row(Modifier.fillMaxWidth().weight(1f)) {
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                Column(
+                    // en horizontal o tablet, el mismo ancho de lectura que la lista y el detalle
+                    Modifier.fillMaxWidth().weight(1f).verticalScroll(desplazamiento).wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l),
+                    verticalArrangement = Arrangement.spacedBy(separacionDeCampos),
+                ) {
+                    SelectorDeMoneda(estado.monedas.map(::opcionDeMoneda), estado.moneda, acciones.alElegirMoneda, aLoAncho = true)
+                    Monto(estado, moneda, activo = montoActivo && !tecladoDelSistema, Modifier.onGloballyPositioned { finDelMonto = it.positionInParent().y.toInt() + it.size.height }) {
+                        foco.clearFocus(); montoActivo = true
+                    }
+                    // con una sola categoría ("Otro") no hay nada que elegir: la sección no se muestra
+                    if (estado.categorias.size > 1) {
+                        Text(stringResource(R.string.gasto_categoria), style = Tema.texto.etiqueta, color = Tema.colores.etiqueta, modifier = Modifier.padding(top = Tema.espacios.s))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
+                            for (c in estado.categorias) ChipDeOpcion(c.nombre, c.id == estado.categoria, { acciones.alElegirCategoria(c.id) }, emoji = c.emoji.ifBlank { null })
+                        }
+                    }
+                    Text(stringResource(R.string.gasto_pago), style = Tema.texto.etiqueta, color = Tema.colores.etiqueta, modifier = Modifier.padding(top = Tema.espacios.s))
+                    SelectorDePago(estado.metodo, acciones.alElegirMetodo, plegado = true)
+                    // al escribir el lugar, que el campo y sus sugerencias queden arriba del botón (el teclado del sistema achica la pantalla)
+                    Column(Modifier.bringIntoViewRequester(lugarALaVista), verticalArrangement = Arrangement.spacedBy(separacionDeCampos)) {
+                        CampoDeTexto(stringResource(R.string.gasto_lugar), estado.lugar, acciones.alCambiarLugar, ayuda = stringResource(R.string.gasto_lugar_ayuda), mayusculas = true, accion = ImeAction.Done, largoMaximo = CORTO,
+                            seguirAlTeclado = false,
+                            alEnfocar = { alcance.launch { withTimeoutOrNull(1200) { snapshotFlow { desplazamiento.maxValue }.collect { lugarALaVista.bringIntoView() } } } },
+                        )
+                        // las sugerencias quedan quietas al usarlas (no desaparecen bajo el dedo)
+                        val escrito = sinTildes(estado.lugar.trim())
+                        val sugeridos = estado.sugerenciasDeLugar.filter { (escrito.isEmpty() || sinTildes(it).contains(escrito)) && sinTildes(it) != escrito }
+                        if (sugeridos.isNotEmpty()) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) { for (s in sugeridos) ChipDeAccion(s, { acciones.alCambiarLugar(s); foco.clearFocus() }) }
+                        }
+                    }
+                    // a la vista (no escondido en «Más datos»): la familia tiene que encontrarlo
+                    if (!estado.editando) Comprobantes(estado, acciones)
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = { montoActivo = estado.mostrarMas && montoActivo; acciones.alMostrarMas() })
+                            .padding(horizontal = Tema.espacios.s),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val rotulo = when {
+                            estado.mostrarMas -> stringResource(R.string.gasto_menos_datos)
+                            // con otro día elegido, se ve aunque la sección esté cerrada
+                            // el día manda (si no es hoy y no se ve, el gasto parece de hoy); después lo escrito
+                            estado.diaImputado != estado.diaPropuesto -> stringResource(R.string.gasto_mas_datos_dia, Formatos.fechaLarga(estado.diaImputado))
+                            estado.concepto.isNotBlank() -> stringResource(R.string.gasto_mas_datos_con, estado.concepto.trim())
+                            estado.conTarjeta -> stringResource(R.string.gasto_mas_datos_tarjeta)
+                            else -> stringResource(R.string.gasto_mas_datos)
+                        }
+                        Text(rotulo, style = Tema.texto.cuerpo.copy(fontWeight = FontWeight.SemiBold), color = Tema.colores.principal, modifier = Modifier.weight(1f))
+                        Icon(if (estado.mostrarMas) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = Tema.colores.principal)
+                    }
+                    if (estado.mostrarMas) MasDatos(estado, acciones)
+                }
+                // el aviso y guardar quedan fijos arriba del teclado: se ven sin desplazar
+                Column(Modifier.padding(horizontal = Tema.espacios.l, vertical = Tema.espacios.s), verticalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
+                    estado.mensaje?.let {
+                        Text(stringResource(it), style = Tema.texto.aviso, color = Tema.colores.error, modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite })
+                    }
+                    BotonPrincipal(
+                        stringResource(if (estado.editando) R.string.gasto_guardar_cambios else R.string.gasto_guardar), { teclado?.hide(); foco.clearFocus(); acciones.alGuardar() },
+                        // editando sin cambios queda apagado (no hay nada que guardar)
+                        habilitado = (!estado.editando || estado.hayCambios) && estado.comprobantes.none { it.preparando }, accion = estado.accion, textoEnCurso = stringResource(R.string.gasto_guardando),
+                    )
+                }
+                if (!alLado) {
+                // con el teclado del sistema abierto (lugar, nota) el del monto se esconde
+                // entra y sale deslizándose (lo de arriba no salta de golpe)
+                // mientras carga no se muestra (editando arranca cerrado: no aparece y se va)
+                androidx.compose.animation.AnimatedVisibility(conTeclado, enter = expandVertically(tween(200)), exit = shrinkVertically(tween(200))) {
+                    TecladoDelMonto(conComa = (moneda?.decimales ?: 0) > 0, acciones.alTocarTecla, acciones.alBorrar, acciones.alBorrarTodo, alCerrar = { montoActivo = false })
+                }
                 }
             }
-            Text(stringResource(R.string.gasto_pago), style = Tema.texto.etiqueta, color = Tema.colores.etiqueta, modifier = Modifier.padding(top = Tema.espacios.s))
-            SelectorDePago(estado.metodo, acciones.alElegirMetodo, plegado = true)
-            // al escribir el lugar, que el campo y sus sugerencias queden arriba del botón (el teclado del sistema achica la pantalla)
-            Column(Modifier.bringIntoViewRequester(lugarALaVista), verticalArrangement = Arrangement.spacedBy(separacionDeCampos)) {
-                CampoDeTexto(stringResource(R.string.gasto_lugar), estado.lugar, acciones.alCambiarLugar, ayuda = stringResource(R.string.gasto_lugar_ayuda), mayusculas = true, accion = ImeAction.Done, largoMaximo = CORTO,
-                    seguirAlTeclado = false,
-                    alEnfocar = { alcance.launch { withTimeoutOrNull(1200) { snapshotFlow { desplazamiento.maxValue }.collect { lugarALaVista.bringIntoView() } } } },
-                )
-                // las sugerencias quedan quietas al usarlas (no desaparecen bajo el dedo)
-                val escrito = sinTildes(estado.lugar.trim())
-                val sugeridos = estado.sugerenciasDeLugar.filter { (escrito.isEmpty() || sinTildes(it).contains(escrito)) && sinTildes(it) != escrito }
-                if (sugeridos.isNotEmpty()) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) { for (s in sugeridos) ChipDeAccion(s, { acciones.alCambiarLugar(s); foco.clearFocus() }) }
+            if (alLado) {
+                androidx.compose.animation.AnimatedVisibility(conTeclado, enter = expandHorizontally(tween(200)), exit = shrinkHorizontally(tween(200))) {
+                    Box(Modifier.width(ANCHO_DEL_TECLADO_AL_LADO).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                        TecladoDelMonto(conComa = (moneda?.decimales ?: 0) > 0, acciones.alTocarTecla, acciones.alBorrar, acciones.alBorrarTodo, alCerrar = { montoActivo = false })
+                    }
                 }
             }
-            // a la vista (no escondido en «Más datos»): la familia tiene que encontrarlo
-            if (!estado.editando) Comprobantes(estado, acciones)
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = { montoActivo = estado.mostrarMas && montoActivo; acciones.alMostrarMas() })
-                    .padding(horizontal = Tema.espacios.s),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val rotulo = when {
-                    estado.mostrarMas -> stringResource(R.string.gasto_menos_datos)
-                    // con otro día elegido, se ve aunque la sección esté cerrada
-                    // el día manda (si no es hoy y no se ve, el gasto parece de hoy); después lo escrito
-                    estado.diaImputado != estado.diaPropuesto -> stringResource(R.string.gasto_mas_datos_dia, Formatos.fechaLarga(estado.diaImputado))
-                    estado.concepto.isNotBlank() -> stringResource(R.string.gasto_mas_datos_con, estado.concepto.trim())
-                    estado.conTarjeta -> stringResource(R.string.gasto_mas_datos_tarjeta)
-                    else -> stringResource(R.string.gasto_mas_datos)
-                }
-                Text(rotulo, style = Tema.texto.cuerpo.copy(fontWeight = FontWeight.SemiBold), color = Tema.colores.principal, modifier = Modifier.weight(1f))
-                Icon(if (estado.mostrarMas) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = Tema.colores.principal)
-            }
-            if (estado.mostrarMas) MasDatos(estado, acciones)
-        }
-        // el aviso y guardar quedan fijos arriba del teclado: se ven sin desplazar
-        Column(Modifier.padding(horizontal = Tema.espacios.l, vertical = Tema.espacios.s), verticalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
-            estado.mensaje?.let {
-                Text(stringResource(it), style = Tema.texto.aviso, color = Tema.colores.error, modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite })
-            }
-            BotonPrincipal(
-                stringResource(if (estado.editando) R.string.gasto_guardar_cambios else R.string.gasto_guardar), { teclado?.hide(); foco.clearFocus(); acciones.alGuardar() },
-                // editando sin cambios queda apagado (no hay nada que guardar)
-                habilitado = (!estado.editando || estado.hayCambios) && estado.comprobantes.none { it.preparando }, accion = estado.accion, textoEnCurso = stringResource(R.string.gasto_guardando),
-            )
-        }
-        // con el teclado del sistema abierto (lugar, nota) el del monto se esconde
-        // entra y sale deslizándose (lo de arriba no salta de golpe)
-        // mientras carga no se muestra (editando arranca cerrado: no aparece y se va)
-        androidx.compose.animation.AnimatedVisibility(montoActivo && !tecladoDelSistema && !estado.cargando, enter = expandVertically(tween(200)), exit = shrinkVertically(tween(200))) {
-            TecladoDelMonto(conComa = (moneda?.decimales ?: 0) > 0, acciones.alTocarTecla, acciones.alBorrar, acciones.alBorrarTodo, alCerrar = { montoActivo = false })
         }
     }
 }
