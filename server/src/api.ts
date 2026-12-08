@@ -15,6 +15,7 @@ import { crearManejadorDeErrores, manejarNoEncontrado } from "./http/errores.js"
 import { crearRegistroDePedidos, instalarPedidos } from "./http/pedidos.js";
 import { rutasDeAdjuntos } from "./http/rutasAdjuntos.js";
 import { rutasDeIdentidad } from "./http/rutasIdentidad.js";
+import { rutasPublicas } from "./http/rutasPublicas.js";
 import { rutasDeSincronizacion } from "./http/rutasSincronizacion.js";
 import { parsearVersion } from "./http/versiones.js";
 
@@ -80,6 +81,7 @@ export function construirApi(dep: DependenciasApi): FastifyInstance {
   app.setNotFoundHandler(manejarNoEncontrado);
 
   app.get("/healthz", () => ({ estado: dep.discoEnAlerta?.() === true ? "alerta" : "ok" }));
+  rutasPublicas(app);
   rutasDeIdentidad(app, dep.servicio, dep.canal, (tripId) => dep.canal.notificar(tripId, dep.sincronizacion.cabezaDelViaje(tripId)));
   rutasDeAdjuntos(app, {
     identidad: dep.servicio,
