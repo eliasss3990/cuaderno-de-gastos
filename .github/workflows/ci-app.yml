@@ -155,6 +155,11 @@ jobs:
         if: github.base_ref == 'next'
         working-directory: app
         run: ./gradlew assembleDebug --console=plain
+      # la publicada usa R8: un error de reglas (clases que faltan) tiene que aparecer en el PR a main y no al publicar
+      - name: Compilar la publicada con R8
+        if: github.base_ref == 'main'
+        working-directory: app
+        run: ./gradlew assembleRelease --console=plain
       - uses: actions/upload-artifact@v4
         if: always() && github.base_ref == 'next'
         with:

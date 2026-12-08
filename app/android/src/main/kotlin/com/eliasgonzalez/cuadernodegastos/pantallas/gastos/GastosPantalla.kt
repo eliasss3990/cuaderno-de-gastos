@@ -1,12 +1,15 @@
 // Gastos: los del viaje (o los de la preparación) día por día, con lo gastado cada día; tocar uno abre su detalle.
 package com.eliasgonzalez.cuadernodegastos.pantallas.gastos
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.itemCargando
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.rememberCuerpoListo
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.FranjaDeCerrado
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.EsperaDelViaje
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.LocalSoloLectura
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.FranjaDeCopia
 import androidx.compose.runtime.CompositionLocalProvider
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.BarraDelViaje
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.ConPestanasDelViaje
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.espacioBajoLosBotones
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.widthIn
@@ -74,32 +77,36 @@ data class AccionesDeGastos(
 @Composable
 fun GastosPantalla(estado: GastosEstado, pestana: Int, acciones: AccionesDeGastos, aviso: AvisoDeGastos? = null, soloLectura: Boolean = false, alVerCerrado: (() -> Unit)? = null) = CompositionLocalProvider(LocalSoloLectura provides soloLectura) {
     val dias = if (pestana == 0) estado.delViaje else estado.preparacion
-    Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
+    ConPestanasDelViaje(1, acciones.alIrA, Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
         BarraSuperior(stringResource(R.string.pestana_gastos)) { if (!soloLectura && estado.sincronizacion.isNotEmpty()) IndicadorDeSincronizacion(estado.sincronizacion, estado.tono) }
         if (soloLectura) FranjaDeCopia(acciones.alSalirDeLaCopia)
         if (!soloLectura && alVerCerrado != null) FranjaDeCerrado(alVerCerrado)
-        // la búsqueda: un campo que lleva a su propia pantalla
-        if (!estado.descargando && !estado.noSePudoLeer) CampoParaBuscar(acciones.alBuscar)
-        // con letra grande van una debajo de la otra (lado a lado se cortan las palabras)
-        if (LocalDensity.current.fontScale >= 1.3f) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = Tema.espacios.l).selectableGroup(), verticalArrangement = Arrangement.spacedBy(Tema.espacios.xs)) {
-                ChipDeOpcion(stringResource(R.string.gastos_del_viaje), pestana == 0, { acciones.alElegirPestana(0) }, Modifier.fillMaxWidth(), llenar = true)
-                ChipDeOpcion(stringResource(R.string.gastos_preparacion), pestana == 1, { acciones.alElegirPestana(1) }, Modifier.fillMaxWidth(), llenar = true)
-            }
-        } else {
-            Row(Modifier.fillMaxWidth().padding(horizontal = Tema.espacios.l).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
-                ChipDeOpcion(stringResource(R.string.gastos_del_viaje), pestana == 0, { acciones.alElegirPestana(0) }, Modifier.weight(1f), llenar = true)
-                ChipDeOpcion(stringResource(R.string.gastos_preparacion), pestana == 1, { acciones.alElegirPestana(1) }, Modifier.weight(1f), llenar = true)
+        // el buscador y los chips con el mismo ancho cómodo que la lista (en horizontal o tablet quedan centrados)
+        Column(Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = 600.dp)) {
+            // la búsqueda: un campo que lleva a su propia pantalla
+            if (!estado.descargando && !estado.noSePudoLeer) CampoParaBuscar(acciones.alBuscar)
+            // con letra grande van una debajo de la otra (lado a lado se cortan las palabras)
+            if (LocalDensity.current.fontScale >= 1.3f) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = Tema.espacios.l).selectableGroup(), verticalArrangement = Arrangement.spacedBy(Tema.espacios.xs)) {
+                    ChipDeOpcion(stringResource(R.string.gastos_del_viaje), pestana == 0, { acciones.alElegirPestana(0) }, Modifier.fillMaxWidth(), llenar = true)
+                    ChipDeOpcion(stringResource(R.string.gastos_preparacion), pestana == 1, { acciones.alElegirPestana(1) }, Modifier.fillMaxWidth(), llenar = true)
+                }
+            } else {
+                Row(Modifier.fillMaxWidth().padding(horizontal = Tema.espacios.l).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
+                    ChipDeOpcion(stringResource(R.string.gastos_del_viaje), pestana == 0, { acciones.alElegirPestana(0) }, Modifier.weight(1f), llenar = true)
+                    ChipDeOpcion(stringResource(R.string.gastos_preparacion), pestana == 1, { acciones.alElegirPestana(1) }, Modifier.weight(1f), llenar = true)
+                }
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             // una lista por pestaña: cambiar de pestaña no anima filas que se van y vienen (no quedan encimadas)
             // cada pestaña recuerda hasta dónde se bajó
             val desplazamientos = listOf(rememberLazyListState(), rememberLazyListState())
+            val listo = rememberCuerpoListo()
             key(pestana) {
             val desplazamiento = desplazamientos[pestana]
             // en horizontal o tablet, un ancho cómodo de lectura y centrado
-            LazyColumn(Modifier.fillMaxSize().wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l), state = desplazamiento) {
+            if (estado.cargando || !listo) Cargando() else LazyColumn(Modifier.fillMaxSize().wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l), state = desplazamiento) {
                 // la preparación se explica y se suma (quien entra por primera vez no sabe qué es)
                 if (pestana == 1 && estado.antesDe != null) {
                     item(key = "explicacion") {
@@ -162,9 +169,8 @@ fun GastosPantalla(estado: GastosEstado, pestana: Int, acciones: AccionesDeGasto
             // al desplazar, una línea (encima de todo, también del día fijo) marca dónde la lista pasa por debajo de las pestañas
             if (desplazamiento.canScrollBackward) HorizontalDivider(color = Tema.colores.linea)
             }
-            if (!estado.descargando && !estado.noSePudoLeer) AbajoDeLaLista(aviso, acciones.alDeshacer, estado.enPapelera, acciones.alAbrirPapelera, acciones.alCargarGasto, Modifier.align(Alignment.BottomCenter), soloLectura)
+            if (!estado.cargando && listo && !estado.descargando && !estado.noSePudoLeer) AbajoDeLaLista(aviso, acciones.alDeshacer, estado.enPapelera, acciones.alAbrirPapelera, acciones.alCargarGasto, Modifier.align(Alignment.BottomCenter), soloLectura)
         }
-        BarraDelViaje(1, acciones.alIrA)
     }
 }
 

@@ -245,4 +245,78 @@ class FijosTest {
         compose.setContent { TemaCuaderno { FijoPantalla(nuevo, AccionesDeFijo(), com) } }
         compose.onNodeWithText("Comprobantes").assertDoesNotExist()
     }
+
+    private val hotel = FijoEstado(leyendo = false, editando = true, nombre = "Hotel", monedas = listOf(OpcionDeMoneda("BRL", "R$ Real")), moneda = "BRL", monto = "100,00", cantidad = "1")
+
+    @Test
+    fun unFijoQueSeEditaOfreceAgregarLaUbicacionEnElMapa() {
+        var cambio = 0
+        compose.setContent { TemaCuaderno { FijoPantalla(hotel, AccionesDeFijo(alCambiarUbicacion = { cambio++ })) } }
+        compose.onNodeWithText("Agregar ubicación").performScrollTo().performClick()
+        assertEquals(1, cambio)
+    }
+
+    @Test
+    fun conUbicacionSePuedeVerCambiarYQuitarlaConConfirmacion() {
+        val vistas = mutableListOf<String>()
+        var quitada = 0
+        val u = com.eliasgonzalez.cuadernodegastos.pantallas.comun.UbicacionEnPantalla(null, "-25.5,-54.6")
+        compose.setContent { TemaCuaderno { FijoPantalla(hotel, AccionesDeFijo(alVerEnElMapa = { vistas += it }, alQuitarUbicacion = { quitada++ }), ubicacion = u) } }
+        compose.onNodeWithText("📍 Abrir en Maps").performScrollTo().performClick()
+        assertEquals(listOf("-25.5,-54.6"), vistas)
+        compose.onNodeWithText("Cambiar").performScrollTo().assertExists()
+        compose.onNodeWithText("Quitar").performScrollTo().performClick()
+        // pide confirmar antes de quitarla
+        assertEquals(0, quitada)
+        compose.onAllNodesWithText("Quitar").onLast().performClick()
+        assertEquals(1, quitada)
+    }
+
+    @Test
+    fun unFijoNuevoNoMuestraLaUbicacion() {
+        val nuevo = hotel.copy(editando = false, nombre = "")
+        compose.setContent { TemaCuaderno { FijoPantalla(nuevo, AccionesDeFijo()) } }
+        compose.onNodeWithText("Agregar ubicación").assertDoesNotExist()
+    }
+
+    @Test
+    fun conElViajeCerradoLaListaSeVePeroNoOfreceNuevoNiPagar() {
+        compose.setContent { TemaCuaderno { FijosPantalla(lista, {}, {}, {}, cerrado = true) } }
+        compose.onNodeWithText("Viaje cerrado: los gastos fijos se pueden ver, pero ya no cambiar.").assertExists()
+        compose.onNodeWithText("Gasto fijo").assertDoesNotExist()
+        compose.onNodeWithText("Marcar como pagado").assertDoesNotExist()
+        compose.onNodeWithText("Hotel Cataratas", substring = true).assertExists()
+    }
+
+    @Test
+    fun conElViajeCerradoElFormularioSoloMuestraLosDatosSinGuardarNiBorrar() {
+        var quitada = 0
+        val u = com.eliasgonzalez.cuadernodegastos.pantallas.comun.UbicacionEnPantalla(null, "-25.5,-54.6")
+        compose.setContent { TemaCuaderno { FijoPantalla(hotel.copy(lugar = "Foz", total = "R$ 100,00"), AccionesDeFijo(alQuitarUbicacion = { quitada++ }), ubicacion = u, cerrado = true) } }
+        compose.onNodeWithText("Viaje cerrado: los gastos fijos se pueden ver, pero ya no cambiar.").assertExists()
+        compose.onNodeWithText("Hotel").assertExists()
+        compose.onNodeWithText("Foz").assertExists()
+        compose.onNodeWithText("Guardar gasto fijo").assertDoesNotExist()
+        compose.onNodeWithText("Borrar este gasto fijo").assertDoesNotExist()
+        // la ubicación se puede ver en el mapa, pero no cambiar ni quitar
+        compose.onNodeWithText("📍 Abrir en Maps").performScrollTo().assertExists()
+        compose.onNodeWithText("Cambiar").assertDoesNotExist()
+        compose.onNodeWithText("Quitar").assertDoesNotExist()
+        assertEquals(0, quitada)
+    }
+
+    @Test
+    fun laListaMarcaLosFijosSinEnviarYLosQueElServidorNoAcepto() {
+        val marcados = ArmadoDeFijos.armar(
+            listOf(
+                GastoFijo("a", "Hotel Cataratas", "BRL", 28_000, 10, "CREDITO", 1, "noches", "Visa", "Foz", null, sinConfirmar = true),
+                GastoFijo("b", "Auto", "BRL", 1_000, 14, null, null, enCuarentena = true),
+                GastoFijo("c", "Seguro", "BRL", 500, 1, null, null),
+            ),
+            listOf(MonedaDelPlan(Moneda("BRL", 2, "R$"), true, null, null)),
+        )
+        compose.setContent { TemaCuaderno { FijosPantalla(marcados, {}, {}, {}) } }
+        compose.onNodeWithText("Sin enviar").performScrollTo().assertExists()
+        compose.onNodeWithText("No aceptado").performScrollTo().assertExists()
+    }
 }

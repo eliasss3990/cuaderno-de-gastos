@@ -1,11 +1,15 @@
 // El formulario de un gasto fijo: monto por unidad × cantidad, si ya se pagó y cómo.
 package com.eliasgonzalez.cuadernodegastos.pantallas.fijos
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.DialogoDeBorrar
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.SelectorDePago
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.SelectorDeMoneda
 import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.ComprobantesEnPantalla
 import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.TarjetaDeComprobantes
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.METODOS_DE_PAGO
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.TarjetaDeUbicacion
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.UbicacionEnPantalla
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.EstadoDeAccion
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
@@ -71,11 +75,14 @@ data class AccionesDeFijo(
     val alElegirCategoria: (String) -> Unit = {},
     val alGuardar: () -> Unit = {},
     val alBorrar: () -> Unit = {},
+    val alVerEnElMapa: (String) -> Unit = {},
+    val alCambiarUbicacion: () -> Unit = {},
+    val alQuitarUbicacion: () -> Unit = {},
 )
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun FijoPantalla(e: FijoEstado, acciones: AccionesDeFijo, comprobantes: ComprobantesEnPantalla? = null) {
+fun FijoPantalla(e: FijoEstado, acciones: AccionesDeFijo, comprobantes: ComprobantesEnPantalla? = null, ubicacion: UbicacionEnPantalla? = null, ubicacionLeida: Boolean = true, cerrado: Boolean = false) {
     var saliendo by rememberSaveable { mutableStateOf(false) }
     var borrando by rememberSaveable { mutableStateOf(false) }
     // mientras guarda no se sale; con cambios sin guardar se pregunta
@@ -97,13 +104,25 @@ fun FijoPantalla(e: FijoEstado, acciones: AccionesDeFijo, comprobantes: Comproba
     LaunchedEffect(e.errores) { if (e.errores.isNotEmpty()) desplazamiento.animateScrollTo(0) }
     val focoDelMonto = remember { FocusRequester() }
     Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding().imePadding()) {
-        BarraSuperior(stringResource(if (e.editando) R.string.fijo_editar else R.string.fijo_nuevo), icono = IconoDeBarra.CERRAR, alTocarIcono = cerrar)
+        BarraSuperior(stringResource(if (cerrado && e.editando) R.string.fijo_ver else if (e.editando) R.string.fijo_editar else R.string.fijo_nuevo), icono = IconoDeBarra.CERRAR, alTocarIcono = cerrar)
         Column(
             Modifier.fillMaxWidth().weight(1f).verticalScroll(desplazamiento).wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l),
             verticalArrangement = Arrangement.spacedBy(Tema.espacios.m),
         ) {
             val error = @Composable { campo: String -> e.errores[campo]?.let { stringResource(it) } }
-            if (!e.leyendo) {
+            if (e.leyendo) Cargando()
+            if (cerrado && e.editando && !e.leyendo) {
+                // con el viaje cerrado no se guarda nada: se ven los datos, los comprobantes y la ubicación, sin acciones
+                Text(stringResource(R.string.fijos_cerrado), style = Tema.texto.aviso, color = Tema.colores.tintaDelAviso)
+                Tarjeta {
+                    Text(e.nombre, style = Tema.texto.grande, color = Tema.colores.tinta)
+                    e.total?.let { Text(it, style = Tema.texto.cuerpo, color = Tema.colores.tinta) }
+                    Text(listOf(e.cantidad, e.unidad).filter { it.isNotBlank() }.joinToString(" × ").let { stringResource(R.string.fijo_cantidad) + ": " + it }, style = Tema.texto.aviso, color = Tema.colores.apagado)
+                    Text(stringResource(if (e.pagado) R.string.fijo_pagado else R.string.fijo_pendiente_de_pago), style = Tema.texto.aviso, color = Tema.colores.apagado)
+                    listOfNotNull(METODOS_DE_PAGO.firstOrNull { it.codigo == e.metodo }?.texto, e.alias.takeIf { it.isNotBlank() }, e.lugar.takeIf { it.isNotBlank() }, e.nota.takeIf { it.isNotBlank() })
+                        .forEach { Text(it, style = Tema.texto.aviso, color = Tema.colores.apagado) }
+                }
+            } else if (!e.leyendo) {
                 CampoDeTexto(stringResource(R.string.fijo_nombre), e.nombre, acciones.alCambiarNombre, error = error("nombre"), largoMaximo = MAXIMO_NOMBRE, mayusculas = true, accion = ImeAction.Next, alSiguiente = { focoDelMonto.requestFocus() })
                 if (e.categorias.isNotEmpty()) {
                     Text(stringResource(R.string.fijo_categoria), style = Tema.texto.etiqueta, color = Tema.colores.etiqueta)
@@ -141,10 +160,15 @@ fun FijoPantalla(e: FijoEstado, acciones: AccionesDeFijo, comprobantes: Comproba
             }
             // los comprobantes ya van al servidor al agregarlos o quitarlos: no esperan a «Guardar»; a un fijo nuevo se agregan después
             if (!e.leyendo && e.editando && comprobantes != null) {
-                TarjetaDeComprobantes(comprobantes.lista, !e.enviando && !e.borrando, comprobantes.trabajando, comprobantes.error, comprobantes.acciones)
+                TarjetaDeComprobantes(comprobantes.lista, !e.enviando && !e.borrando && !cerrado, comprobantes.trabajando, comprobantes.error, comprobantes.acciones)
+            }
+            // la ubicación se elige en el mapa y se guarda al instante (como los comprobantes); a un fijo nuevo se le pone después
+            // hasta leer la ubicación no se dibuja la tarjeta: un fijo que sí la tiene no pasa por «Sin ubicación»
+            if (!e.leyendo && e.editando && ubicacionLeida) {
+                TarjetaDeUbicacion(ubicacion, !e.enviando && !e.borrando && !cerrado, acciones.alVerEnElMapa, acciones.alCambiarUbicacion, acciones.alQuitarUbicacion)
             }
             e.mensaje?.let { Text(stringResource(it), style = Tema.texto.aviso, color = Tema.colores.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
-            if (!e.leyendo) {
+            if (!e.leyendo && !(cerrado && e.editando)) {
                 val guardando = if (e.listo && !e.borrando) EstadoDeAccion.HECHA else if (e.enviando && !e.borrando) EstadoDeAccion.EN_CURSO else EstadoDeAccion.LISTA
                 BotonPrincipal(stringResource(R.string.fijo_guardar), acciones.alGuardar, Modifier.fillMaxWidth(), habilitado = !e.borrando && !ocupadoConUnComprobante && (!e.editando || e.hayCambios), accion = guardando, textoEnCurso = stringResource(R.string.plan_guardando))
                 if (e.editando) {

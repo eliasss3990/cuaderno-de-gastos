@@ -85,6 +85,12 @@ data class GastoFijo(
     val lugar: String? = null,
     val nota: String? = null,
     val categoriaId: String? = null,
+    /** Dónde está (el hotel, el alquiler), elegida en el mapa; null si no tiene. */
+    val coordenadas: Coordenadas? = null,
+    /** Tiene un cambio propio que el servidor todavía no confirmó. */
+    val sinConfirmar: Boolean = false,
+    /** Tiene un cambio propio que el servidor rechazó: lo que se ve acá puede no coincidir con los demás. */
+    val enCuarentena: Boolean = false,
 ) {
     /** No desborda: la validación rechaza un fijo cuyo total no entra. */
     val totalMinor: Long get() = montoUnitarioMinor * cantidad

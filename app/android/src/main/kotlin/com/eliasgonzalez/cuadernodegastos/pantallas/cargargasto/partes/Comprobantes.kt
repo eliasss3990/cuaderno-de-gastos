@@ -1,6 +1,7 @@
 // Los comprobantes del gasto: sacar una foto, elegirla de la galería o traer un PDF. Hasta 3; se pueden quitar (y deshacer).
 package com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto.partes
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.IndicadorDeEspera
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.ElegirComprobante
 import android.content.ActivityNotFoundException
 import android.net.Uri
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -94,7 +94,7 @@ private fun Fila(c: Comprobante, nombre: String, puedeQuitar: Boolean, alQuitar:
         Box(Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
             val imagen = remember(c.miniatura) { c.miniatura?.let { android.graphics.BitmapFactory.decodeFile(it)?.asImageBitmap() } }
             when {
-                c.preparando -> CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
+                c.preparando -> IndicadorDeEspera(28.dp, 3.dp)
                 imagen != null -> Image(imagen, null, Modifier.size(56.dp), contentScale = ContentScale.Crop)
                 else -> Text("PDF", style = Tema.texto.fuerte, color = Tema.colores.apagado)
             }

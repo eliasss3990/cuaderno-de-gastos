@@ -22,7 +22,7 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto.AccionesDeCargar
 import com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto.CORTO
 import com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto.CargarGastoEstado
 import com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto.LARGO
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.Formatos
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.CampoDeDia
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.campos.CampoDeTexto
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.campos.CampoParaElegir
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.campos.ElegirFecha
@@ -30,21 +30,7 @@ import com.eliasgonzalez.cuadernodegastos.ui.componentes.campos.ElegirFecha
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MasDatos(estado: CargarGastoEstado, acciones: AccionesDeCargarGasto) {
-    var eligiendoDia by rememberSaveable { mutableStateOf(false) }
-    val ayer = runCatching { java.time.LocalDate.parse(estado.hoy).minusDays(1).toString() }.getOrNull()
-    val dia = Formatos.fechaLarga(estado.diaImputado) + when (estado.diaImputado) {
-        estado.hoy -> " " + stringResource(R.string.gasto_hoy_entre_parentesis)
-        ayer -> " " + stringResource(R.string.gasto_ayer_entre_parentesis)
-        else -> ""
-    }
-    // la ayuda pegada al día (es de ese campo, no del siguiente)
-    androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Tema.espacios.xs)) {
-        CampoParaElegir(
-            stringResource(R.string.gasto_dia), dia, { eligiendoDia = true },
-            icono = Icons.Outlined.DateRange,
-        )
-        Text(stringResource(R.string.gasto_dia_ayuda), style = Tema.texto.chico.copy(fontSize = 14.sp), color = Tema.colores.apagado)
-    }
+    CampoDeDia(estado.diaImputado, estado.hoy, estado.finDelViaje, stringResource(R.string.gasto_dia), stringResource(R.string.gasto_dia_pregunta), stringResource(R.string.gasto_dia_ayuda), acciones.alElegirDia)
     CampoDeTexto(stringResource(R.string.gasto_concepto), estado.concepto, acciones.alCambiarConcepto, ayuda = stringResource(R.string.gasto_concepto_ayuda), accion = ImeAction.Next, largoMaximo = CORTO)
     if (estado.conTarjeta) {
         CampoDeTexto(stringResource(R.string.gasto_alias), estado.alias, acciones.alCambiarAlias, ayuda = stringResource(R.string.gasto_alias_ayuda), mayusculas = true, accion = ImeAction.Next, largoMaximo = CORTO)
@@ -54,7 +40,4 @@ fun MasDatos(estado: CargarGastoEstado, acciones: AccionesDeCargarGasto) {
         }
     }
     CampoDeTexto(stringResource(R.string.gasto_nota), estado.nota, acciones.alCambiarNota, ayuda = stringResource(R.string.gasto_nota_ayuda), unaLinea = false, lineasMinimas = 2, accion = ImeAction.Default, largoMaximo = LARGO)
-    if (eligiendoDia) {
-        ElegirFecha(estado.diaImputado, stringResource(R.string.listo), null, { it?.let(acciones.alElegirDia) }, hasta = estado.finDelViaje, titulo = stringResource(R.string.gasto_dia_pregunta)) { eligiendoDia = false }
-    }
 }

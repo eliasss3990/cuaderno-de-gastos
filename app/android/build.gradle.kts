@@ -27,8 +27,8 @@ android {
         applicationId = "com.eliasgonzalez.cuadernodegastos"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.5.0"
+        versionCode = 7
+        versionName = "0.6.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // el servidor del viaje; se puede cambiar al compilar con -PservidorDeLaApp=https://…
         buildConfigField("String", "SERVIDOR", "\"${findProperty("servidorDeLaApp") ?: "https://cuaderno.eliasg.uk"}\"")
@@ -68,7 +68,10 @@ android {
             buildConfigField("String", "ACTUALIZACIONES", "\"https://github.com/eliasss3990/cuaderno-de-gastos\"")
             buildConfigField("long", "CIERRE_EN_SEGUNDO_PLANO_MS", "30000L")
             buildConfigField("long", "CONSULTA_DE_RESPALDO_MS", "60000L")
-            isMinifyEnabled = false
+            // R8: la publicada arranca y dibuja sus pantallas a la mitad del tiempo y el APK pesa la mitad; las reglas están en proguard-rules.pro
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // el mapa trae código nativo: la publicada lleva solo el de los celulares
             ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             if (hasReleaseSigning) {

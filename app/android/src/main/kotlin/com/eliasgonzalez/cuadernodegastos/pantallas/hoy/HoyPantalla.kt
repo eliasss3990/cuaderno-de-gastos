@@ -2,8 +2,14 @@
 // cómo empezar). Las partes viven en `partes/`.
 package com.eliasgonzalez.cuadernodegastos.pantallas.hoy
 
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.itemCargando
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.rememberCuerpoListo
 import androidx.compose.foundation.lazy.items
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.FranjaDeCerrado
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.SelloAnotado
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.TarjetaDeResumenFinal
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.Espera
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.EsperaDelViaje
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.LocalSoloLectura
@@ -11,7 +17,7 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.comun.FranjaDeCopia
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.CompositionLocalProvider
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.BarraDelViaje
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.ConPestanasDelViaje
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.espacioBajoLosBotones
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.AbajoDeLaLista
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.AvisoDeGastos
@@ -23,6 +29,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -67,20 +75,23 @@ private val margenDelVacio = 32.dp
 
 
 @Composable
-fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos? = null, soloLectura: Boolean = false, versionNueva: String? = null, hayQueActualizar: Boolean = false, alVerCerrado: (() -> Unit)? = null, atajoEnCurso: Boolean = false) = CompositionLocalProvider(LocalSoloLectura provides soloLectura) {
-    Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
+fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos? = null, soloLectura: Boolean = false, versionNueva: String? = null, hayQueActualizar: Boolean = false, alVerCerrado: (() -> Unit)? = null, alVerResumenFinal: (() -> Unit)? = null, alVerResumenDelDia: (() -> Unit)? = null, atajoEnCurso: Boolean = false) = CompositionLocalProvider(LocalSoloLectura provides soloLectura) {
+    ConPestanasDelViaje(0, acciones.alIrA, Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
             BarraSuperior(if (estado.descargando || estado.noSePudoLeer) stringResource(R.string.tu_viaje) else estado.titulo, alTocarTitulo = acciones.alElegirViaje, descripcionDelTitulo = stringResource(R.string.hoy_cambiar_de_viaje)) {
                 // en la copia ya lo dice la franja, y el indicador largo le quitaría lugar al nombre
                 if (!soloLectura && estado.sincronizacion.isNotEmpty()) IndicadorDeSincronizacion(estado.sincronizacion, estado.tono)
             }
             if (soloLectura) FranjaDeCopia(acciones.alSalirDeLaCopia)
             if (!soloLectura && alVerCerrado != null) FranjaDeCerrado(alVerCerrado)
+            if (!soloLectura && alVerCerrado != null && alVerResumenFinal != null) TarjetaDeResumenFinal(alVerResumenFinal)
             // el botón de cargar flota sobre la lista, justo encima de las pestañas (crezcan o no con la letra)
+            val listo = rememberCuerpoListo()
+            // el scroll se guarda aparte: mientras la lista no se compone (un cuadro) no se pierde la posición
+            val desplazamiento = rememberLazyListState()
             Box(Modifier.weight(1f).fillMaxWidth()) {
-            LazyColumn(Modifier.fillMaxSize().padding(horizontal = Tema.espacios.l)) {
+            if (estado.cargando || !listo) Cargando() else LazyColumn(Modifier.fillMaxSize().wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l), state = desplazamiento) {
                 // la tarjeta del día va siempre: a primera hora es cuando más sirve ver cuánto hay para hoy
                 item { Spacer(Modifier.height(Tema.espacios.xs)) }
-                if (estado.cargando) return@LazyColumn
                 // con el servidor rechazando esta versión se ofrece aunque no se sepa cuál es la nueva, y con el viaje sin bajar
                 if (versionNueva != null || hayQueActualizar) {
                     item {
@@ -116,7 +127,7 @@ fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos
                     item { Spacer(Modifier.height(espacioBajoLosBotones())) }
                     return@LazyColumn
                 }
-                item { TarjetaDelDia(estado) }
+                item { TarjetaDelDia(estado, alVerResumenDelDia) }
                 items(estado.alertas) { a -> TarjetaDeAlerta(a) { acciones.alIrA(2) } }
                 // un toque registra el gasto; en una copia solo se mira (no hay con qué registrar)
                 if (!soloLectura && estado.atajos.isNotEmpty()) item { FilaDeAtajos(estado.atajos, !atajoEnCurso, acciones.alTocarAtajo) }
@@ -142,11 +153,11 @@ fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos
                 }
             }
             // sin el viaje leído no hay con qué cargar un gasto
-            if (!estado.cargando && !estado.descargando && !estado.noSePudoLeer) {
+            if (!estado.cargando && listo && !estado.descargando && !estado.noSePudoLeer) {
                 AbajoDeLaLista(aviso, acciones.alDeshacerGasto, estado.enPapelera, acciones.alAbrirPapelera, acciones.alCargarGasto, Modifier.align(Alignment.BottomCenter), soloLectura)
             }
+            SelloAnotado(aviso)
             }
-            BarraDelViaje(0, acciones.alIrA)
     }
 }
 

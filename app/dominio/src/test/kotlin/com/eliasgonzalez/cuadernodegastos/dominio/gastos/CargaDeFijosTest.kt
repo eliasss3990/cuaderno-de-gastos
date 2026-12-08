@@ -82,4 +82,36 @@ class CargaDeFijosTest {
         assertEquals(false, CargaDeFijos.totalValido(1, 0))
         assertEquals(false, CargaDeFijos.totalValido(1, 100_001))
     }
+
+    @Test
+    fun laUbicacionElegidaEnElMapaSeLeeSeCambiaYSeQuita() {
+        aplicar(CargaDeFijos.alta(id, hotel, ahora))
+        assertEquals(null, fijos().single().coordenadas)
+        aplicar { op, m -> CargaDeFijos.ubicarAMano(id, -25.5, -54.6, op, m) }
+        val c = fijos().single().coordenadas!!
+        assertEquals(listOf(-25.5, -54.6), listOf(c.lat, c.lon))
+        aplicar { op, m -> CargaDeFijos.ubicarAMano(id, -25.6, -54.7, op, m) }
+        assertEquals(-25.6, fijos().single().coordenadas!!.lat, 0.0)
+        aplicar { op, m -> CargaDeFijos.quitarUbicacion(id, op, m) }
+        assertEquals(null, fijos().single().coordenadas)
+        // lo demás del fijo no se toca
+        assertEquals(hotel.copy(nombre = "Hotel"), CargaDeFijos.como(fijos().single()))
+    }
+
+    @Test
+    fun elMapaDelFijoAbreDondeYaEstaOEnLaUbicacionMasReciente() {
+        aplicar(CargaDeFijos.alta(id, hotel, ahora))
+        // sin ninguna ubicación en el viaje no hay dónde abrir
+        assertEquals(null, com.eliasgonzalez.cuadernodegastos.dominio.lecturas.PuntoDeArranque.paraFijo(LectorDelViaje(a), id))
+        aplicar { op, m -> CargaDeFijos.ubicarAMano(id, -25.5, -54.6, op, m) }
+        assertEquals(-25.5, com.eliasgonzalez.cuadernodegastos.dominio.lecturas.PuntoDeArranque.paraFijo(LectorDelViaje(a), id)!!.lat, 0.0)
+    }
+
+    @Test
+    fun unFijoRecienAplicadoNoEstaSinConfirmarNiRechazadoEnEsteAlmacen() {
+        aplicar(CargaDeFijos.alta(id, hotel, ahora))
+        // el almacén de pruebas aplica directo (no pasa por la cola de envío): las marcas arrancan apagadas
+        val f = fijos().single()
+        assertEquals(false to false, f.sinConfirmar to f.enCuarentena)
+    }
 }

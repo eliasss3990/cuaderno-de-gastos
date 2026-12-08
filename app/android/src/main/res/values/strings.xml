@@ -56,10 +56,10 @@
     <string name="nuevo_falta_apodo">Poné tu apodo en este viaje.</string>
     <string name="nuevo_fechas_al_reves">El viaje no puede terminar antes de empezar.</string>
     <string name="nuevo_sin_plan">El viaje quedó creado. El tope y el efectivo se guardan solos cuando haya internet.</string>
-    <string name="nuevo_agregar_moneda">Agregar moneda</string>
     <string name="hoy_vacio_titulo">Todavía no hay gastos de hoy</string>
     <string name="hoy_vacio_texto">Cuando pagues algo, tocá «Cargar gasto». Se guarda al instante, aunque no haya señal.</string>
     <string name="hoy_ultimos">ÚLTIMOS GASTOS DE HOY</string>
+    <string name="marca_no_aceptado">No aceptado</string>
     <string name="hoy_sin_enviar">Sin enviar</string>
     <string name="hoy_cambiar_de_viaje">Cambiar de viaje</string>
     <string name="hoy_cargar">Cargar gasto</string>
@@ -83,7 +83,7 @@
     <string name="gasto_monto">Monto</string>
     <string name="gasto_monto_ayuda">Tocá los números</string>
     <string name="gasto_borrar_digito">Borrar; mantener apretado para borrar todo</string>
-    <string name="gasto_mas_pagos">Otras formas</string>
+    <string name="pago_otras_formas">Otras formas</string>
     <string name="gasto_mas_datos_dia">Más datos · día: %1$s</string>
     <string name="gasto_categoria">Categoría</string>
     <string name="gasto_pago">Cómo pagaste</string>
@@ -169,7 +169,10 @@
     <string name="efectivo_entregue">Entregué</string>
     <string name="efectivo_recibi">Recibí</string>
     <string name="efectivo_nota">Nota (opcional)</string>
-    <string name="efectivo_cuando_ahora">Se anota con la hora de ahora.</string>
+    <string name="efectivo_dia">Día</string>
+    <string name="efectivo_dia_pregunta">¿Qué día fue?</string>
+    <string name="efectivo_dia_ayuda_ajuste">Tenías este saldo ese día: lo anotado después se suma o se resta. La hora se conserva.</string>
+    <string name="efectivo_dia_ayuda">Si lo anotás tarde, cambiá el día. La hora se conserva.</string>
     <string name="efectivo_ajustar_guardar">Guardar ajuste</string>
     <string name="efectivo_retiro_guardar">Guardar retiro</string>
     <string name="efectivo_cambio_guardar">Guardar cambio</string>
@@ -186,6 +189,15 @@
     <string name="efectivo_sin_movimientos">Todavía no hay movimientos de efectivo. Los cambios de plata, los retiros del cajero y los ajustes a mano aparecen acá.</string>
     <string name="efectivo_negativo">El saldo da negativo: seguramente falta anotar un cambio, un retiro o un ajuste.</string>
     <string name="ajustes_titulo">Ajustes</string>
+    <string name="final_lamina_de">Lámina %1$d de %2$d</string>
+    <string name="final_tarjeta_titulo">Tu resumen final está listo</string>
+    <string name="final_tarjeta_ver">Verlo</string>
+    <string name="final_ver_resumen">Ver resumen final</string>
+    <string name="final_no_se_pudo">No se pudo armar el resumen. Probá de nuevo.</string>
+    <string name="final_compartir">Compartir como imagen</string>
+    <string name="final_compartir_titulo">Compartir el resumen</string>
+    <string name="final_no_se_pudo_compartir">No se pudo preparar la imagen. Probá de nuevo.</string>
+    <string name="final_sin_gastos">Todavía no hay gastos para resumir.</string>
     <string name="ajustes_modo_serio">Modo serio</string>
     <string name="ajustes_modo_serio_detalle">Sin frases graciosas ni vibración</string>
     <string name="ajustes_vibrar">Vibrar al guardar</string>
@@ -216,6 +228,32 @@
     <string name="perfil_no_se_guardo">No se pudo guardar. Probá de nuevo.</string>
     <string name="perfil_salir_texto">Tenés cambios sin guardar en tu perfil.</string>
     <string name="ajustes_fila_detalle">Ubicación, comprobantes y versión</string>
+    <string name="resumen_dia_barra">Hoy</string>
+    <string name="resumen_dia_gastaron">HOY GASTARON</string>
+    <string name="resumen_dia_previsto">CONTRA LO PREVISTO</string>
+    <string name="resumen_dia_mas_peso">LO QUE MÁS PESÓ</string>
+    <string name="resumen_dia_vacio">Hoy todavía no hay gastos anotados.</string>
+    <string name="resumen_dia_no_se_pudo">No se pudo armar el resumen del día. Probá de nuevo.</string>
+    <string name="resumen_dia_sin_viaje">Todavía no se bajó el viaje a este celular.</string>
+    <string name="resumen_dia_ver">Ver el resumen del día</string>
+    <string-array name="dia_frases">
+        <item>¡Otro día anotado! La billetera suspira 💸</item>
+        <item>Día cerrado, cuentas claras 🧾</item>
+        <item>Todo anotado, a descansar 😴</item>
+    </string-array>
+    <string name="historial_titulo">Historial</string>
+    <string name="historial_sin_enviar">El servidor no aceptó este cambio</string>
+    <string name="historial_ver">Ver historial</string>
+    <string name="historial_no_se_pudo">No se pudo armar el historial. Probá de nuevo.</string>
+    <string name="historial_sin_gasto">Este gasto ya no está en el celular.</string>
+    <string name="cargando">Cargando</string>
+    <string name="sello_anotado">ANOTADO</string>
+    <string name="ajustes_espacio">ESPACIO</string>
+    <string name="ajustes_espacio_ocupan">Se pueden liberar: %1$s</string>
+    <string name="ajustes_espacio_detalle">Los que ya están en el servidor se pueden borrar de acá</string>
+    <string name="ajustes_espacio_boton">Liberar</string>
+    <string name="ajustes_espacio_titulo">¿Liberar espacio?</string>
+    <string name="ajustes_espacio_texto">Se borran de este celular %1$s de comprobantes. Siguen en el servidor y se bajan de nuevo cuando los abras. Los que todavía no se subieron no se tocan.</string>
     <string name="ajustes_en_este_celular">EN ESTE CELULAR</string>
     <string name="ajustes_ubicacion">Tomar la ubicación en cada gasto</string>
     <string name="ajustes_ubicacion_permiso">Permiso concedido ✓</string>
@@ -474,13 +512,13 @@
     <string name="ubicacion_cambiar">Cambiar</string>
     <string name="ubicacion_quitar">Quitar</string>
     <string name="ubicacion_quitar_titulo">¿Quitar la ubicación?</string>
-    <string name="ubicacion_quitar_texto">El gasto queda sin ubicación. Después podés marcarla en el mapa.</string>
+    <string name="ubicacion_quitar_texto">Queda sin ubicación. Después podés marcarla en el mapa.</string>
     <string name="ubicacion_acercar">Acercar</string>
     <string name="ubicacion_alejar">Alejar</string>
     <string name="ubicacion_credito">OpenFreeMap © OpenMapTiles · Datos de OpenStreetMap</string>
     <string name="ubicacion_probar">Probar de nuevo</string>
     <string name="ubicacion_acercar_mas">Acercá el mapa hasta ver las calles.</string>
-    <string name="ubicacion_mover_primero">Mové el mapa hasta el lugar de este gasto.</string>
+    <string name="ubicacion_mover_primero">Mové el mapa hasta el lugar.</string>
     <string name="plan_editar">Editar el plan</string>
     <string name="plan_guardar">Guardar cambios</string>
     <string name="plan_guardando">Guardando…</string>
@@ -508,6 +546,8 @@
     <string name="fijos_pendiente">Falta pagar %s</string>
     <string name="fijos_explica">Se descuentan del tope del viaje, ya pagados o no. No se suman a lo que gastan cada día.</string>
     <string name="fijos_vacio">Todavía no hay gastos fijos. Anoten acá el hotel, el auto o el seguro.</string>
+    <string name="fijos_cerrado">Viaje cerrado: los gastos fijos se pueden ver, pero ya no cambiar.</string>
+    <string name="fijo_ver">Gasto fijo</string>
     <string name="fijos_nuevo">Gasto fijo</string>
     <string name="fijo_nuevo">Nuevo gasto fijo</string>
     <string name="fijo_editar">Editar gasto fijo</string>

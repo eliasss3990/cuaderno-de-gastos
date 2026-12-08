@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.eliasgonzalez.cuadernodegastos.R
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.BarraSuperior
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.DialogoDeConfirmar
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.IconoDeBarra
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.Tarjeta
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
@@ -46,6 +47,8 @@ data class AjustesEstado(
     val version: String = "",
     /** Esta versión sabe buscar actualizaciones (la de desarrollo, no). */
     val sabeActualizar: Boolean = false,
+    /** Lo que ocupan los comprobantes que ya están en el servidor y también en este celular (bytes). */
+    val espacioLiberable: Long = 0,
 )
 
 data class AccionesDeAjustes(
@@ -57,6 +60,7 @@ data class AccionesDeAjustes(
     val alAbrirAjustesDelSistema: () -> Unit = {},
     val alSincronizarAhora: () -> Unit = {},
     val alBuscarActualizacion: () -> Unit = {},
+    val alLiberarEspacio: () -> Unit = {},
 )
 
 @Composable
@@ -103,6 +107,7 @@ fun AjustesPantalla(estado: AjustesEstado, acciones: AccionesDeAjustes, soloLect
                     TextButton({ pedido = true; acciones.alSincronizarAhora() }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.ajustes_sincronizar_boton), style = Tema.texto.fuerte, color = Tema.colores.principal) }
                 }
             }
+            if (!soloLectura && estado.espacioLiberable > 0) TarjetaDeEspacio(estado.espacioLiberable, acciones.alLiberarEspacio)
             Tarjeta(titulo = stringResource(R.string.ajustes_acerca_de)) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.ajustes_version, estado.version), style = Tema.texto.fuerte, color = Tema.colores.tinta, modifier = Modifier.weight(1f))
@@ -128,6 +133,29 @@ private fun Fila(titulo: String, activo: Boolean, alCambiar: (Boolean) -> Unit, 
         Switch(
             activo, null,
             colors = SwitchDefaults.colors(checkedTrackColor = Tema.colores.principal, checkedThumbColor = Tema.colores.superficie, uncheckedTrackColor = Tema.colores.linea, uncheckedThumbColor = Tema.colores.superficie, uncheckedBorderColor = Tema.colores.linea),
+        )
+    }
+}
+
+/** Los comprobantes que ya están en el servidor ocupan lugar en este celular: se pueden borrar de acá y se bajan de nuevo al abrirlos. */
+@Composable
+private fun TarjetaDeEspacio(bytes: Long, alLiberar: () -> Unit) {
+    var confirmando by rememberSaveable { mutableStateOf(false) }
+    val tamano = android.text.format.Formatter.formatShortFileSize(androidx.compose.ui.platform.LocalContext.current, bytes)
+    Tarjeta(titulo = stringResource(R.string.ajustes_espacio)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.ajustes_espacio_ocupan, tamano), style = Tema.texto.fuerte, color = Tema.colores.tinta)
+                Text(stringResource(R.string.ajustes_espacio_detalle), style = Tema.texto.aviso, color = Tema.colores.apagado)
+            }
+            TextButton({ confirmando = true }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.ajustes_espacio_boton), style = Tema.texto.fuerte, color = Tema.colores.principal) }
+        }
+    }
+    if (confirmando) {
+        DialogoDeConfirmar(
+            stringResource(R.string.ajustes_espacio_titulo), stringResource(R.string.ajustes_espacio_texto, tamano),
+            stringResource(R.string.confirmar_conservar), stringResource(R.string.ajustes_espacio_boton),
+            alSeguir = { confirmando = false }, alSalir = { confirmando = false; alLiberar() },
         )
     }
 }

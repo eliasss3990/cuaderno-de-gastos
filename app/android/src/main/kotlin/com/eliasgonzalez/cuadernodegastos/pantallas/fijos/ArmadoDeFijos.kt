@@ -25,6 +25,7 @@ object ArmadoDeFijos {
                     c?.emoji ?: "📌", c?.color ?: "#EEE8D8", x.id, x.nombre, f(x.totalMinor, x.moneda), x.pagadoEn != null,
                     "${f(x.montoUnitarioMinor, x.moneda)} × ${x.cantidad}" + x.unidad?.let { " $it" }.orEmpty(),
                     listOfNotNull(ArmadoDeHoy.metodoDePago(x.metodoPago), x.aliasTarjeta, x.lugar).joinToString(" · ").ifEmpty { null },
+                    pendiente = x.sinConfirmar, rechazado = x.enCuarentena,
                 )
             },
         )

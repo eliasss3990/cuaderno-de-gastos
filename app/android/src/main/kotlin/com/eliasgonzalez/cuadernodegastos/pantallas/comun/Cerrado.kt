@@ -18,6 +18,21 @@ import androidx.compose.ui.unit.dp
 import com.eliasgonzalez.cuadernodegastos.R
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 
+/** Bajo la franja de cerrado, en Hoy: el aviso de que el resumen final ya se puede ver. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun TarjetaDeResumenFinal(alVer: () -> Unit) {
+    FlowRow(
+        Modifier.fillMaxWidth().padding(horizontal = Tema.espacios.l, vertical = Tema.espacios.s),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(stringResource(R.string.final_tarjeta_titulo), style = Tema.texto.cuerpo.copy(fontWeight = FontWeight.SemiBold), color = Tema.colores.tinta, modifier = Modifier.padding(vertical = 12.dp))
+        TextButton(alVer, Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.final_tarjeta_ver), style = Tema.texto.cuerpo.copy(fontWeight = FontWeight.SemiBold), color = Tema.colores.principal)
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FranjaDeCerrado(alVer: () -> Unit) {

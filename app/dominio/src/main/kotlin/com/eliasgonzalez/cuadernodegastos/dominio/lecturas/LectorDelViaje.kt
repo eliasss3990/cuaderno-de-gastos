@@ -6,6 +6,8 @@ package com.eliasgonzalez.cuadernodegastos.dominio.lecturas
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeGastos
 import com.eliasgonzalez.cuadernodegastos.dominio.base.EstadoViaje
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Moneda
+import com.eliasgonzalez.cuadernodegastos.dominio.operaciones.IntervaloCierre
+import com.eliasgonzalez.cuadernodegastos.dominio.sincronizacion.OpEnCola
 import com.eliasgonzalez.cuadernodegastos.dominio.operaciones.Validacion
 import com.eliasgonzalez.cuadernodegastos.dominio.sincronizacion.Cola
 import com.eliasgonzalez.cuadernodegastos.dominio.sincronizacion.EstadoOp
@@ -74,6 +76,13 @@ class LectorDelViaje(private val cola: Cola) {
         val sha = campo("sha256")?.takeIf { it.isString }?.content ?: return@mapNotNull null
         AdjuntoDelGasto(id, mime, bytes, sha, campo("tiene_miniatura")?.let { !it.isString && it.content.toDoubleOrNull() == 1.0 } == true)
     }
+
+    /** Todas las operaciones de un gasto y de sus comprobantes (también los quitados), en el orden en que se guardaron. */
+    fun opsDelGasto(gastoId: String): List<OpEnCola> =
+        cola.opsDeEntidad("expense", gastoId) + cola.adjuntosDe(gastoId).flatMap { cola.opsDeEntidad("attachment", it) }
+
+    /** Desde cuándo está cerrado a mano el viaje (ms epoch UTC); null si no lo está. */
+    fun cerradoAManoDesde(): Long? = cola.intervalosDeCierre().lastOrNull { it.hastaMs == null && it.causa == IntervaloCierre.Causa.MANUAL }?.desdeMs
 
     /** El viaje, o null si todavía no bajó su alta. */
     fun viaje(): Viaje? {
@@ -177,6 +186,8 @@ class LectorDelViaje(private val cola: Cola) {
     fun gastosFijos(): List<GastoFijo> = cola.transaccion {
         // una sola lectura coherente, y la lista de los que se están borrando una sola vez
         val quitandose = quitandose("fixed_cost")
+        val sinConfirmar = cola.sinConfirmar()
+        val enCuarentena = cola.enEstado(EstadoOp.CUARENTENA).map { it.op.entidadTipo to it.op.entidadId }.toSet()
         cola.entidadesDe("fixed_cost").filterKeys { it !in quitandose }.mapNotNull { (id, c) ->
         GastoFijo(
             id = id,
@@ -191,6 +202,9 @@ class LectorDelViaje(private val cola: Cola) {
             lugar = texto(c, "lugar"),
             nota = texto(c, "nota"),
             categoriaId = texto(c, "categoria_id"),
+            coordenadas = decimal(c, "lat", 90.0)?.let { lat -> decimal(c, "lon", 180.0)?.let { lon -> Coordenadas(lat, lon, null) } },
+            sinConfirmar = ("fixed_cost" to id) in sinConfirmar,
+            enCuarentena = ("fixed_cost" to id) in enCuarentena,
         )
         }.sortedWith(porNombre({ it.nombre }, { it.id }))
     }

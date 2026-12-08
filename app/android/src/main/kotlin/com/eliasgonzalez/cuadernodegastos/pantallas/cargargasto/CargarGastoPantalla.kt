@@ -2,7 +2,12 @@
 // Las partes viven en `partes/`.
 package com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.rememberCuerpoListo
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.METODOS_DE_PAGO
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.SelectorDeMoneda
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.SelectorDePago
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.opcionDeMoneda
 import com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto.partes.Comprobantes
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.ui.platform.testTag
@@ -146,7 +151,6 @@ fun CargarGastoPantalla(estado: CargarGastoEstado, acciones: AccionesDeCargarGas
     val desplazamiento = rememberScrollState()
     // si falta el monto, se vuelve arriba para que se vea el error
     LaunchedEffect(estado.errorDelMonto) { if (estado.errorDelMonto != null) desplazamiento.animateScrollTo(0) }
-    var todosLosPagos by rememberSaveable { mutableStateOf(false) }
     // el teclado del monto se ve solo mientras se edita el monto: al abrir "Más datos" o escribir en otro campo se guarda,
     // y se vuelve a abrir tocando el monto
     // editando, el teclado arranca cerrado: se ve todo el gasto y se toca lo que se quiere cambiar
@@ -170,10 +174,14 @@ fun CargarGastoPantalla(estado: CargarGastoEstado, acciones: AccionesDeCargarGas
             foco.clearFocus()
         }
     }
+    val listo = rememberCuerpoListo()
     Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding().imePadding()) {
         BarraSuperior(stringResource(if (estado.editando) R.string.gasto_titulo_editar else R.string.gasto_titulo), icono = IconoDeBarra.CERRAR, alTocarIcono = cerrar)
         // mientras carga, solo la barra: nunca un formulario con valores falsos ("0", sin moneda) que después salta
-        if (estado.cargando) return@Column
+        if (estado.cargando || !listo) {
+            Cargando()
+            return@Column
+        }
         // con el teclado del sistema abierto el monto sale de la vista: un resumen fijo para no guardar a ciegas
         if (tecladoDelSistema && estado.montoTexto.isNotEmpty() && desplazamiento.value > finDelMonto) {
             // la categoría solo si su sección se ve (no nombrar lo que la persona no vio)
@@ -190,13 +198,7 @@ fun CargarGastoPantalla(estado: CargarGastoEstado, acciones: AccionesDeCargarGas
             Modifier.fillMaxWidth().weight(1f).verticalScroll(desplazamiento).wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l),
             verticalArrangement = Arrangement.spacedBy(separacionDeCampos),
         ) {
-            if (estado.monedas.size > 1) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
-                    for (m in estado.monedas) {
-                        ChipDeOpcion("${m.simbolo} ${estado.nombresDeMoneda[m.codigo] ?: m.codigo}", m.codigo == estado.moneda, { acciones.alElegirMoneda(m.codigo) }, Modifier.weight(1f), llenar = true)
-                    }
-                }
-            }
+            SelectorDeMoneda(estado.monedas.map(::opcionDeMoneda), estado.moneda, acciones.alElegirMoneda, aLoAncho = true)
             Monto(estado, moneda, activo = montoActivo && !tecladoDelSistema, Modifier.onGloballyPositioned { finDelMonto = it.positionInParent().y.toInt() + it.size.height }) {
                 foco.clearFocus(); montoActivo = true
             }
@@ -208,12 +210,7 @@ fun CargarGastoPantalla(estado: CargarGastoEstado, acciones: AccionesDeCargarGas
                 }
             }
             Text(stringResource(R.string.gasto_pago), style = Tema.texto.etiqueta, color = Tema.colores.etiqueta, modifier = Modifier.padding(top = Tema.espacios.s))
-            // los 4 más comunes a la vista; el resto con "+ más" (el elegido se ve siempre)
-            val pagos = if (todosLosPagos) METODOS_DE_PAGO else METODOS_DE_PAGO.take(4) + METODOS_DE_PAGO.drop(4).filter { it.codigo == estado.metodo }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
-                for (p in pagos) ChipDeOpcion(p.texto, p.codigo == estado.metodo, { acciones.alElegirMetodo(p.codigo) }, desmarcable = true)
-                if (!todosLosPagos) AccionDeTexto(stringResource(R.string.gasto_mas_pagos), Icons.Filled.KeyboardArrowDown) { todosLosPagos = true }
-            }
+            SelectorDePago(estado.metodo, acciones.alElegirMetodo, plegado = true)
             // al escribir el lugar, que el campo y sus sugerencias queden arriba del botón (el teclado del sistema achica la pantalla)
             Column(Modifier.bringIntoViewRequester(lugarALaVista), verticalArrangement = Arrangement.spacedBy(separacionDeCampos)) {
                 CampoDeTexto(stringResource(R.string.gasto_lugar), estado.lugar, acciones.alCambiarLugar, ayuda = stringResource(R.string.gasto_lugar_ayuda), mayusculas = true, accion = ImeAction.Done, largoMaximo = CORTO,

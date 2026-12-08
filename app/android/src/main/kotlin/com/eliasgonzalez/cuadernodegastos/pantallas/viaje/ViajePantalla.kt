@@ -2,6 +2,8 @@
 // tocando a alguien, le reemplaza o le saca el celular.
 package com.eliasgonzalez.cuadernodegastos.pantallas.viaje
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.rememberCuerpoListo
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
 import androidx.compose.runtime.getValue
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.HojaDeApp
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -41,7 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.eliasgonzalez.cuadernodegastos.R
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.BarraDelViaje
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.ConPestanasDelViaje
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.FranjaDeCopia
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.colorDe
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.BarraSuperior
@@ -85,7 +87,8 @@ fun ViajePantalla(estado: ViajeEstado, acciones: AccionesDeViaje, sacado: Sacado
     var preguntar by rememberSaveable { mutableStateOf(false) }
     var sacadoDe by rememberSaveable { mutableStateOf("") }
     val organiza = estado.soyOrganizador && !soloLectura
-    Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
+    val listo = rememberCuerpoListo()
+    ConPestanasDelViaje(3, acciones.alIrA, Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
         BarraSuperior(stringResource(R.string.pestana_viaje)) {
             if (!soloLectura && estado.sincronizacion.isNotEmpty()) IndicadorDeSincronizacion(estado.sincronizacion, estado.tono)
         }
@@ -97,7 +100,8 @@ fun ViajePantalla(estado: ViajeEstado, acciones: AccionesDeViaje, sacado: Sacado
             if (estado.noSePudoLeer) {
                 Text(stringResource(R.string.no_se_pudo_leer), style = Tema.texto.cuerpo, color = Tema.colores.apagado, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             }
-            if (!estado.cargando && !estado.noSePudoLeer) {
+            if (estado.cargando || !listo) Cargando()
+            if (!estado.cargando && listo && !estado.noSePudoLeer) {
                 Tarjeta {
                     Column(Modifier.fillMaxWidth().padding(vertical = Tema.espacios.s).semantics(mergeDescendants = true) {}) {
                         Text(estado.nombre, style = Tema.texto.grande, color = Tema.colores.tinta)
@@ -167,7 +171,6 @@ fun ViajePantalla(estado: ViajeEstado, acciones: AccionesDeViaje, sacado: Sacado
                 }
             }
         }
-        BarraDelViaje(3, acciones.alIrA)
     }
     val elegido = estado.integrantes.firstOrNull { it.id == abierto }
     if (elegido != null && !soloLectura) {

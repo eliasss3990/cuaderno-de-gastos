@@ -4,6 +4,7 @@ package com.eliasgonzalez.cuadernodegastos.ui.navegacion
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Dinero
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeAtajos
 import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.AccionesDeComprobantes
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.UbicacionEnPantalla
 import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.ComprobantesEnPantalla
 import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.ComprobantesDelDueno
 import com.eliasgonzalez.cuadernodegastos.adjuntos.PreparadorDeAdjuntos
@@ -24,6 +25,13 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.ajustes.AccionesDeMiPerfil
 import com.eliasgonzalez.cuadernodegastos.pantallas.ajustes.MiPerfilViewModel
 import com.eliasgonzalez.cuadernodegastos.BuildConfig
 import com.eliasgonzalez.cuadernodegastos.pantallas.buscar.AccionesDeBuscar
+import com.eliasgonzalez.cuadernodegastos.pantallas.resumenfinal.ResumenFinalRuta
+import com.eliasgonzalez.cuadernodegastos.pantallas.resumendeldia.ResumenDelDiaRuta
+import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.ResumenDeUnDia
+import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Historial
+import com.eliasgonzalez.cuadernodegastos.pantallas.historial.HistorialRuta
+import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.ResumenFinal
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.CalculoDelViajeViewModel
 import com.eliasgonzalez.cuadernodegastos.pantallas.efectivo.AccionesDeEfectivo
 import com.eliasgonzalez.cuadernodegastos.pantallas.efectivo.EfectivoViewModel
 import com.eliasgonzalez.cuadernodegastos.pantallas.viajes.AccionesDeViajes
@@ -286,12 +294,17 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                 ciclo.addObserver(oyente)
                 onDispose { ciclo.removeObserver(oyente) }
             }
+            // lo que ocupan los comprobantes ya subidos: se vuelve a calcular al abrir y después de liberar
+            val alcanceDeAjustes = androidx.compose.runtime.rememberCoroutineScope()
+            var revisado by remember { mutableStateOf(0) }
+            val espacio by produceState(0L, revisado) { value = withContext(Dispatchers.IO) { runCatching { app.sincronizacion.espacioLiberable() }.getOrDefault(0L) } }
             val s1 = app.sincronizacion
             val perfilVm = viewModel { MiPerfilViewModel({ s1.lector(viaje) }, s1.cambios, { s1.credenciales(viaje)?.integrante }, { s1.guardarPlan(viaje, it) }) }
             val perfil by perfilVm.estado.collectAsState()
             AjustesPantalla(
-                AjustesEstado(ubicacion, permiso, soloWifi, modoSerio, vibrar, BuildConfig.VERSION_NAME, app.actualizador != null),
+                AjustesEstado(ubicacion, permiso, soloWifi, modoSerio, vibrar, BuildConfig.VERSION_NAME, app.actualizador != null, espacio),
                 AccionesDeAjustes(
+                    alLiberarEspacio = { alcanceDeAjustes.launch(Dispatchers.IO) { runCatching { app.sincronizacion.liberarEspacio() }; withContext(Dispatchers.Main) { revisado++ } } },
                     alVolver = { salirDe(nav, Rutas.AJUSTES) },
                     alCambiarUbicacion = { v -> app.ajustes.ubicacionActiva(v); app.ubicacion.alCambiarHabilitada(v) },
                     alCambiarModoSerio = app.ajustes::modoSerio,
@@ -316,6 +329,25 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     alGuardar = perfilVm::alGuardar, alCerrar = perfilVm::alCerrar, alSeguirEditando = perfilVm::alSeguirEditando, alDescartar = perfilVm::alDescartar,
                 ),
             )
+        }
+        composable(Rutas.RESUMEN_FINAL) { entrada ->
+            val viaje = entrada.arguments?.getString("viaje").orEmpty()
+            val s = app.sincronizacion
+            val vm = viewModel { CalculoDelViajeViewModel({ s.lector(viaje) }, s.cambios, calcular = ResumenFinal::armar) }
+            ResumenFinalRuta(vm)
+        }
+        composable(Rutas.HISTORIAL) { entrada ->
+            val viaje = entrada.arguments?.getString("viaje").orEmpty()
+            val gasto = entrada.arguments?.getString("gasto").orEmpty()
+            val s = app.sincronizacion
+            val vm = viewModel { CalculoDelViajeViewModel({ s.lector(viaje) }, s.cambios, calcular = { l, _ -> Historial.armar(l, gasto) }) }
+            HistorialRuta(vm, alVolver = { salirDe(nav, Rutas.HISTORIAL) })
+        }
+        composable(Rutas.RESUMEN_DEL_DIA) { entrada ->
+            val viaje = entrada.arguments?.getString("viaje").orEmpty()
+            val s = app.sincronizacion
+            val vm = viewModel { CalculoDelViajeViewModel({ s.lector(viaje) }, s.cambios, calcular = ResumenDeUnDia::armar) }
+            ResumenDelDiaRuta(vm, alVolver = { salirDe(nav, Rutas.RESUMEN_DEL_DIA) })
         }
         composable(Rutas.VIAJES) {
             val cambiosDeViajes by app.sincronizacion.cambios.collectAsState(0L)
@@ -395,6 +427,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
             val s = app.sincronizacion
             val vm = viewModel { FijosViewModel({ s.lector(viaje) }, s.cambios, ahoraMs = { s.ahora(viaje) }, guardar = { s.guardarPlan(viaje, it) }) }
             val e by vm.estado.collectAsState()
+            val viajeCerradoDeFijos by cerradoDelViaje(app, viaje)
             val accesibilidadDeFijos = LocalContext.current.getSystemService(AccessibilityManager::class.java)
             LaunchedEffect(e.aviso) {
                 if (e.aviso != null) {
@@ -410,6 +443,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                 alNuevo = { if (nav.currentDestination?.route == Rutas.FIJOS) nav.navigate(Rutas.fijo(viaje)) },
                 alAbrir = { id -> if (nav.currentDestination?.route == Rutas.FIJOS) nav.navigate(Rutas.fijo(viaje, id)) },
                 soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
+                cerrado = viajeCerradoDeFijos,
             )
         }
         composable(Rutas.FIJO, arguments = listOf(navArgument("id") { nullable = true })) { entrada ->
@@ -429,7 +463,26 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                 )
             }
             val e by vm.estado.collectAsState()
+            val viajeCerradoDelFijo by cerradoDelViaje(app, viaje)
             val contexto = LocalContext.current
+            // la ubicación del fijo se elige en otra pantalla y se guarda ahí: se vuelve a leer con cada cambio
+            val cambiosDelViaje by s.cambios.collectAsState()
+            // null mientras se lee; adentro, la ubicación o null si el fijo no tiene
+            val ubicacionDelFijo by produceState<LecturaDeUbicacion?>(null, id, cambiosDelViaje) {
+                value = LecturaDeUbicacion(
+                    if (id == null) null
+                    else withContext(Dispatchers.IO) {
+                        try {
+                            s.lector(viaje).gastosFijos().firstOrNull { it.id == id }?.coordenadas
+                        } catch (c: kotlinx.coroutines.CancellationException) {
+                            throw c
+                        } catch (_: Exception) {
+                            null
+                        }
+                    }?.let { UbicacionEnPantalla(null, "${it.lat},${it.lon}") },
+                )
+            }
+            val alcanceDelFijo = rememberCoroutineScope()
             val comp = vm.comprobantes
             val listaDeComprobantes by (comp?.lista ?: kotlinx.coroutines.flow.MutableStateFlow(emptyList())).collectAsState()
             val trabajandoConComprobante by (comp?.trabajando ?: kotlinx.coroutines.flow.MutableStateFlow(false)).collectAsState()
@@ -466,6 +519,9 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     alElegirCategoria = vm::alElegirCategoria,
                     alGuardar = vm::alGuardar,
                     alBorrar = vm::alBorrar,
+                    alVerEnElMapa = { que -> if (!abrirEnMapa(contexto, que)) Toast.makeText(contexto, R.string.lugares_sin_mapa, Toast.LENGTH_LONG).show() },
+                    alCambiarUbicacion = { if (id != null && nav.currentDestination?.route == Rutas.FIJO) nav.navigate(Rutas.ubicacionDeFijo(viaje, id)) },
+                    alQuitarUbicacion = { if (id != null) alcanceDelFijo.launch { guardarUbicacion(contexto, s, viaje, id, null, true) } },
                 ),
                 comprobantes = comp?.let {
                     ComprobantesEnPantalla(
@@ -473,6 +529,9 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                         AccionesDeComprobantes(it::alVer, it::alAbrir, it::alQuitar, it::alAgregar, it::alRomperseLaMiniatura),
                     )
                 },
+                ubicacion = ubicacionDelFijo?.ubicacion,
+                ubicacionLeida = ubicacionDelFijo != null,
+                cerrado = viajeCerradoDelFijo,
             )
         }
         composable(Rutas.PLAN) { entrada ->
@@ -663,6 +722,8 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                 ),
                 aviso, soloLectura = revocado != null, versionNueva = actualizacion?.version?.takeIf { revocado == null }, hayQueActualizar = rechazada && actualizador != null && revocado == null,
                 alVerCerrado = if (cerradoAhora) ({ paraCargar = false; viajeCerrado = true }) else null,
+                alVerResumenFinal = { nav.navigate(Rutas.resumenFinal(viaje)) },
+                alVerResumenDelDia = { nav.navigate(Rutas.resumenDelDia(viaje)) },
                 atajoEnCurso = atajoEnCurso,
             )
             if (viajeCerrado) {
@@ -795,7 +856,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                 viajeCerrado = cerradoDelResumen,
                 accionesDeEfectivo = AccionesDeEfectivo(
                     alAbrir = efectivoVm::alAbrir, alElegirMoneda = efectivoVm::alElegirMoneda, alCambiarMonto = efectivoVm::alCambiarMonto, alCambiarNota = efectivoVm::alCambiarNota,
-                    alGuardar = efectivoVm::alGuardar, alBorrar = efectivoVm::alBorrar, alAbrirMovimiento = efectivoVm::alAbrirMovimiento, alCerrar = efectivoVm::alCerrar, alSeguirEditando = efectivoVm::alSeguirEditando, alDescartar = efectivoVm::alDescartar,
+                    alGuardar = efectivoVm::alGuardar, alBorrar = efectivoVm::alBorrar, alElegirDia = efectivoVm::alElegirDia, alAbrirMovimiento = efectivoVm::alAbrirMovimiento, alCerrar = efectivoVm::alCerrar, alSeguirEditando = efectivoVm::alSeguirEditando, alDescartar = efectivoVm::alDescartar,
                 ),
             )
         }
@@ -1013,6 +1074,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     alVolver = { if (!enviando) salirDe(nav, Rutas.DETALLE) },
                     alEditar = { if (nav.currentDestination?.route == Rutas.DETALLE) nav.navigate(Rutas.editar(viaje, gasto)) },
                     alDuplicar = { if (nav.currentDestination?.route == Rutas.DETALLE && !enviando && !viajeCerrado) nav.navigate(Rutas.cargarGasto(viaje, gasto)) },
+                    alVerHistorial = { if (nav.currentDestination?.route == Rutas.DETALLE) nav.navigate(Rutas.historial(viaje, gasto)) },
                     alEnviarAPapelera = vm::alEnviarAPapelera,
                     alRestaurar = vm::alRestaurar,
                     alVerComprobantes = vm::alVerComprobantes,
@@ -1028,61 +1090,10 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
             )
         }
         composable(Rutas.UBICACION) { entrada ->
-            val viaje = entrada.arguments?.getString("viaje").orEmpty()
-            val gasto = entrada.arguments?.getString("gasto").orEmpty()
-            val s = app.sincronizacion
-            val contexto = LocalContext.current
-            val alcance = rememberCoroutineScope()
-            // null mientras se busca dónde abrir el mapa
-            // (leído, dónde abrir, si ese punto es del propio gasto)
-            val inicio by produceState<Triple<Boolean, Coordenadas?, Boolean>?>(null) {
-                value = withContext(Dispatchers.IO) {
-                    val l = s.lector(viaje)
-                    val propio = runCatching { l.gastos().any { it.id == gasto && it.coordenadas != null } }.getOrDefault(false)
-                    Triple(true, runCatching { PuntoDeArranque.para(l, gasto) }.getOrNull(), propio)
-                }
-            }
-            var mapa by remember { mutableStateOf(EstadoDelMapa.CARGANDO) }
-            var intento by remember { mutableIntStateOf(0) }
-            // lo movido sobrevive a girar el celular
-            var quedo by rememberSaveable { mutableStateOf<List<Double>?>(null) }
-            val vista = quedo?.let { Vista(it[0], it[1], it[2]) }
-            val control = remember(intento) { ControlDelMapa() }
-            var guardando by remember { mutableStateOf(false) }
-            val punto = inicio?.second
-            val delGasto = inicio?.third == true
-            ElegirUbicacionPantalla(
-                mapa,
-                Eleccion.falta(vista, punto, delGasto),
-                AccionesDelMapa(
-                    alVolver = { salirDe(nav, Rutas.UBICACION) },
-                    alAcercar = { control.acercar() },
-                    alAlejar = { control.alejar() },
-                    alProbarDeNuevo = {
-                        mapa = EstadoDelMapa.CARGANDO
-                        intento++
-                    },
-                    alUsar = {
-                        // lo que está bajo el pin ahora, no donde frenó la última vez
-                        val vista = control.vista()
-                        if (vista != null && !guardando && Eleccion.falta(vista, punto, delGasto) == null) {
-                            // sin mover la que ya tenía, no se cambia nada (no pasa a "marcada a mano")
-                            if (delGasto && !Eleccion.movido(vista, punto, true)) {
-                                salirDe(nav, Rutas.UBICACION)
-                            } else {
-                                guardando = true
-                                alcance.launch {
-                                    if (guardarUbicacion(contexto, s, viaje, gasto, vista.lat to vista.lon)) salirDe(nav, Rutas.UBICACION) else guardando = false
-                                }
-                            }
-                        }
-                    },
-                ),
-            ) { m ->
-                inicio?.let {
-                    key(intento) { MapaLibre(it.second, vista, control, { e -> mapa = e }, { v -> quedo = listOf(v.lat, v.lon, v.zoom) }, m) }
-                }
-            }
+            RutaDeUbicacion(app, nav, entrada.arguments?.getString("viaje").orEmpty(), entrada.arguments?.getString("gasto").orEmpty(), esFijo = false, ruta = Rutas.UBICACION)
+        }
+        composable(Rutas.UBICACION_FIJO) { entrada ->
+            RutaDeUbicacion(app, nav, entrada.arguments?.getString("viaje").orEmpty(), entrada.arguments?.getString("fijo").orEmpty(), esFijo = true, ruta = Rutas.UBICACION_FIJO)
         }
         composable(Rutas.CARGAR_GASTO, arguments = listOf(navArgument("duplica") { nullable = true })) { entrada ->
             val viaje = entrada.arguments?.getString("viaje").orEmpty()
@@ -1154,9 +1165,70 @@ private fun accionesDelPlan(vm: NuevoViajeViewModel, alCerrar: () -> Unit) = Acc
     alGuardar = vm::alGuardar,
 )
 
+/** Lo leído de la ubicación de un fijo: [ubicacion] es null si el fijo no tiene. */
+private class LecturaDeUbicacion(val ubicacion: UbicacionEnPantalla?)
+
+/** El mapa para elegir la ubicación de un gasto o de un gasto fijo ([esFijo]); [ruta] es la que se cierra al volver. */
+@Composable
+private fun RutaDeUbicacion(app: CuadernoApp, nav: NavHostController, viaje: String, id: String, esFijo: Boolean, ruta: String) {
+    val s = app.sincronizacion
+    val contexto = LocalContext.current
+    val alcance = rememberCoroutineScope()
+    // null mientras se busca dónde abrir el mapa
+    // (leído, dónde abrir, si ese punto es del propio gasto)
+    val inicio by produceState<Triple<Boolean, Coordenadas?, Boolean>?>(null) {
+        value = withContext(Dispatchers.IO) {
+            val l = s.lector(viaje)
+            val propio = runCatching { if (esFijo) l.gastosFijos().any { it.id == id && it.coordenadas != null } else l.gastos().any { it.id == id && it.coordenadas != null } }.getOrDefault(false)
+            Triple(true, runCatching { if (esFijo) PuntoDeArranque.paraFijo(l, id) else PuntoDeArranque.para(l, id) }.getOrNull(), propio)
+        }
+    }
+    var mapa by remember { mutableStateOf(EstadoDelMapa.CARGANDO) }
+    var intento by remember { mutableIntStateOf(0) }
+    // lo movido sobrevive a girar el celular
+    var quedo by rememberSaveable { mutableStateOf<List<Double>?>(null) }
+    val vista = quedo?.let { Vista(it[0], it[1], it[2]) }
+    val control = remember(intento) { ControlDelMapa() }
+    var guardando by remember { mutableStateOf(false) }
+    val punto = inicio?.second
+    val delGasto = inicio?.third == true
+    ElegirUbicacionPantalla(
+        mapa,
+        Eleccion.falta(vista, punto, delGasto),
+        AccionesDelMapa(
+            alVolver = { salirDe(nav, ruta) },
+            alAcercar = { control.acercar() },
+            alAlejar = { control.alejar() },
+            alProbarDeNuevo = {
+                mapa = EstadoDelMapa.CARGANDO
+                intento++
+            },
+            alUsar = {
+                // lo que está bajo el pin ahora, no donde frenó la última vez
+                val vista = control.vista()
+                if (vista != null && !guardando && Eleccion.falta(vista, punto, delGasto) == null) {
+                    // sin mover la que ya tenía, no se cambia nada (no pasa a "marcada a mano")
+                    if (delGasto && !Eleccion.movido(vista, punto, true)) {
+                        salirDe(nav, ruta)
+                    } else {
+                        guardando = true
+                        alcance.launch {
+                            if (guardarUbicacion(contexto, s, viaje, id, vista.lat to vista.lon, esFijo)) salirDe(nav, ruta) else guardando = false
+                        }
+                    }
+                }
+            },
+        ),
+    ) { m ->
+        inicio?.let {
+            key(intento) { MapaLibre(it.second, vista, control, { e -> mapa = e }, { v -> quedo = listOf(v.lat, v.lon, v.zoom) }, m) }
+        }
+    }
+}
+
 /** Guarda la ubicación elegida (o la quita); si no se puede, lo dice. */
-private suspend fun guardarUbicacion(contexto: Context, s: Sincronizacion, viaje: String, gasto: String, punto: Pair<Double, Double>?): Boolean {
-    val r = withContext(Dispatchers.IO) { runCatching { s.fijarUbicacion(viaje, gasto, punto) }.getOrNull() }
+private suspend fun guardarUbicacion(contexto: Context, s: Sincronizacion, viaje: String, id: String, punto: Pair<Double, Double>?, esFijo: Boolean = false): Boolean {
+    val r = withContext(Dispatchers.IO) { runCatching { if (esFijo) s.fijarUbicacionDeFijo(viaje, id, punto) else s.fijarUbicacion(viaje, id, punto) }.getOrNull() }
     val bien = r is Resultado.Aceptada || r == Resultado.Duplicada
     if (!bien) Toast.makeText(contexto, R.string.ubicacion_no_se_pudo, Toast.LENGTH_LONG).show()
     return bien

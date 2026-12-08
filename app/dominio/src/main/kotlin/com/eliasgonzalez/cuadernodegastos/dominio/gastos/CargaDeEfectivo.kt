@@ -30,7 +30,17 @@ object CargaDeEfectivo {
      * La corrección: solo lo que cambió. Moneda y monto de cada lado viajan juntos (si no, con otro celular podrían quedar
      * mezclados); una nota vaciada viaja como null, que la borra. Vacío si no cambió nada.
      */
-    fun edicion(id: String, antes: BorradorDeMovimiento, despues: BorradorDeMovimiento): List<CambioDePlan> {
+    /**
+     * El momento de un movimiento pasado a [dia] (en la zona del viaje): conserva la hora que tenía ([referenciaMs]) y nunca queda
+     * en el futuro, así sigue ordenándose bien contra los demás movimientos del mismo día.
+     */
+    fun cuandoEnDia(dia: String, referenciaMs: Long, zona: java.time.ZoneId, ahoraMs: Long): Long {
+        val hora = java.time.Instant.ofEpochMilli(referenciaMs).atZone(zona).toLocalTime()
+        return minOf(java.time.LocalDate.parse(dia).atTime(hora).atZone(zona).toInstant().toEpochMilli(), ahoraMs)
+    }
+
+    /** [cuando]: el nuevo momento si se cambió el día (null: no se toca). */
+    fun edicion(id: String, antes: BorradorDeMovimiento, despues: BorradorDeMovimiento, cuando: Long? = null): List<CambioDePlan> {
         require(antes.tipo == despues.tipo) { "el tipo de un movimiento no cambia" }
         val previos = campos(antes)
         val nuevos = campos(despues)
@@ -41,6 +51,7 @@ object CargaDeEfectivo {
         }
         val payload = buildMap<String, kotlinx.serialization.json.JsonElement> {
             for (lado in lados) if (lado.any { nuevos[it] != previos[it] }) for (c in lado) put(c, nuevos.getValue(c))
+            cuando?.let { put("cuando", JsonPrimitive(it)) }
             val n = despues.nota?.trim()?.takeIf { it.isNotEmpty() }
             if (n != antes.nota?.trim()?.takeIf { it.isNotEmpty() }) put("nota", n?.let(::JsonPrimitive) ?: kotlinx.serialization.json.JsonNull)
         }

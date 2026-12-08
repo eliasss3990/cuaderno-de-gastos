@@ -1,6 +1,7 @@
 // Paso 1 del nuevo viaje: nombre, fechas, monedas y cómo te ven los demás (apodo y emoji). La zona horaria se informa.
 package com.eliasgonzalez.cuadernodegastos.pantallas.nuevoviaje.partes
 
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -10,8 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.ImeAction
@@ -47,7 +46,6 @@ import com.eliasgonzalez.cuadernodegastos.ui.componentes.campos.CampoDeTexto
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.campos.CampoParaElegir
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.campos.ElegirFecha
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.campos.separacionDeCampos
-import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.AccionDeTexto
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.ChipParaElegir
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.IconoRedondo
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.Aviso
@@ -138,7 +136,6 @@ fun PasoDatos(estado: NuevoViajeEstado, acciones: AccionesDeNuevoViaje, alEnfoca
             for (m in estado.monedas) {
                 ChipParaElegir("${m.moneda.simbolo} ${m.nombre}", m.elegida) { acciones.alCambiarMoneda(m.moneda.codigo) }
             }
-            if (!estado.editando) AccionDeTexto(stringResource(R.string.nuevo_agregar_moneda), Icons.Filled.Add, acciones.alAgregarMoneda)
         }
         error("monedas")?.let { Text(it, style = Tema.texto.error, color = Tema.colores.error, modifier = Modifier.padding(top = Tema.espacios.s)) }
     }

@@ -1,6 +1,10 @@
 // La papelera: lo borrado a mano, de todos; cada gasto se restaura o se elimina para siempre, y se puede vaciar.
 package com.eliasgonzalez.cuadernodegastos.pantallas.papelera
 
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.itemCargando
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.rememberCuerpoListo
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.LocalSoloLectura
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalConfiguration
@@ -9,7 +13,7 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.comun.sinCorte
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.IndicadorDeSincronizacion
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.LaunchedEffect
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.BarraDelViaje
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.ConPestanasDelViaje
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.background
@@ -94,7 +98,7 @@ fun PapeleraPantalla(
         val p = confirmando ?: return@LaunchedEffect
         if (!estado.cargando && (if (p == VACIAR) aVaciar.none { it in presentes } else p !in presentes)) confirmando = null
     }
-    Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
+    ConPestanasDelViaje(desde, acciones.alIrA, Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
         // con letra grande en pantalla angosta el indicador va debajo: al lado, el título se corta
         val ancho = LocalConfiguration.current.screenWidthDp
         val letra = LocalDensity.current.fontScale
@@ -107,8 +111,10 @@ fun PapeleraPantalla(
                 IndicadorDeSincronizacion(estado.sincronizacion, estado.tono)
             }
         }
+        val listo = rememberCuerpoListo()
+        val desplazamiento = rememberLazyListState()
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            LazyColumn(Modifier.fillMaxSize().wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l)) {
+            if (estado.cargando || !listo) Cargando() else LazyColumn(Modifier.fillMaxSize().wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l), state = desplazamiento) {
                 if (estado.noSePudoLeer) {
                     item { Vacio(stringResource(R.string.no_se_pudo_leer)) }
                 } else if (!estado.cargando && estado.gastos.isEmpty()) {
@@ -148,7 +154,6 @@ fun PapeleraPantalla(
                 accion = vaciando, textoEnCurso = stringResource(R.string.papelera_vaciando),
             )
         }
-        BarraDelViaje(desde, acciones.alIrA)
     }
     // en la copia no queda ningún diálogo de borrar abierto
     val pedido = confirmando.takeUnless { soloLectura }

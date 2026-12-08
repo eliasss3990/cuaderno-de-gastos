@@ -298,4 +298,40 @@ class GestorDeAdjuntosTest {
         assertTrue(registro.todos().isEmpty())
         assertFalse(carpeta.exists())
     }
+
+    @Test
+    fun liberarEspacioBorraSoloLaCopiaDeLoYaSubidoYSeVuelveABajarAlAbrir() {
+        nuevo()
+        confirmar()
+        gestor.subirPendientes()
+        assertEquals(foto.size.toLong(), gestor.espacioLiberable())
+        val a = registro.leer(adjunto)!!
+        assertEquals(foto.size.toLong(), gestor.liberarEspacio())
+        assertFalse(gestor.archivoDe(a).exists())
+        // la miniatura se queda y la fila pasa a «sin copia»
+        assertTrue(gestor.miniaturaDe(a).exists())
+        assertEquals(EstadoAdjunto.SUBIDO, registro.leer(adjunto)!!.estado)
+        assertEquals(0L, gestor.espacioLiberable())
+        assertEquals(0L, gestor.liberarEspacio())
+    }
+
+    @Test
+    fun liberarEspacioNuncaTocaLoQueEsperaSubirseQueEsLaUnicaCopia() {
+        val a = nuevo()
+        assertEquals(0L, gestor.espacioLiberable())
+        assertEquals(0L, gestor.liberarEspacio())
+        assertTrue(gestor.archivoDe(a).exists())
+        assertEquals(EstadoAdjunto.PENDIENTE_SUBIDA, registro.leer(adjunto)!!.estado)
+    }
+
+    @Test
+    fun conLaCopiaYaAusenteLiberarSoloCorrigeLaFilaYNoSumaNada() {
+        nuevo()
+        confirmar()
+        gestor.subirPendientes()
+        gestor.archivoDe(registro.leer(adjunto)!!).delete()
+        assertEquals(0L, gestor.espacioLiberable())
+        assertEquals(0L, gestor.liberarEspacio())
+        assertEquals(EstadoAdjunto.SUBIDO, registro.leer(adjunto)!!.estado)
+    }
 }

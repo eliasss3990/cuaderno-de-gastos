@@ -1,7 +1,11 @@
 // La tarjeta de arriba de Hoy: la fecha, el día del viaje, lo gastado por moneda y las barras de lo previsto.
 package com.eliasgonzalez.cuadernodegastos.pantallas.hoy.partes
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import com.eliasgonzalez.cuadernodegastos.R
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,8 +27,11 @@ import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 import com.eliasgonzalez.cuadernodegastos.ui.tema.colorDeLaEscala
 
 @Composable
-fun TarjetaDelDia(estado: HoyEstado) {
-    Tarjeta(relleno = Tema.espacios.l) {
+fun TarjetaDelDia(estado: HoyEstado, alTocar: (() -> Unit)? = null) {
+    val descripcion = stringResource(R.string.resumen_dia_ver)
+    // tocar el total abre el resumen del día (no hay notificaciones: se abre a mano)
+    val abrir = if (alTocar == null) Modifier else Modifier.clickable(onClickLabel = descripcion, role = Role.Button, onClick = alTocar)
+    Tarjeta(abrir, relleno = Tema.espacios.l) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(estado.fecha, style = Tema.texto.rotulo, color = Tema.colores.apagado, modifier = Modifier.weight(1f))
             estado.dia?.let { Text(it, style = Tema.texto.chico, color = Tema.colores.apagado) }

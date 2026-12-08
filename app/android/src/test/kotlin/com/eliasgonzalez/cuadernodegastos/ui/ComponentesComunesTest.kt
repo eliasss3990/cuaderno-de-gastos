@@ -37,6 +37,28 @@ class ComponentesComunesTest {
     }
 
     @Test
+    fun elDiaConHoyYAyerSeEscribeSoloEnCampoDeDia() {
+        // «(hoy)» y «(ayer)» junto a una fecha: un solo campo común, no uno por pantalla
+        val sueltas = fuentes().filter { it.readText().contains("gasto_hoy_entre_parentesis") || it.readText().contains("gasto_ayer_entre_parentesis") }.map { it.name }
+            .filter { it != "CampoDeDia.kt" }
+        assertEquals("usar CampoDeDia: $sueltas", emptyList<String>(), sueltas)
+    }
+
+    @Test
+    fun laTarjetaDeUbicacionSeDibujaSoloEnElComponenteComun() {
+        // el texto de quitar la ubicación (y su confirmación) es de un solo lugar: el gasto y el fijo usan TarjetaDeUbicacion
+        val sueltas = fuentes().filter { it.readText().contains("ubicacion_quitar_titulo") }.map { it.name }.filter { it != "TarjetaDeUbicacion.kt" }
+        assertEquals("usar TarjetaDeUbicacion: $sueltas", emptyList<String>(), sueltas)
+    }
+
+    @Test
+    fun elCirculoDeCargandoSeDibujaSoloEnLosComponentesComunes() {
+        // Cargando / IndicadorDeEspera: el mismo círculo, con el mismo aviso para el lector de pantalla, en toda la app
+        val sueltos = fuentes().filter { it.name != "Cargando.kt" && Regex("""\bCircularProgressIndicator\(""").containsMatchIn(it.readText()) }.map { it.name }
+        assertEquals("usar Cargando o IndicadorDeEspera: $sueltos", emptyList<String>(), sueltos)
+    }
+
+    @Test
     fun losCamposDeMontoLeenYEscribenSoloConLasFuncionesDeDinero() {
         // minorEscrito / textoDeEntrada / enOtraMoneda: una sola forma de leer, escribir y cambiar de moneda un monto tipeado
         val sueltas = fuentes().filter { it.path.replace('\\', '/').contains("/pantallas/") }
@@ -54,9 +76,9 @@ class ComponentesComunesTest {
 
     @Test
     fun losSelectoresDeMonedaYDePagoSalenDeLosComunes() {
-        // SelectorDeMoneda / SelectorDePago: los mismos chips y textos en todos los formularios (el de gasto usa chips a lo ancho a propósito)
+        // SelectorDeMoneda / SelectorDePago: los mismos chips y textos en todos los formularios (sobre el monto, aLoAncho = true; la lista plegada de pagos, plegado = true)
         val aMano = fuentes().filter { !it.path.replace('\\', '/').contains("/pantallas/comun/") }
-            .filter { it.name !in setOf("CargarGastoPantalla.kt", "BuscarPantalla.kt", "ResumenPantalla.kt") }
+            .filter { it.name !in setOf("BuscarPantalla.kt", "ResumenPantalla.kt") }
             .filter { Regex("""for \(\w+ in METODOS_DE_PAGO\)|\$\{\w+\.simbolo\} \$\{""").containsMatchIn(it.readText()) }.map { it.name }
         assertEquals("usar SelectorDePago / opcionDeMoneda: $aMano", emptyList<String>(), aMano)
     }
