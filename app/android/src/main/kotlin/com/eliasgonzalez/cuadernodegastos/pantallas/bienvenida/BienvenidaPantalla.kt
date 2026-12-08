@@ -71,7 +71,7 @@ fun BienvenidaPantalla(alCrearViaje: () -> Unit, alTenerCodigo: () -> Unit, vers
         }
         Column(Modifier.padding(top = Tema.espacios.xl), verticalArrangement = Arrangement.spacedBy(entreBotones)) {
         BotonPrincipal(stringResource(R.string.bienvenida_crear), alCrearViaje)
-        BotonSecundario(stringResource(R.string.bienvenida_tengo_codigo), alTenerCodigo)
+        BotonSecundario(stringResource(R.string.unirme_con_codigo), alTenerCodigo)
         Text(
             stringResource(R.string.bienvenida_aclaracion),
             style = Tema.texto.cuerpo.copy(fontSize = 14.sp),

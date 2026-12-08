@@ -75,6 +75,16 @@ class ComponentesComunesTest {
     }
 
     @Test
+    fun losBotonesParaSumarUnViajeSalenDeUnSoloLugar() {
+        // «Crear» y «Unirme» de la hoja y de la pantalla de viajes: un componente (BotonesParaSumarViaje), no dos copias
+        val sueltos = fuentes().filter { it.name != "ViajesPantalla.kt" && Regex("""R\.string\.viajes_crear""").containsMatchIn(it.readText()) }.map { it.name }
+        assertEquals("usar BotonesParaSumarViaje: $sueltos", emptyList<String>(), sueltos)
+        // «Unirme a un viaje con un código» solo en la bienvenida y en esos botones
+        val copias = fuentes().filter { it.name !in setOf("ViajesPantalla.kt", "BienvenidaPantalla.kt") && it.readText().contains("R.string.unirme_con_codigo") }.map { it.name }
+        assertEquals("el botón de unirse sale de la bienvenida o de BotonesParaSumarViaje: $copias", emptyList<String>(), copias)
+    }
+
+    @Test
     fun losBotonesDeLasConfirmacionesUsanLosTextosComunes() {
         // «Conservar» y «Borrar» se escriben una sola vez (confirmar_conservar / confirmar_borrar): nada de uno por pantalla
         val res = listOf("src/main/res/values/strings.xml", "android/src/main/res/values/strings.xml").map { File(it) }.first { it.isFile }.readText()
