@@ -241,6 +241,11 @@
         <item>Día cerrado, cuentas claras 🧾</item>
         <item>Todo anotado, a descansar 😴</item>
     </string-array>
+    <string name="historial_titulo">Historial</string>
+    <string name="historial_sin_enviar">El servidor no aceptó este cambio</string>
+    <string name="historial_ver">Ver historial</string>
+    <string name="historial_no_se_pudo">No se pudo armar el historial. Probá de nuevo.</string>
+    <string name="historial_sin_gasto">Este gasto ya no está en el celular.</string>
     <string name="sello_anotado">ANOTADO</string>
     <string name="ajustes_espacio">ESPACIO</string>
     <string name="ajustes_espacio_ocupan">Se pueden liberar: %1$s</string>

@@ -7,6 +7,7 @@ import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CargaDeGastos
 import com.eliasgonzalez.cuadernodegastos.dominio.base.EstadoViaje
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Moneda
 import com.eliasgonzalez.cuadernodegastos.dominio.operaciones.IntervaloCierre
+import com.eliasgonzalez.cuadernodegastos.dominio.sincronizacion.OpEnCola
 import com.eliasgonzalez.cuadernodegastos.dominio.operaciones.Validacion
 import com.eliasgonzalez.cuadernodegastos.dominio.sincronizacion.Cola
 import com.eliasgonzalez.cuadernodegastos.dominio.sincronizacion.EstadoOp
@@ -76,10 +77,14 @@ class LectorDelViaje(private val cola: Cola) {
         AdjuntoDelGasto(id, mime, bytes, sha, campo("tiene_miniatura")?.let { !it.isString && it.content.toDoubleOrNull() == 1.0 } == true)
     }
 
-    /** El viaje, o null si todavía no bajó su alta. */
+    /** Todas las operaciones de un gasto y de sus comprobantes (también los quitados), en el orden en que se guardaron. */
+    fun opsDelGasto(gastoId: String): List<OpEnCola> =
+        cola.opsDeEntidad("expense", gastoId) + cola.adjuntosDe(gastoId).flatMap { cola.opsDeEntidad("attachment", it) }
+
     /** Desde cuándo está cerrado a mano el viaje (ms epoch UTC); null si no lo está. */
     fun cerradoAManoDesde(): Long? = cola.intervalosDeCierre().lastOrNull { it.hastaMs == null && it.causa == IntervaloCierre.Causa.MANUAL }?.desdeMs
 
+    /** El viaje, o null si todavía no bajó su alta. */
     fun viaje(): Viaje? {
         val id = cola.idDelViaje() ?: return null
         val c = cola.entidadesDe("trip")[id] ?: return null
