@@ -41,9 +41,11 @@ import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.Tarjeta
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 
 @Composable
-fun FijosPantalla(estado: FijosEstado, alVolver: () -> Unit, alNuevo: () -> Unit, alAbrir: (String) -> Unit, soloLectura: Boolean = false, alPagar: (String) -> Unit = {}, alDeshacer: () -> Unit = {}) {
+fun FijosPantalla(estado: FijosEstado, alVolver: () -> Unit, alNuevo: () -> Unit, alAbrir: (String) -> Unit, soloLectura: Boolean = false, alPagar: (String) -> Unit = {}, alDeshacer: () -> Unit = {}, cerrado: Boolean = false) {
     Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
         BarraSuperior(stringResource(R.string.fijos_titulo), icono = IconoDeBarra.VOLVER, alTocarIcono = alVolver)
+        // con el viaje cerrado los fijos se pueden ver pero no cambiar
+        if (cerrado) Text(stringResource(R.string.fijos_cerrado), style = Tema.texto.aviso, color = Tema.colores.tintaDelAviso, modifier = Modifier.fillMaxWidth().background(Tema.colores.principalSuave).padding(horizontal = Tema.espacios.l, vertical = Tema.espacios.s))
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l),
             verticalArrangement = Arrangement.spacedBy(Tema.espacios.m),
@@ -83,7 +85,7 @@ fun FijosPantalla(estado: FijosEstado, alVolver: () -> Unit, alNuevo: () -> Unit
                               if (!soloLectura) Text("›", style = Tema.texto.grande, color = Tema.colores.apagado, modifier = Modifier.clearAndSetSemantics {})
                             }
                             // aparte de la fila: pagar es un toque, sin abrir el formulario
-                            if (!soloLectura && !f.pagado) {
+                            if (!soloLectura && !cerrado && !f.pagado) {
                                 val descripcion = stringResource(R.string.fijo_marcar_pagado_de, f.nombre)
                                 TextButton({ alPagar(f.id) }, Modifier.heightIn(min = 48.dp).semantics { contentDescription = descripcion }) {
                                     Text(stringResource(R.string.fijo_marcar_pagado), style = Tema.texto.fuerte, color = Tema.colores.principal)
@@ -100,7 +102,7 @@ fun FijosPantalla(estado: FijosEstado, alVolver: () -> Unit, alNuevo: () -> Unit
                 AvisoBreve(stringResource(a.texto, a.nombre), accion = if (a.seDeshace) stringResource(R.string.hoy_deshacer) else null, alTocarAccion = alDeshacer, salioMal = a.texto == R.string.fijo_no_se_pudo_marcar || a.texto == R.string.fijo_ya_no_esta)
             }
         }
-        if (!soloLectura && !estado.cargando && !estado.noSePudoLeer) {
+        if (!soloLectura && !cerrado && !estado.cargando && !estado.noSePudoLeer) {
             Column(Modifier.fillMaxWidth().padding(Tema.espacios.l), horizontalAlignment = Alignment.CenterHorizontally) {
                 BotonFlotante(stringResource(R.string.fijos_nuevo), alNuevo)
             }

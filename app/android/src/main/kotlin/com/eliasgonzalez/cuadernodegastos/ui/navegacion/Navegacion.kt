@@ -427,6 +427,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
             val s = app.sincronizacion
             val vm = viewModel { FijosViewModel({ s.lector(viaje) }, s.cambios, ahoraMs = { s.ahora(viaje) }, guardar = { s.guardarPlan(viaje, it) }) }
             val e by vm.estado.collectAsState()
+            val viajeCerradoDeFijos by cerradoDelViaje(app, viaje)
             val accesibilidadDeFijos = LocalContext.current.getSystemService(AccessibilityManager::class.java)
             LaunchedEffect(e.aviso) {
                 if (e.aviso != null) {
@@ -442,6 +443,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                 alNuevo = { if (nav.currentDestination?.route == Rutas.FIJOS) nav.navigate(Rutas.fijo(viaje)) },
                 alAbrir = { id -> if (nav.currentDestination?.route == Rutas.FIJOS) nav.navigate(Rutas.fijo(viaje, id)) },
                 soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
+                cerrado = viajeCerradoDeFijos,
             )
         }
         composable(Rutas.FIJO, arguments = listOf(navArgument("id") { nullable = true })) { entrada ->
@@ -461,6 +463,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                 )
             }
             val e by vm.estado.collectAsState()
+            val viajeCerradoDelFijo by cerradoDelViaje(app, viaje)
             val contexto = LocalContext.current
             // la ubicación del fijo se elige en otra pantalla y se guarda ahí: se vuelve a leer con cada cambio
             val cambiosDelViaje by s.cambios.collectAsState()
@@ -528,6 +531,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                 },
                 ubicacion = ubicacionDelFijo?.ubicacion,
                 ubicacionLeida = ubicacionDelFijo != null,
+                cerrado = viajeCerradoDelFijo,
             )
         }
         composable(Rutas.PLAN) { entrada ->
