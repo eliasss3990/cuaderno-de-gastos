@@ -4,7 +4,6 @@ package com.eliasgonzalez.cuadernodegastos.pantallas.viajes
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.rememberCuerpoListo
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.HojaDeApp
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,7 +20,6 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -37,6 +35,7 @@ import com.eliasgonzalez.cuadernodegastos.R
 import com.eliasgonzalez.cuadernodegastos.dominio.base.EstadoViaje
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.BarraSuperior
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.IconoDeBarra
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.BotonSecundario
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 
 data class AccionesDeViajes(
@@ -44,6 +43,7 @@ data class AccionesDeViajes(
     val alElegir: (String) -> Unit = {},
     val alVerAnteriores: () -> Unit = {},
     val alCrear: () -> Unit = {},
+    val alUnirse: () -> Unit = {},
 )
 
 @Composable
@@ -74,11 +74,11 @@ private fun TarjetaDeViaje(v: ViajeEnPantalla, conTotal: Boolean, alTocar: () ->
     }
 }
 
+/** Las dos formas de sumar otro viaje: crearlo o unirse al de otra persona con su código. */
 @Composable
-private fun BotonCrear(alTocar: () -> Unit) {
-    OutlinedButton(alTocar, Modifier.fillMaxWidth().heightIn(min = Tema.medidas.altoDeBoton), shape = Tema.formas.boton, border = BorderStroke(Tema.medidas.bordeDeBoton, Tema.colores.principal)) {
-        Text(stringResource(R.string.viajes_crear), style = Tema.texto.boton, color = Tema.colores.principal)
-    }
+private fun BotonesParaSumarViaje(acciones: AccionesDeViajes) {
+    BotonSecundario(stringResource(R.string.viajes_crear), acciones.alCrear)
+    BotonSecundario(stringResource(R.string.unirme_con_codigo), acciones.alUnirse)
 }
 
 /** La hoja de Hoy: los viajes, «Viajes anteriores» y crear uno. */
@@ -98,7 +98,7 @@ fun SelectorDeViaje(viajes: List<ViajeEnPantalla>, acciones: AccionesDeViajes, a
                 Text(stringResource(R.string.viajes_anteriores), style = Tema.texto.cuerpo, color = Tema.colores.tinta, modifier = Modifier.weight(1f))
                 Text("›", style = Tema.texto.grande, color = Tema.colores.apagado, modifier = Modifier.clearAndSetSemantics {})
             }
-            BotonCrear(acciones.alCrear)
+            BotonesParaSumarViaje(acciones)
         }
     }
 }
@@ -120,7 +120,7 @@ fun ViajesPantalla(viajes: List<ViajeEnPantalla>, cargando: Boolean, acciones: A
                 Text(stringResource(R.string.viajes_cerrados), style = Tema.texto.rotulo, color = Tema.colores.apagado, modifier = Modifier.padding(top = Tema.espacios.s))
                 for (v in cerrados) TarjetaDeViaje(v, conTotal = true) { acciones.alElegir(v.id) }
             }
-            BotonCrear(acciones.alCrear)
+            BotonesParaSumarViaje(acciones)
         }
     }
 }

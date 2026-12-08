@@ -5,7 +5,7 @@
     <string name="app_name_largo">Cuaderno de Gastos</string>
     <string name="bienvenida_bajada">Los gastos del viaje, de toda la familia. Se anotan sin señal y se comparten solos.</string>
     <string name="bienvenida_crear">Crear un viaje</string>
-    <string name="bienvenida_tengo_codigo">Unirme a un viaje con un código</string>
+    <string name="unirme_con_codigo">Unirme a un viaje con un código</string>
     <string name="bienvenida_aclaracion">Para crear el viaje o unirte necesitás internet solo esta vez. Después funciona sin señal.</string>
     <!-- unirse -->
     <string name="unirse_codigo">Código de invitación</string>
@@ -415,7 +415,7 @@
     <string name="invitar_titulo">Invitar</string>
     <string name="invitar_reemplazo_titulo">Celular nuevo</string>
     <string name="invitar_reemplazo_explica">Para el celular nuevo de %1$s: queda con su mismo nombre y sus gastos. Si tenía otro, deja de funcionar y lo que no haya enviado se pierde.</string>
-    <string name="invitar_explica">En el otro celular: «Unirme a un viaje» y después «Escanear código QR». O que escriban el código.</string>
+    <string name="invitar_explica">En el otro celular: «Unirme a un viaje con un código» (con viajes, en «Tus viajes») y después «Escanear código QR». O que escriban el código.</string>
     <string name="invitar_qr">Código QR de la invitación</string>
     <string name="invitar_un_uso">Sirve una sola vez · %1$s</string>
     <string name="invitar_compartir">Compartir código</string>
@@ -424,7 +424,7 @@
     <string name="invitar_sin_conexion">Para invitar hace falta conexión.</string>
     <string name="invitar_demasiadas">Ya hay muchos códigos sin usar: usá uno de los que ya compartiste, o probá mañana.</string>
     <string name="invitar_fallo">No se pudo pedir el código.</string>
-    <string name="invitar_mensaje">Sumate al viaje «%1$s» en Cuaderno de Gastos: abrí la app, tocá «Unirme a un viaje con un código» y escribí %2$s. Sirve una sola vez, hasta %3$s.</string>
+    <string name="invitar_mensaje">Sumate al viaje «%1$s» en Cuaderno de Gastos: abrí la app y tocá «Unirme a un viaje con un código». Si ya tenés viajes, lo encontrás en «Tus viajes» (el nombre del viaje, arriba en Hoy). Escribí %2$s. Sirve una sola vez, hasta %3$s.</string>
     <string name="unirse_escanear">Escanear código QR</string>
     <string name="unirse_sin_lector">El lector no está listo: probá de nuevo en un momento y con conexión, o escribí el código.</string>
     <string name="unirse_qr_ajeno">Ese QR no es una invitación a un viaje.</string>

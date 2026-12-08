@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.eliasgonzalez.cuadernodegastos.dominio.base.EstadoViaje
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Moneda
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Viaje
@@ -69,5 +70,25 @@ class ViajesTest {
         compose.setContent { TemaCuaderno { ViajesPantalla(viajes, false, AccionesDeViajes()) } }
         compose.onNodeWithText("Brasil 2027").assert(androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.StateDescription, "Viaje actual"))
         compose.onNodeWithText("Otro viaje").assert(androidx.compose.ui.test.SemanticsMatcher.keyNotDefined(androidx.compose.ui.semantics.SemanticsProperties.StateDescription))
+    }
+
+    @Test
+    fun laPantallaDeViajesOfreceCrearYUnirseConUnCodigo() {
+        var crear = 0
+        var unirse = 0
+        compose.setContent { TemaCuaderno { ViajesPantalla(emptyList(), false, AccionesDeViajes(alCrear = { crear++ }, alUnirse = { unirse++ })) } }
+        compose.onNodeWithText("Unirme a un viaje con un código").performClick()
+        compose.onNodeWithText("Crear un viaje nuevo", substring = true).performClick()
+        assertEquals(1 to 1, unirse to crear)
+    }
+
+    @Test
+    fun laHojaDeViajesTambienOfreceUnirseConUnCodigoAunqueYaHayaViajes() {
+        var unirse = 0
+        val viajes = listOf(ArmadoDeViajes.armar(lista("a", "Brasil 2027", EstadoViaje.EN_CURSO, "2027-02-15", "2027-02-28"), true))
+        compose.setContent { TemaCuaderno { SelectorDeViaje(viajes, AccionesDeViajes(alUnirse = { unirse++ }), alCerrar = {}) } }
+        compose.onNodeWithText("Brasil 2027").assertExists()
+        compose.onNodeWithText("Unirme a un viaje con un código").performScrollTo().performClick()
+        assertEquals(1, unirse)
     }
 }

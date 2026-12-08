@@ -369,6 +369,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     // el viaje que ya se está viendo no se recrea: solo se vuelve
                     alElegir = { id -> if (nav.currentDestination?.route == Rutas.VIAJES) { if (id == actual) salirDe(nav, Rutas.VIAJES) else entrar(nav, id) } },
                     alCrear = { if (nav.currentDestination?.route == Rutas.VIAJES) nav.navigate(Rutas.NUEVO_VIAJE) },
+                    alUnirse = { if (nav.currentDestination?.route == Rutas.VIAJES) nav.navigate(Rutas.UNIRSE) },
                 ),
             )
         }
@@ -656,6 +657,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                         },
                         alVerAnteriores = { eligiendoViaje = false; if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.VIAJES) },
                         alCrear = { eligiendoViaje = false; if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.NUEVO_VIAJE) },
+                        alUnirse = { eligiendoViaje = false; if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.UNIRSE) },
                     ),
                     alCerrar = { eligiendoViaje = false },
                 )
