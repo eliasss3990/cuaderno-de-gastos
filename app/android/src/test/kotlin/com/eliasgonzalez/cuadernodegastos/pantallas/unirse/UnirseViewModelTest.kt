@@ -120,4 +120,40 @@ class UnirseViewModelTest {
         vm.alEscanear(null)
         assertEquals(com.eliasgonzalez.cuadernodegastos.R.string.unirse_sin_lector, vm.estado.value.mensaje)
     }
+
+    @Test
+    fun conElCodigoDeUnEnlaceArrancaEscritoPeroNuncaSeUneSolo() {
+        vm = UnirseViewModel({ c, p -> pedidos += c to p; respuesta }, "Pixel 9", hilo, codigoInicial = "K7M49XQ2")
+        assertEquals("K7M49XQ2", vm.estado.value.codigo)
+        vm.alUnirse()
+        // falta el apodo: no pide nada hasta que la persona lo escriba y toque «Unirme»
+        assertEquals(emptyList<Pair<String, Perfil>>(), pedidos)
+        assertEquals(R.string.unirse_falta_nombre, vm.estado.value.errores["apodo"])
+    }
+
+    @Test
+    fun sinEnlaceElCodigoArrancaVacio() {
+        assertEquals("", vm.estado.value.codigo)
+    }
+
+    @Test
+    fun unQrConElEnlaceDeLaInvitacionRellenaElCodigo() {
+        vm.alEscanear("https://cuaderno.eliasg.uk/unirse#k7m4-9xq2")
+        assertEquals("K7M49XQ2", vm.estado.value.codigo)
+        assertNull(vm.estado.value.mensaje)
+    }
+
+    @Test
+    fun alAbrirseDesdeUnEnlaceSeAvisaDeDondeVino() {
+        vm = UnirseViewModel({ c, p -> pedidos += c to p; respuesta }, "Pixel 9", hilo, codigoInicial = "K7M49XQ2")
+        assertEquals(listOf(true, false), vm.estado.value.let { listOf(it.llegoPorEnlace, it.enlaceMalo) })
+        // abierta a mano no hay aviso
+        assertEquals(listOf(false, false), UnirseViewModel({ c, p -> pedidos += c to p; respuesta }, "Pixel 9", hilo).estado.value.let { listOf(it.llegoPorEnlace, it.enlaceMalo) })
+    }
+
+    @Test
+    fun unEnlaceSinCodigoQueSirvaAbreVacioYLoDice() {
+        vm = UnirseViewModel({ c, p -> pedidos += c to p; respuesta }, "Pixel 9", hilo, enlaceMalo = true)
+        assertEquals(listOf("", true, true), vm.estado.value.let { listOf(it.codigo, it.llegoPorEnlace, it.enlaceMalo) })
+    }
 }

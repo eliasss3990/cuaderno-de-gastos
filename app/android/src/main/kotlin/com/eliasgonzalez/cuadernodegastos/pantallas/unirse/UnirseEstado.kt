@@ -14,6 +14,10 @@ data class UnirseEstado(
     val mensaje: Int? = null,
     /** El viaje al que entrar cuando quedó listo (la pantalla navega). */
     val entrarA: String? = null,
+    /** Se abrió desde un enlace de invitación: se avisa que se una solo si lo mandó alguien conocido. */
+    val llegoPorEnlace: Boolean = false,
+    /** El enlace no traía un código que sirva. */
+    val enlaceMalo: Boolean = false,
 ) {
     /** Unirse: en curso mientras se envía, hecha al entrar al viaje (hasta que la pantalla se va). */
     val accion: EstadoDeAccion get() = when {

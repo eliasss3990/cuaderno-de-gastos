@@ -48,6 +48,7 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.atajos.AtajosPantalla
 import com.eliasgonzalez.cuadernodegastos.pantallas.atajos.AtajosViewModel
 import com.eliasgonzalez.cuadernodegastos.pantallas.categorias.CategoriasViewModel
 import androidx.navigation.navArgument
+import androidx.navigation.compose.currentBackStackEntryAsState
 import com.eliasgonzalez.cuadernodegastos.pantallas.fijos.AccionesDeFijo
 import com.eliasgonzalez.cuadernodegastos.pantallas.fijos.FijoPantalla
 import com.eliasgonzalez.cuadernodegastos.pantallas.fijos.FijoViewModel
@@ -95,6 +96,7 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.comun.prepararEscaner
 import androidx.compose.ui.platform.LocalResources
 import android.content.Intent
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.codigoParaLeer
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.enlaceDeInvitacion
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.escanearQr
 import com.eliasgonzalez.cuadernodegastos.pantallas.invitar.AccionesDeInvitar
 import com.eliasgonzalez.cuadernodegastos.pantallas.invitar.InvitarPantalla
@@ -181,9 +183,12 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.unirse.UnirsePantalla
 import com.eliasgonzalez.cuadernodegastos.pantallas.unirse.UnirseViewModel
 import kotlinx.coroutines.flow.map
 
-/** `viajeInicial`: si ya hay un viaje en el celular, la app abre en su Hoy. */
+/**
+ * `viajeInicial`: si ya hay un viaje en el celular, la app abre en su Hoy. `invitacion`: se abrió con un enlace de invitación
+ * ("" si su código no sirve); se abre la pantalla de unirse con el código escrito y se avisa con `alAtenderInvitacion`.
+ */
 @Composable
-fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
+fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion: String? = null, alAtenderInvitacion: () -> Unit = {}) {
     val nav = rememberNavController()
     val app = LocalContext.current.applicationContext as CuadernoApp
     val celular = android.os.Build.MODEL
@@ -210,6 +215,29 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
     val accesos = remember { mutableStateMapOf<String, Acceso>().apply { if (viajeInicial != null && accesoInicial != null) put(viajeInicial, accesoInicial) } }
     // lo último que mostró Gastos (con su viaje), para no volver a verla vacía al entrar
     var ultimaListaDeGastos by remember { mutableStateOf(GastosEstado() to "") }
+    val entradaActual = nav.currentBackStackEntryAsState().value
+    val contextoDeLaInvitacion = LocalContext.current
+    // el aviso de «espero a que termines» sale una vez por invitación
+    var invitacionAvisada by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(invitacion, entradaActual) {
+        if (invitacion == null) return@LaunchedEffect
+        // un formulario a medio llenar espera: unirse deja la app en el viaje nuevo y borraría lo de abajo
+        val decision = decidirInvitacion(entradaActual?.destination?.route, invitacion, entradaActual?.arguments?.getString("codigo"))
+        when (decision) {
+            DecisionDeInvitacion.Esperar -> Unit
+            DecisionDeInvitacion.EsperarConAviso -> if (invitacionAvisada != invitacion) {
+                invitacionAvisada = invitacion
+                Toast.makeText(contextoDeLaInvitacion, R.string.invitacion_espera, Toast.LENGTH_LONG).show()
+            }
+            DecisionDeInvitacion.YaEstaAbierta -> alAtenderInvitacion()
+            is DecisionDeInvitacion.Abrir -> {
+                // si unirse ya estaba abierta con otro código (otro enlace mientras se escribía), se reemplaza: el código nuevo manda
+                if (decision.reemplazandoUnirse) nav.popBackStack()
+                nav.navigate(Rutas.unirse(invitacion.ifEmpty { null }, enlaceMalo = invitacion.isEmpty()))
+                alAtenderInvitacion()
+            }
+        }
+    }
     // entre pantallas, "fade through": la que sale se va rápido y recién después entra la otra (no se leen encimadas)
     NavHost(
         navController = nav, startDestination = viajeInicial?.let(Rutas::hoy) ?: Rutas.BIENVENIDA,
@@ -219,7 +247,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
         composable(Rutas.BIENVENIDA) {
             val actualizacion = app.actualizador?.estado?.collectAsState()?.value
             BienvenidaPantalla(
-                alCrearViaje = { nav.navigate(Rutas.NUEVO_VIAJE) }, alTenerCodigo = { nav.navigate(Rutas.UNIRSE) },
+                alCrearViaje = { nav.navigate(Rutas.NUEVO_VIAJE) }, alTenerCodigo = { nav.navigate(Rutas.unirse()) },
                 versionNueva = actualizacion?.version, alActualizar = { nav.navigate(Rutas.ACTUALIZAR) },
             )
         }
@@ -369,7 +397,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     // el viaje que ya se está viendo no se recrea: solo se vuelve
                     alElegir = { id -> if (nav.currentDestination?.route == Rutas.VIAJES) { if (id == actual) salirDe(nav, Rutas.VIAJES) else entrar(nav, id) } },
                     alCrear = { if (nav.currentDestination?.route == Rutas.VIAJES) nav.navigate(Rutas.NUEVO_VIAJE) },
-                    alUnirse = { if (nav.currentDestination?.route == Rutas.VIAJES) nav.navigate(Rutas.UNIRSE) },
+                    alUnirse = { if (nav.currentDestination?.route == Rutas.VIAJES) nav.navigate(Rutas.unirse()) },
                 ),
             )
         }
@@ -564,8 +592,11 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
             }
             NuevoViajePantalla(e, accionesDelPlan(vm) { salirDe(nav, Rutas.PLAN) })
         }
-        composable(Rutas.UNIRSE) {
-            val vm = viewModel { UnirseViewModel(app.viajes::unirse, celular) }
+        composable(Rutas.UNIRSE, arguments = listOf(navArgument("codigo") { nullable = true }, navArgument("malo") { nullable = true })) { entrada ->
+            // el código que trae un enlace de invitación llega escrito; nunca une solo: falta el apodo y tocar «Unirme»
+            val codigoDelEnlace = entrada.arguments?.getString("codigo")
+            val enlaceMalo = entrada.arguments?.getString("malo") != null
+            val vm = viewModel { UnirseViewModel(app.viajes::unirse, celular, codigoInicial = codigoDelEnlace, enlaceMalo = enlaceMalo) }
             val e by vm.estado.collectAsState()
             ofrecerSiLaRechazan(app, nav, e.mensaje)
             LaunchedEffect(e.entrarA) {
@@ -617,7 +648,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                 RevocadoPantalla(
                     revocado,
                     alVerCopia = { viendoCopia = viaje },
-                    alUnirse = { if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.UNIRSE) },
+                    alUnirse = { if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.unirse()) },
                     alProbarDeNuevo = { s.reintentar(viaje) },
                 )
                 return@composable
@@ -657,7 +688,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                         },
                         alVerAnteriores = { eligiendoViaje = false; if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.VIAJES) },
                         alCrear = { eligiendoViaje = false; if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.NUEVO_VIAJE) },
-                        alUnirse = { eligiendoViaje = false; if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.UNIRSE) },
+                        alUnirse = { eligiendoViaje = false; if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.unirse()) },
                     ),
                     alCerrar = { eligiendoViaje = false },
                 )
@@ -979,7 +1010,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                 AccionesDeInvitar(
                     alVolver = { salirDe(nav, Rutas.INVITAR) },
                     alCompartir = { codigo ->
-                        val texto = recursos.getString(R.string.invitar_mensaje, e.viaje, codigoParaLeer(codigo), e.hasta)
+                        val texto = recursos.getString(R.string.invitar_mensaje, e.viaje, codigoParaLeer(codigo), e.hasta, enlaceDeInvitacion(codigo))
                         val enviar = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto)
                         runCatching { contexto.startActivity(Intent.createChooser(enviar, null)) }
                     },

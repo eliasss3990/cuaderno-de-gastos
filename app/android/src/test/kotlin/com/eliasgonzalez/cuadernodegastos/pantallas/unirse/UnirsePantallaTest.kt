@@ -134,4 +134,23 @@ class UnirsePantallaTest {
         val unirme = compose.onNodeWithText("Unirme al viaje").getUnclippedBoundsInRoot()
         assertTrue("$apodo $boton $unirme", apodo.top < unirme.top && unirme.bottom <= boton.top && boton.top - unirme.bottom < 40.dp)
     }
+
+    @Test
+    fun conUnEnlaceAvisaQueSeUnaSoloSiLoMandoAlguienConocidoYConUnEnlaceMaloLoDice() {
+        compose.setContent { TemaCuaderno { UnirsePantalla(UnirseEstado(codigo = "K7M49XQ2", llegoPorEnlace = true), AccionesDeUnirse()) } }
+        compose.onNodeWithText("Llegaste con un enlace de invitación. Unite solo si lo mandó alguien que conocés.").assertIsDisplayed()
+        compose.onNodeWithText("El enlace no trae un código válido", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun unEnlaceSinCodigoQueSirvaSeLoDiceAlUsuario() {
+        compose.setContent { TemaCuaderno { UnirsePantalla(UnirseEstado(llegoPorEnlace = true, enlaceMalo = true), AccionesDeUnirse()) } }
+        compose.onNodeWithText("El enlace no trae un código válido", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun abiertaAManoNoHayAvisoDeEnlace() {
+        compose.setContent { TemaCuaderno { UnirsePantalla(UnirseEstado(), AccionesDeUnirse()) } }
+        compose.onNodeWithText("Llegaste con un enlace", substring = true).assertDoesNotExist()
+    }
 }

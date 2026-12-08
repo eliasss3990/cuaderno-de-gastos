@@ -25,8 +25,9 @@ import kotlinx.coroutines.withContext
 /** Con qué viaje abrir (null: ninguno, va a la bienvenida). */
 private class Inicio(val viaje: String?, val acceso: Acceso?)
 
+/** `invitacion`: se abrió con un enlace de invitación ("" si su código no sirve), hasta que la navegación lo atiende. */
 @Composable
-fun CuadernoDeGastos() = TemaCuaderno {
+fun CuadernoDeGastos(invitacion: String? = null, alAtenderInvitacion: () -> Unit = {}) = TemaCuaderno {
     val app = LocalContext.current.applicationContext as CuadernoApp
     // abrir la base puede tardar (migraciones): mientras tanto, solo el fondo
     val inicio by produceState<Inicio?>(null) { value = withContext(Dispatchers.IO) {
@@ -41,6 +42,6 @@ fun CuadernoDeGastos() = TemaCuaderno {
         Box(Modifier.fillMaxSize().background(Tema.colores.fondo))
     } else {
         // el modo serio llega a todos los textos con gracia
-        CompositionLocalProvider(LocalModoSerio provides serio) { Navegacion(listo.viaje, accesoInicial = listo.acceso) }
+        CompositionLocalProvider(LocalModoSerio provides serio) { Navegacion(listo.viaje, accesoInicial = listo.acceso, invitacion = invitacion, alAtenderInvitacion = alAtenderInvitacion) }
     }
 }
