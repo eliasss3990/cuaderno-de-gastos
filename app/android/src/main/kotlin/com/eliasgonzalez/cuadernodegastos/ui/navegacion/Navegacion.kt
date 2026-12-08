@@ -771,7 +771,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
             val ventana = LocalConfiguration.current
             val conPanel = ventana.screenWidthDp >= ANCHO_PARA_LISTA_Y_DETALLE && ventana.screenHeightDp >= ALTO_PARA_LISTA_Y_DETALLE
             // sin panel (girado a vertical) no queda un gasto «elegido» viejo para cuando vuelva
-            LaunchedEffect(conPanel) { if (!conPanel) elegido = null }
+            LaunchedEffect(conPanel) { if (!conPanel && !enviandoEnPanel) elegido = null }
             // Atrás cierra primero el gasto abierto del panel (no sale de Gastos)
             BackHandler(enabled = conPanel && elegido != null && !enviandoEnPanel) { elegido = null }
             GastosPantalla(
@@ -780,7 +780,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     alElegirPestana = { pestanaDeGastos = it },
                     alAbrirGasto = { id ->
                         // mientras se manda a la papelera no se cambia de gasto (se perdería el aviso con deshacer)
-                        if (conPanel) { if (!enviandoEnPanel) { elegido = id; eleccion++ } } else if (nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.detalle(viaje, id))
+                        if (conPanel) { if (!enviandoEnPanel && id != elegido) { elegido = id; eleccion++ } } else if (nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.detalle(viaje, id))
                     },
                     alCargarGasto = {
                         if (!abriendoCarga) {
@@ -1127,8 +1127,8 @@ private fun DetalleEnRuta(
     val accion by vm.accion.collectAsState()
     val enviando = accion.ocupada
     DisposableEffect(enviando) {
-    alCambiarEnvio(enviando)
-    onDispose { alCambiarEnvio(false) }
+        alCambiarEnvio(enviando)
+        onDispose { alCambiarEnvio(false) }
     }
     val fallo by vm.fallo.collectAsState()
     val enviado by vm.enviado.collectAsState()

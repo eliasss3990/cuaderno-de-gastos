@@ -175,5 +175,9 @@ class GastosPantallaTest {
     fun enPantallaAngostaNoHayPanel() {
         compose.setContent { TemaCuaderno { GastosPantalla(lista, 0, AccionesDeGastos()) } }
         compose.onNodeWithText("Elegí un gasto de la lista para verlo acá").assertDoesNotExist()
+        // sin panel ninguna fila lleva la marca de seleccionada (el lector no anuncia «no seleccionado» en cada una)
+        for (t in listOf("Almuerzo en familia", "Peaje", "Supermercado", "Cataratas")) {
+            compose.onNode(androidx.compose.ui.test.isSelected() and androidx.compose.ui.test.hasText(t, substring = true)).assertDoesNotExist()
+        }
     }
 }
