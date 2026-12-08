@@ -27,6 +27,8 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.buscar.AccionesDeBuscar
 import com.eliasgonzalez.cuadernodegastos.pantallas.resumenfinal.ResumenFinalRuta
 import com.eliasgonzalez.cuadernodegastos.pantallas.resumendeldia.ResumenDelDiaRuta
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.ResumenDeUnDia
+import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Historial
+import com.eliasgonzalez.cuadernodegastos.pantallas.historial.HistorialRuta
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.ResumenFinal
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.CalculoDelViajeViewModel
 import com.eliasgonzalez.cuadernodegastos.pantallas.efectivo.AccionesDeEfectivo
@@ -332,6 +334,13 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
             val s = app.sincronizacion
             val vm = viewModel { CalculoDelViajeViewModel({ s.lector(viaje) }, s.cambios, calcular = ResumenFinal::armar) }
             ResumenFinalRuta(vm)
+        }
+        composable(Rutas.HISTORIAL) { entrada ->
+            val viaje = entrada.arguments?.getString("viaje").orEmpty()
+            val gasto = entrada.arguments?.getString("gasto").orEmpty()
+            val s = app.sincronizacion
+            val vm = viewModel { CalculoDelViajeViewModel({ s.lector(viaje) }, s.cambios, calcular = { l, _ -> Historial.armar(l, gasto) }) }
+            HistorialRuta(vm, alVolver = { salirDe(nav, Rutas.HISTORIAL) })
         }
         composable(Rutas.RESUMEN_DEL_DIA) { entrada ->
             val viaje = entrada.arguments?.getString("viaje").orEmpty()
@@ -1037,6 +1046,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null) {
                     alVolver = { if (!enviando) salirDe(nav, Rutas.DETALLE) },
                     alEditar = { if (nav.currentDestination?.route == Rutas.DETALLE) nav.navigate(Rutas.editar(viaje, gasto)) },
                     alDuplicar = { if (nav.currentDestination?.route == Rutas.DETALLE && !enviando && !viajeCerrado) nav.navigate(Rutas.cargarGasto(viaje, gasto)) },
+                    alVerHistorial = { if (nav.currentDestination?.route == Rutas.DETALLE) nav.navigate(Rutas.historial(viaje, gasto)) },
                     alEnviarAPapelera = vm::alEnviarAPapelera,
                     alRestaurar = vm::alRestaurar,
                     alVerComprobantes = vm::alVerComprobantes,

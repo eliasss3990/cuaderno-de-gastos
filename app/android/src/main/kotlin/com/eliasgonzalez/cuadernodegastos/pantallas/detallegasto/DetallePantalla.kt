@@ -68,6 +68,7 @@ data class AccionesDeDetalle(
     val alVolver: () -> Unit = {},
     val alEditar: () -> Unit = {},
     val alDuplicar: () -> Unit = {},
+    val alVerHistorial: () -> Unit = {},
     val alEnviarAPapelera: () -> Unit = {},
     val alRestaurar: () -> Unit = {},
     val alVerEnElMapa: (String) -> Unit = {},
@@ -203,6 +204,8 @@ fun DetallePantalla(estado: DetalleEstado, acciones: AccionesDeDetalle, accion: 
                 BotonPrincipal(stringResource(R.string.detalle_editar_boton), { if (!enviando) acciones.alEditar() }, Modifier.fillMaxWidth(), habilitado = !enviando)
                 // con el viaje cerrado no se carga nada nuevo
                 if (sePuedeDuplicar && !enviando) BotonSecundario(stringResource(R.string.detalle_duplicar_boton), acciones.alDuplicar, Modifier.fillMaxWidth())
+                // quién cambió qué y cuándo: se puede ver siempre, también en un viaje cerrado
+                if (!enviando) BotonSecundario(stringResource(R.string.historial_ver), acciones.alVerHistorial, Modifier.fillMaxWidth())
             }
         }
     }
