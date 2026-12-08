@@ -200,6 +200,7 @@ class LectorDelViaje(private val cola: Cola) {
             lugar = texto(c, "lugar"),
             nota = texto(c, "nota"),
             categoriaId = texto(c, "categoria_id"),
+            coordenadas = decimal(c, "lat", 90.0)?.let { lat -> decimal(c, "lon", 180.0)?.let { lon -> Coordenadas(lat, lon, null) } },
         )
         }.sortedWith(porNombre({ it.nombre }, { it.id }))
     }
