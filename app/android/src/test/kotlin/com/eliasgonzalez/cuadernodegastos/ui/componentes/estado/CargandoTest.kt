@@ -1,7 +1,10 @@
 package com.eliasgonzalez.cuadernodegastos.ui.componentes.estado
 
 import androidx.compose.material3.Text
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -52,5 +55,28 @@ class CargandoTest {
         repeat(5) { compose.mainClock.advanceTimeByFrame() }
         compose.onNodeWithContentDescription("Cargando").assertExists()
         compose.onNodeWithText("CUERPO").assertDoesNotExist()
+    }
+
+    @Test
+    fun laListaConservaSuPosicionAunqueSeDejeDeComponerMientrasCarga() {
+        lateinit var estadoDeLista: androidx.compose.foundation.lazy.LazyListState
+        var listo by androidx.compose.runtime.mutableStateOf(true)
+        compose.setContent {
+            TemaCuaderno {
+                estadoDeLista = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = 20)
+                // el patrón de las pantallas: el estado de la lista vive afuera y la lista no se compone mientras carga
+                if (!listo) Cargando() else androidx.compose.foundation.lazy.LazyColumn(androidx.compose.ui.Modifier, state = estadoDeLista) {
+                    items(100) { Text("fila $it") }
+                }
+            }
+        }
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals(20, estadoDeLista.firstVisibleItemIndex)
+        listo = false
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Cargando").assertExists()
+        listo = true
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals(20, estadoDeLista.firstVisibleItemIndex)
     }
 }

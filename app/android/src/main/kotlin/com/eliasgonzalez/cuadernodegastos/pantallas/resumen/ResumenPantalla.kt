@@ -1,6 +1,7 @@
 // Resumen del viaje: el uso del tope y, de a una moneda, en qué, quién y cuándo se gastó.
 package com.eliasgonzalez.cuadernodegastos.pantallas.resumen
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.itemCargando
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.rememberCuerpoListo
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.AvisoDeGastos
@@ -91,7 +92,8 @@ fun ResumenPantalla(estado: ResumenEstado, moneda: String?, acciones: AccionesDe
         val listo = rememberCuerpoListo()
         Box(Modifier.weight(1f).fillMaxWidth()) {
             key(pestana) {
-            LazyColumn(
+            // mientras carga no se compone la lista (así el scroll guardado de cada pestaña no se pierde) y se ve el círculo
+            if ((estado.cargando || !listo) && !estado.noSePudoLeer && !estado.descargando) Cargando() else LazyColumn(
                 Modifier.fillMaxSize().wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l),
                 verticalArrangement = Arrangement.spacedBy(Tema.espacios.m),
                 state = desplazamientos[pestana],
@@ -102,10 +104,6 @@ fun ResumenPantalla(estado: ResumenEstado, moneda: String?, acciones: AccionesDe
                 }
                 if (estado.descargando) {
                     item { EsperaDelViaje(estado.espera, acciones.alProbarAhora) }
-                    return@LazyColumn
-                }
-                if (estado.cargando || !listo) {
-                    itemCargando()
                     return@LazyColumn
                 }
                 if (pestana == 2) {

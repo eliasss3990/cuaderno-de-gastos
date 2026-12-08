@@ -54,7 +54,7 @@ class ComponentesComunesTest {
     @Test
     fun elCirculoDeCargandoSeDibujaSoloEnLosComponentesComunes() {
         // Cargando / IndicadorDeEspera: el mismo círculo, con el mismo aviso para el lector de pantalla, en toda la app
-        val sueltos = usosFueraDe("ui/componentes", Regex("""\bCircularProgressIndicator\("""))
+        val sueltos = fuentes().filter { it.name != "Cargando.kt" && Regex("""\bCircularProgressIndicator\(""").containsMatchIn(it.readText()) }.map { it.name }
         assertEquals("usar Cargando o IndicadorDeEspera: $sueltos", emptyList<String>(), sueltos)
     }
 

@@ -1,6 +1,8 @@
 package com.eliasgonzalez.cuadernodegastos.pantallas.comun
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Moneda
@@ -19,6 +21,7 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.papelera.PapeleraEstado
 import com.eliasgonzalez.cuadernodegastos.pantallas.papelera.PapeleraPantalla
 import com.eliasgonzalez.cuadernodegastos.pantallas.papelera.AccionesDePapelera
 import com.eliasgonzalez.cuadernodegastos.ui.tema.TemaCuaderno
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -63,5 +66,17 @@ class CargandoEnLasPantallasTest {
     fun elFormularioDelFijoMuestraElCirculoMientrasLee() {
         compose.setContent { TemaCuaderno { FijoPantalla(FijoEstado(leyendo = true, editando = true), AccionesDeFijo()) } }
         compose.onNodeWithContentDescription("Cargando").assertExists()
+    }
+
+    @Test
+    fun hoyNoAdelantaLosBotonesFlotantesAlPrimerCuadro() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent { TemaCuaderno { HoyPantalla(HoyEstado(cargando = false, titulo = "Brasil", sincronizacion = "Al día"), AccionesDeHoy()) } }
+        // primer cuadro: la barra y el círculo; el botón de cargar entra con el cuerpo
+        compose.onNodeWithContentDescription("Cargando").assertExists()
+        compose.onAllNodesWithText("Cargar gasto", substring = true).assertCountEquals(0)
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        // el botón y el texto vacío del cuerpo
+        assertTrue(compose.onAllNodesWithText("Cargar gasto", substring = true).fetchSemanticsNodes().isNotEmpty())
     }
 }
