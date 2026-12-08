@@ -6,6 +6,8 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.comun.SelectorDePago
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.SelectorDeMoneda
 import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.ComprobantesEnPantalla
 import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.TarjetaDeComprobantes
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.TarjetaDeUbicacion
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.UbicacionEnPantalla
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.EstadoDeAccion
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
@@ -71,11 +73,14 @@ data class AccionesDeFijo(
     val alElegirCategoria: (String) -> Unit = {},
     val alGuardar: () -> Unit = {},
     val alBorrar: () -> Unit = {},
+    val alVerEnElMapa: (String) -> Unit = {},
+    val alCambiarUbicacion: () -> Unit = {},
+    val alQuitarUbicacion: () -> Unit = {},
 )
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun FijoPantalla(e: FijoEstado, acciones: AccionesDeFijo, comprobantes: ComprobantesEnPantalla? = null) {
+fun FijoPantalla(e: FijoEstado, acciones: AccionesDeFijo, comprobantes: ComprobantesEnPantalla? = null, ubicacion: UbicacionEnPantalla? = null, ubicacionLeida: Boolean = true) {
     var saliendo by rememberSaveable { mutableStateOf(false) }
     var borrando by rememberSaveable { mutableStateOf(false) }
     // mientras guarda no se sale; con cambios sin guardar se pregunta
@@ -142,6 +147,11 @@ fun FijoPantalla(e: FijoEstado, acciones: AccionesDeFijo, comprobantes: Comproba
             // los comprobantes ya van al servidor al agregarlos o quitarlos: no esperan a «Guardar»; a un fijo nuevo se agregan después
             if (!e.leyendo && e.editando && comprobantes != null) {
                 TarjetaDeComprobantes(comprobantes.lista, !e.enviando && !e.borrando, comprobantes.trabajando, comprobantes.error, comprobantes.acciones)
+            }
+            // la ubicación se elige en el mapa y se guarda al instante (como los comprobantes); a un fijo nuevo se le pone después
+            // hasta leer la ubicación no se dibuja la tarjeta: un fijo que sí la tiene no pasa por «Sin ubicación»
+            if (!e.leyendo && e.editando && ubicacionLeida) {
+                TarjetaDeUbicacion(ubicacion, !e.enviando && !e.borrando, acciones.alVerEnElMapa, acciones.alCambiarUbicacion, acciones.alQuitarUbicacion)
             }
             e.mensaje?.let { Text(stringResource(it), style = Tema.texto.aviso, color = Tema.colores.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
             if (!e.leyendo) {

@@ -68,4 +68,13 @@ object CargaDeFijos {
     }
 
     fun borrado(id: String): List<CambioDePlan> = listOf(cambio("fixed.delete", id, emptyMap()))
+
+    /** Pone la ubicación elegida en el mapa (un fijo no tiene precisión ni hora de toma). */
+    fun ubicarAMano(fijoId: String, lat: Double, lon: Double, opId: String, marca: String) = cambiarUbicacion(fijoId, JsonPrimitive(lat), JsonPrimitive(lon), opId, marca)
+
+    fun quitarUbicacion(fijoId: String, opId: String, marca: String) = cambiarUbicacion(fijoId, JsonNull, JsonNull, opId, marca)
+
+    private fun cambiarUbicacion(fijoId: String, lat: JsonElement, lon: JsonElement, opId: String, marca: String) = com.eliasgonzalez.cuadernodegastos.dominio.operaciones.Operacion(
+        opId, "fixed.update", "fixed_cost", fijoId, marca, JsonObject(mapOf("lat" to lat, "lon" to lon)), 1,
+    )
 }

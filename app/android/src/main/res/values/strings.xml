@@ -510,13 +510,13 @@
     <string name="ubicacion_cambiar">Cambiar</string>
     <string name="ubicacion_quitar">Quitar</string>
     <string name="ubicacion_quitar_titulo">¿Quitar la ubicación?</string>
-    <string name="ubicacion_quitar_texto">El gasto queda sin ubicación. Después podés marcarla en el mapa.</string>
+    <string name="ubicacion_quitar_texto">Queda sin ubicación. Después podés marcarla en el mapa.</string>
     <string name="ubicacion_acercar">Acercar</string>
     <string name="ubicacion_alejar">Alejar</string>
     <string name="ubicacion_credito">OpenFreeMap © OpenMapTiles · Datos de OpenStreetMap</string>
     <string name="ubicacion_probar">Probar de nuevo</string>
     <string name="ubicacion_acercar_mas">Acercá el mapa hasta ver las calles.</string>
-    <string name="ubicacion_mover_primero">Mové el mapa hasta el lugar de este gasto.</string>
+    <string name="ubicacion_mover_primero">Mové el mapa hasta el lugar.</string>
     <string name="plan_editar">Editar el plan</string>
     <string name="plan_guardar">Guardar cambios</string>
     <string name="plan_guardando">Guardando…</string>

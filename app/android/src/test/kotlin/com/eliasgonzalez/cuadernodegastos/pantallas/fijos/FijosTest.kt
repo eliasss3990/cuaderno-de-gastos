@@ -245,4 +245,37 @@ class FijosTest {
         compose.setContent { TemaCuaderno { FijoPantalla(nuevo, AccionesDeFijo(), com) } }
         compose.onNodeWithText("Comprobantes").assertDoesNotExist()
     }
+
+    private val hotel = FijoEstado(leyendo = false, editando = true, nombre = "Hotel", monedas = listOf(OpcionDeMoneda("BRL", "R$ Real")), moneda = "BRL", monto = "100,00", cantidad = "1")
+
+    @Test
+    fun unFijoQueSeEditaOfreceAgregarLaUbicacionEnElMapa() {
+        var cambio = 0
+        compose.setContent { TemaCuaderno { FijoPantalla(hotel, AccionesDeFijo(alCambiarUbicacion = { cambio++ })) } }
+        compose.onNodeWithText("Agregar ubicación").performScrollTo().performClick()
+        assertEquals(1, cambio)
+    }
+
+    @Test
+    fun conUbicacionSePuedeVerCambiarYQuitarlaConConfirmacion() {
+        val vistas = mutableListOf<String>()
+        var quitada = 0
+        val u = com.eliasgonzalez.cuadernodegastos.pantallas.comun.UbicacionEnPantalla(null, "-25.5,-54.6")
+        compose.setContent { TemaCuaderno { FijoPantalla(hotel, AccionesDeFijo(alVerEnElMapa = { vistas += it }, alQuitarUbicacion = { quitada++ }), ubicacion = u) } }
+        compose.onNodeWithText("📍 Abrir en Maps").performScrollTo().performClick()
+        assertEquals(listOf("-25.5,-54.6"), vistas)
+        compose.onNodeWithText("Cambiar").performScrollTo().assertExists()
+        compose.onNodeWithText("Quitar").performScrollTo().performClick()
+        // pide confirmar antes de quitarla
+        assertEquals(0, quitada)
+        compose.onAllNodesWithText("Quitar").onLast().performClick()
+        assertEquals(1, quitada)
+    }
+
+    @Test
+    fun unFijoNuevoNoMuestraLaUbicacion() {
+        val nuevo = hotel.copy(editando = false, nombre = "")
+        compose.setContent { TemaCuaderno { FijoPantalla(nuevo, AccionesDeFijo()) } }
+        compose.onNodeWithText("Agregar ubicación").assertDoesNotExist()
+    }
 }

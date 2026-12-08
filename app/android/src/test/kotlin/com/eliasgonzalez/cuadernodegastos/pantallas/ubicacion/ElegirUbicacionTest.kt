@@ -15,7 +15,7 @@ import androidx.compose.ui.test.performClick
 import com.eliasgonzalez.cuadernodegastos.pantallas.detallegasto.AccionesDeDetalle
 import com.eliasgonzalez.cuadernodegastos.pantallas.detallegasto.DetalleEstado
 import com.eliasgonzalez.cuadernodegastos.pantallas.detallegasto.DetallePantalla
-import com.eliasgonzalez.cuadernodegastos.pantallas.detallegasto.UbicacionEnPantalla
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.UbicacionEnPantalla
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 import com.eliasgonzalez.cuadernodegastos.ui.tema.TemaCuaderno
 import com.github.takahirom.roborazzi.captureRoboImage

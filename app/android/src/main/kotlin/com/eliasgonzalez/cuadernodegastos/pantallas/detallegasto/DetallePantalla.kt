@@ -3,11 +3,7 @@ package com.eliasgonzalez.cuadernodegastos.pantallas.detallegasto
 
 import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.AccionesDeComprobantes
 import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.TarjetaDeComprobantes
-import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.DialogoDeConfirmar
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.material3.TextButton
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.EstadoDeAccion
 import androidx.compose.foundation.layout.widthIn
@@ -54,6 +50,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.eliasgonzalez.cuadernodegastos.R
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.TarjetaDeUbicacion
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.colorDe
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.BarraSuperior
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.IconoDeBarra
@@ -163,7 +160,7 @@ fun DetallePantalla(estado: DetalleEstado, acciones: AccionesDeDetalle, accion: 
             }
             // en la papelera o en una copia solo se mira
             val editable = !estado.enPapelera && !soloLectura
-            if (estado.ubicacion != null || editable) TarjetaDeUbicacion(estado.ubicacion, editable && !enviando, acciones)
+            if (estado.ubicacion != null || editable) TarjetaDeUbicacion(estado.ubicacion, editable && !enviando, acciones.alVerEnElMapa, acciones.alCambiarUbicacion, acciones.alQuitarUbicacion)
             // los comprobantes los ve cualquiera; agregar y quitar, solo quien puede editar
             if (estado.comprobantes.isNotEmpty() || editable) TarjetaDeComprobantes(
                 estado.comprobantes, editable && !enviando, trabajando, errorDeComprobante,
@@ -211,41 +208,6 @@ fun DetallePantalla(estado: DetalleEstado, acciones: AccionesDeDetalle, accion: 
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun TarjetaDeUbicacion(u: UbicacionEnPantalla?, editable: Boolean, acciones: AccionesDeDetalle) {
-    var quitando by rememberSaveable { mutableStateOf(false) }
-    Tarjeta {
-        Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
-            Text(stringResource(R.string.detalle_ubicacion), style = Tema.texto.cuerpo, color = Tema.colores.etiqueta)
-            val detalle = if (u == null) stringResource(R.string.ubicacion_sin) else u.detalle ?: stringResource(R.string.ubicacion_a_mano)
-            Text(detalle, style = Tema.texto.aviso, color = Tema.colores.apagado)
-        }
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tema.espacios.l)) {
-            if (u != null) BotonDeTexto(stringResource(R.string.lugares_mapa)) { acciones.alVerEnElMapa(u.enElMapa) }
-            if (editable) BotonDeTexto(stringResource(if (u == null) R.string.ubicacion_agregar else R.string.ubicacion_cambiar), acciones.alCambiarUbicacion)
-            if (editable && u != null) BotonDeTexto(stringResource(R.string.ubicacion_quitar)) { quitando = true }
-        }
-    }
-    if (quitando) {
-        DialogoDeConfirmar(
-            stringResource(R.string.ubicacion_quitar_titulo), stringResource(R.string.ubicacion_quitar_texto),
-            seguir = stringResource(R.string.confirmar_conservar), salir = stringResource(R.string.ubicacion_quitar),
-            alSeguir = { quitando = false },
-            alSalir = {
-                quitando = false
-                acciones.alQuitarUbicacion()
-            },
-        )
-    }
-}
-
-@Composable
-private fun BotonDeTexto(texto: String, alTocar: () -> Unit) {
-    TextButton(alTocar, Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(end = Tema.espacios.s)) {
-        Text(texto, style = Tema.texto.fuerte, color = Tema.colores.principal)
-    }
-}
 
 @Preview(widthDp = 390, heightDp = 844)
 @Composable

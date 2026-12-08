@@ -45,6 +45,13 @@ class ComponentesComunesTest {
     }
 
     @Test
+    fun laTarjetaDeUbicacionSeDibujaSoloEnElComponenteComun() {
+        // el texto de quitar la ubicación (y su confirmación) es de un solo lugar: el gasto y el fijo usan TarjetaDeUbicacion
+        val sueltas = fuentes().filter { it.readText().contains("ubicacion_quitar_titulo") }.map { it.name }.filter { it != "TarjetaDeUbicacion.kt" }
+        assertEquals("usar TarjetaDeUbicacion: $sueltas", emptyList<String>(), sueltas)
+    }
+
+    @Test
     fun losCamposDeMontoLeenYEscribenSoloConLasFuncionesDeDinero() {
         // minorEscrito / textoDeEntrada / enOtraMoneda: una sola forma de leer, escribir y cambiar de moneda un monto tipeado
         val sueltas = fuentes().filter { it.path.replace('\\', '/').contains("/pantallas/") }
