@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -95,33 +96,49 @@ fun BarraSuperior(
 /** Una pestaña de la barra de abajo. */
 data class Pestana(val icono: String, val texto: String, val activa: Boolean, val alTocar: () -> Unit)
 
+/** Una pestaña (la misma abajo y al costado): el ícono en su píldora y el nombre; se toca en toda la celda. */
+@Composable
+private fun ItemDePestana(p: Pestana, modifier: Modifier) {
+    // el efecto del toque tiene la forma de la píldora del ícono
+    val fuente = remember { MutableInteractionSource() }
+    Column(
+        modifier.selectable(selected = p.activa, role = Role.Tab, interactionSource = fuente, indication = null, onClick = p.alTocar).padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        val fondo = if (p.activa) Modifier.background(Tema.colores.principalSuave, RoundedCornerShape(14.dp)) else Modifier
+        // el emoji no crece con la letra y el lector lo salta (lee el nombre de la pestaña)
+        Text(p.icono, fontSize = with(LocalDensity.current) { 22.dp.toSp() }, modifier = fondo.clip(RoundedCornerShape(14.dp)).indication(fuente, ripple(color = Tema.colores.tinta)).padding(horizontal = 18.dp, vertical = 2.dp).clearAndSetSemantics {})
+        Text(
+            p.texto,
+            style = Tema.texto.navegacion.copy(fontWeight = if (p.activa) FontWeight.Bold else FontWeight.Normal),
+            color = if (p.activa) Tema.colores.principal else Tema.colores.apagado,
+            // crece con la letra hasta 1,3 veces: más grande no entran 4 pestañas en el ancho
+            fontSize = with(LocalDensity.current) { (12f * minOf(fontScale, 1.3f)).dp.toSp() },
+            maxLines = 1,
+        )
+    }
+}
+
+/** Las pestañas abajo, en pantallas angostas. */
 @Composable
 fun BarraInferior(pestanas: List<Pestana>) {
     Row(
         // alto mínimo (con letra grande crece); las pestañas se anuncian como tales
         Modifier.fillMaxWidth().heightIn(min = 68.dp).height(IntrinsicSize.Min).background(Tema.colores.superficie).border(1.dp, Tema.colores.linea).selectableGroup(),
     ) {
-        for (p in pestanas) {
-            // se toca en toda la celda, pero el efecto del toque tiene la forma de la píldora del ícono
-            val fuente = remember { MutableInteractionSource() }
-            Column(
-                Modifier.weight(1f).fillMaxHeight().selectable(selected = p.activa, role = Role.Tab, interactionSource = fuente, indication = null, onClick = p.alTocar).padding(vertical = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                val fondo = if (p.activa) Modifier.background(Tema.colores.principalSuave, RoundedCornerShape(14.dp)) else Modifier
-                // el emoji no crece con la letra y el lector lo salta (lee el nombre de la pestaña)
-                Text(p.icono, fontSize = with(LocalDensity.current) { 22.dp.toSp() }, modifier = fondo.clip(RoundedCornerShape(14.dp)).indication(fuente, ripple(color = Tema.colores.tinta)).padding(horizontal = 18.dp, vertical = 2.dp).clearAndSetSemantics {})
-                Text(
-                    p.texto,
-                    style = Tema.texto.navegacion.copy(fontWeight = if (p.activa) FontWeight.Bold else FontWeight.Normal),
-                    color = if (p.activa) Tema.colores.principal else Tema.colores.apagado,
-                    // crece con la letra hasta 1,3 veces: más grande no entran 4 pestañas en el ancho
-                    fontSize = with(LocalDensity.current) { (12f * minOf(fontScale, 1.3f)).dp.toSp() },
-                    maxLines = 1,
-                )
-            }
-        }
+        for (p in pestanas) ItemDePestana(p, Modifier.weight(1f).fillMaxHeight())
+    }
+}
+
+/** Las mismas pestañas a la izquierda, en pantallas anchas (horizontal y tableta). */
+@Composable
+fun BarraLateral(pestanas: List<Pestana>) {
+    Column(
+        Modifier.fillMaxHeight().width(96.dp).background(Tema.colores.superficie).border(1.dp, Tema.colores.linea).selectableGroup(),
+        verticalArrangement = Arrangement.spacedBy(Tema.espacios.s, Alignment.CenterVertically),
+    ) {
+        for (p in pestanas) ItemDePestana(p, Modifier.fillMaxWidth().heightIn(min = 68.dp))
     }
 }
 

@@ -41,7 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.eliasgonzalez.cuadernodegastos.R
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.BarraDelViaje
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.ConPestanasDelViaje
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.FranjaDeCopia
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.colorDe
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.BarraSuperior
@@ -85,7 +85,7 @@ fun ViajePantalla(estado: ViajeEstado, acciones: AccionesDeViaje, sacado: Sacado
     var preguntar by rememberSaveable { mutableStateOf(false) }
     var sacadoDe by rememberSaveable { mutableStateOf("") }
     val organiza = estado.soyOrganizador && !soloLectura
-    Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
+    ConPestanasDelViaje(3, acciones.alIrA, Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
         BarraSuperior(stringResource(R.string.pestana_viaje)) {
             if (!soloLectura && estado.sincronizacion.isNotEmpty()) IndicadorDeSincronizacion(estado.sincronizacion, estado.tono)
         }
@@ -167,7 +167,6 @@ fun ViajePantalla(estado: ViajeEstado, acciones: AccionesDeViaje, sacado: Sacado
                 }
             }
         }
-        BarraDelViaje(3, acciones.alIrA)
     }
     val elegido = estado.integrantes.firstOrNull { it.id == abierto }
     if (elegido != null && !soloLectura) {

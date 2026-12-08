@@ -38,7 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Row
 import com.eliasgonzalez.cuadernodegastos.R
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.BarraDelViaje
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.ConPestanasDelViaje
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.EsperaDelViaje
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.FranjaDeCopia
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.LocalSoloLectura
@@ -69,7 +69,7 @@ data class AccionesDeResumen(
 fun ResumenPantalla(estado: ResumenEstado, moneda: String?, acciones: AccionesDeResumen, soloLectura: Boolean = false, pestana: Int = 0, lugaresAbiertos: List<String> = emptyList(), aviso: AvisoDeGastos? = null, efectivoHoja: HojaDeMovimiento? = null, accionesDeEfectivo: AccionesDeEfectivo = AccionesDeEfectivo(), viajeCerrado: Boolean = false) = CompositionLocalProvider(LocalSoloLectura provides soloLectura) {
     efectivoHoja?.let { HojaDeEfectivo(it, accionesDeEfectivo) }
     val detalle = estado.detalles.firstOrNull { it.codigo == moneda } ?: estado.detalles.firstOrNull { it.codigo == estado.monedaInicial } ?: estado.detalles.firstOrNull()
-    Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
+    ConPestanasDelViaje(2, acciones.alIrA, Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
         BarraSuperior(stringResource(R.string.pestana_resumen))
         if (soloLectura) FranjaDeCopia(acciones.alSalirDeLaCopia)
         val pestanas = @Composable { m: Modifier ->
@@ -77,7 +77,8 @@ fun ResumenPantalla(estado: ResumenEstado, moneda: String?, acciones: AccionesDe
             ChipDeOpcion(stringResource(R.string.resumen_lugares), pestana == 1, { acciones.alElegirPestana(1) }, m, llenar = true)
             ChipDeOpcion(stringResource(R.string.resumen_efectivo), pestana == 2, { acciones.alElegirPestana(2) }, m, llenar = true)
         }
-        val ancho = Modifier.fillMaxWidth().padding(horizontal = Tema.espacios.l).padding(bottom = Tema.espacios.s).selectableGroup()
+        // con el mismo ancho cómodo que las tarjetas de abajo (en horizontal o tablet quedan centrados)
+        val ancho = Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l).padding(bottom = Tema.espacios.s).selectableGroup()
         if (LocalDensity.current.fontScale >= 1.3f) {
             Column(ancho, verticalArrangement = Arrangement.spacedBy(Tema.espacios.xs)) { pestanas(Modifier.fillMaxWidth()) }
         } else {
@@ -154,6 +155,5 @@ fun ResumenPantalla(estado: ResumenEstado, moneda: String?, acciones: AccionesDe
             // lo que se mandó a la papelera desde un detalle abierto acá, con su deshacer
             AvisoDeAbajo(aviso, acciones.alDeshacer, Modifier.align(Alignment.BottomCenter).widthIn(max = 600.dp).fillMaxWidth().padding(Tema.espacios.l))
         }
-        BarraDelViaje(activa = 2, alIrA = acciones.alIrA)
     }
 }
