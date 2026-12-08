@@ -1,6 +1,7 @@
 // La lista de gastos fijos: el total por moneda (pagado y pendiente) y cada uno con su cuenta.
 package com.eliasgonzalez.cuadernodegastos.pantallas.fijos
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.MarcaDeEnvio
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.colorDe
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.AvisoBreve
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.IconoRedondo
@@ -80,6 +81,7 @@ fun FijosPantalla(estado: FijosEstado, alVolver: () -> Unit, alNuevo: () -> Unit
                                 Text(stringResource(if (f.pagado) R.string.fijo_pagado else R.string.fijo_pendiente), style = Tema.texto.etiqueta, color = if (f.pagado) Tema.colores.bien else Tema.colores.aviso)
                                 Text(f.cuenta, style = Tema.texto.aviso, color = Tema.colores.apagado)
                                 f.detalle?.let { Text(it, style = Tema.texto.aviso, color = Tema.colores.apagado) }
+                                MarcaDeEnvio(f.pendiente, f.rechazado)
                               }
                               // se puede tocar para editar
                               if (!soloLectura) Text("›", style = Tema.texto.grande, color = Tema.colores.apagado, modifier = Modifier.clearAndSetSemantics {})
