@@ -30,20 +30,20 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- el enlace de una invitación (https://cuaderno.eliasg.uk/unirse#CODIGO); el servidor lo verifica con su assetlinks.json -->
+            <!-- el enlace de una invitación (<servidor>/unirse#CODIGO); el servidor lo verifica con su assetlinks.json. Esquema y host salen de gradle.properties -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="cuaderno.eliasg.uk" android:path="/unirse" />
+                <data android:scheme="${servidorEsquema}" android:host="${servidorHost}" android:path="/unirse" />
                 <data android:path="/unirse/" />
             </intent-filter>
-            <!-- el botón «Abrir en la app» de esa página (cuaderno://unirse#CODIGO) -->
+            <!-- el botón «Abrir en la app» de esa página (<esquema>://unirse#CODIGO) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="cuaderno" android:host="unirse" />
+                <data android:scheme="${esquemaDeInvitacion}" android:host="unirse" />
             </intent-filter>
         </activity>
 

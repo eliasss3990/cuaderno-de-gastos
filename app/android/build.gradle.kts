@@ -1,3 +1,5 @@
+import java.net.URI
+
 // La app Android: pantallas y adaptadores. El dominio y la base local son módulos aparte, sin Android.
 plugins {
     id("com.android.application")
@@ -13,6 +15,19 @@ val releaseKeystorePassword: String? = System.getenv("RELEASE_KEYSTORE_PASSWORD"
 val releaseKeyAlias: String? = System.getenv("RELEASE_KEY_ALIAS")
 val releaseKeyPassword: String? = System.getenv("RELEASE_KEY_PASSWORD")
 val hasReleaseSigning = !releaseKeystorePath.isNullOrBlank()
+
+// a dónde apunta la app (gradle.properties; se cambia con -P): del servidor salen el enlace de las invitaciones y el host del manifiesto
+fun propiedad(nombre: String): String = requireNotNull(findProperty(nombre)) { "falta $nombre en gradle.properties" }.toString()
+val servidorDeLaApp = propiedad("servidorDeLaApp").trimEnd('/')
+val esquemaDeInvitacion = propiedad("esquemaDeInvitacion")
+val servidorUri = URI(servidorDeLaApp)
+val servidorHost: String = servidorUri.host.orEmpty()
+// el servidor es http(s)://host[:puerto] sin ruta: el enlace de las invitaciones y el filtro del manifiesto salen de él (un host con ":" o "[" no sirve en un filtro)
+require(servidorUri.scheme in listOf("http", "https") && servidorHost.isNotEmpty() && ':' !in servidorHost && '[' !in servidorHost &&
+    servidorUri.path.isNullOrEmpty() && servidorUri.query == null && servidorUri.fragment == null) {
+    "servidorDeLaApp debe ser http(s)://host[:puerto] sin ruta, ni IPv6 ni parámetros (llegó \"$servidorDeLaApp\")"
+}
+require(Regex("[a-z][a-z0-9+.-]*").matches(esquemaDeInvitacion)) { "esquemaDeInvitacion debe ser un esquema en minúsculas (llegó \"$esquemaDeInvitacion\")" }
 
 android {
     namespace = "com.eliasgonzalez.cuadernodegastos"
@@ -30,8 +45,12 @@ android {
         versionCode = 8
         versionName = "0.7.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // el servidor del viaje; se puede cambiar al compilar con -PservidorDeLaApp=https://…
-        buildConfigField("String", "SERVIDOR", "\"${findProperty("servidorDeLaApp") ?: "https://cuaderno.eliasg.uk"}\"")
+        buildConfigField("String", "SERVIDOR", "\"$servidorDeLaApp\"")
+        buildConfigField("String", "ESQUEMA_DE_INVITACION", "\"$esquemaDeInvitacion\"")
+        // el manifiesto abre los enlaces del servidor (https://<host>/unirse#CODIGO) y los del esquema propio (cuaderno://unirse#CODIGO)
+        manifestPlaceholders["servidorEsquema"] = servidorUri.scheme
+        manifestPlaceholders["servidorHost"] = servidorHost
+        manifestPlaceholders["esquemaDeInvitacion"] = esquemaDeInvitacion
     }
 
     buildFeatures {
@@ -65,7 +84,7 @@ android {
             buildConfigField("long", "CONSULTA_DE_RESPALDO_MS", "10000L")
         }
         release {
-            buildConfigField("String", "ACTUALIZACIONES", "\"https://github.com/eliasss3990/cuaderno-de-gastos\"")
+            buildConfigField("String", "ACTUALIZACIONES", "\"${propiedad("actualizacionesDeLaPublicada")}\"")
             buildConfigField("long", "CIERRE_EN_SEGUNDO_PLANO_MS", "30000L")
             buildConfigField("long", "CONSULTA_DE_RESPALDO_MS", "60000L")
             // R8: la publicada arranca y dibuja sus pantallas a la mitad del tiempo y el APK pesa la mitad; las reglas están en proguard-rules.pro
@@ -111,6 +130,10 @@ tasks.withType<Test>().configureEach {
     maxHeapSize = "768m"
     systemProperty("robolectric.offline", "true")
     systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric-android").get().asFile.absolutePath)
+    // los vectores de conformidad (el código de invitación) viven fuera del módulo: como entrada, un cambio en ellos vuelve a correr las pruebas
+    val vectores = rootDir.parentFile.resolve("conformance")
+    inputs.dir(vectores).withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("conformance.dir", vectores.path)
 }
 
 // el APK se sigue llamando cuaderno-de-gastos-*.apk, como antes de que la app pasara a su módulo
