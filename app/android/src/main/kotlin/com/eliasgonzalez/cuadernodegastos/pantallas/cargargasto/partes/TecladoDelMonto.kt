@@ -43,11 +43,12 @@ import com.eliasgonzalez.cuadernodegastos.R
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 
 private val altoDeTecla = 56.dp
+private val altoDeTeclaCompacta = 48.dp
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TecladoDelMonto(conComa: Boolean, alTocar: (Char) -> Unit, alBorrar: () -> Unit, alBorrarTodo: () -> Unit, alCerrar: () -> Unit, compacto: Boolean = false) {
-    val altoDeTecla = if (compacto) 44.dp else altoDeTecla
+    val altoDeTecla = if (compacto) altoDeTeclaCompacta else altoDeTecla
     // una vibración corta confirma cada tecla (como el teclado del sistema); más marcada al borrar todo
     val vibrar = LocalHapticFeedback.current
     Column(

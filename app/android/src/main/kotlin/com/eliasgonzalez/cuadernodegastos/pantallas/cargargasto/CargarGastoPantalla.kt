@@ -137,7 +137,6 @@ private val altoDelMonto = 60.dp
 private val altoDelAviso = 48.dp
 // apilado el teclado mide ~312 dp: con menos de 600 dp de alto no queda lugar para el formulario
 private const val ALTO_MINIMO_PARA_APILAR_EL_TECLADO = 600
-private const val ANCHO_MINIMO_PARA_EL_TECLADO_AL_LADO = 600
 private val ANCHO_DEL_TECLADO_AL_LADO = 340.dp
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -203,7 +202,11 @@ fun CargarGastoPantalla(estado: CargarGastoEstado, acciones: AccionesDeCargarGas
         }
         // girado (poca altura) el teclado va a la derecha: apilado dejaría el formulario en 0 dp y cortaría la última fila de teclas
         val ventana = LocalConfiguration.current
-        val alLado = ventana.screenHeightDp < ALTO_MINIMO_PARA_APILAR_EL_TECLADO && ventana.screenWidthDp >= ANCHO_MINIMO_PARA_EL_TECLADO_AL_LADO
+        val alLado = ventana.screenHeightDp < ALTO_MINIMO_PARA_APILAR_EL_TECLADO
+        val anchoDelTeclado = minOf(ANCHO_DEL_TECLADO_AL_LADO, (ventana.screenWidthDp * 0.45f).dp)
+        val armarTecladoDelMonto: @Composable (Boolean) -> Unit = { compacto ->
+            TecladoDelMonto(conComa = (moneda?.decimales ?: 0) > 0, acciones.alTocarTecla, acciones.alBorrar, acciones.alBorrarTodo, alCerrar = { montoActivo = false }, compacto = compacto)
+        }
         val conTeclado = montoActivo && !tecladoDelSistema && !estado.cargando
         Row(Modifier.fillMaxWidth().weight(1f)) {
             Column(Modifier.weight(1f).fillMaxHeight()) {
@@ -275,14 +278,14 @@ fun CargarGastoPantalla(estado: CargarGastoEstado, acciones: AccionesDeCargarGas
                 // entra y sale deslizándose (lo de arriba no salta de golpe)
                 // mientras carga no se muestra (editando arranca cerrado: no aparece y se va)
                 androidx.compose.animation.AnimatedVisibility(conTeclado, enter = expandVertically(tween(200)), exit = shrinkVertically(tween(200))) {
-                    TecladoDelMonto(conComa = (moneda?.decimales ?: 0) > 0, acciones.alTocarTecla, acciones.alBorrar, acciones.alBorrarTodo, alCerrar = { montoActivo = false })
+                    armarTecladoDelMonto(false)
                 }
                 }
             }
             if (alLado) {
                 androidx.compose.animation.AnimatedVisibility(conTeclado, enter = expandHorizontally(tween(200)), exit = shrinkHorizontally(tween(200))) {
-                    Box(Modifier.width(ANCHO_DEL_TECLADO_AL_LADO).fillMaxHeight().verticalScroll(rememberScrollState())) {
-                        TecladoDelMonto(conComa = (moneda?.decimales ?: 0) > 0, acciones.alTocarTecla, acciones.alBorrar, acciones.alBorrarTodo, alCerrar = { montoActivo = false }, compacto = true)
+                    Box(Modifier.width(anchoDelTeclado).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                        armarTecladoDelMonto(true)
                     }
                 }
             }

@@ -87,6 +87,14 @@ class CargarGastoPantallaTest {
     }
 
     @Test
+    @Config(qualifiers = "w540dp-h300dp-xxhdpi")
+    fun girado_conPantallaAngostaElTecladoTambienVaAlLado() {
+        compose.setContent { TemaCuaderno { CargarGastoPantalla(base.copy(montoTexto = "5"), AccionesDeCargarGasto()) } }
+        compose.onNodeWithText("Guardar gasto").assertIsDisplayed()
+        compose.onNodeWithText("7").assertIsDisplayed()
+    }
+
+    @Test
     fun conMontoYMasDatosConTarjeta() {
         compose.setContent {
             TemaCuaderno { CargarGastoPantalla(base.copy(montoTexto = "137,50", metodo = "CREDITO", lugar = "Restaurante Do Porto", mostrarMas = true), AccionesDeCargarGasto()) }

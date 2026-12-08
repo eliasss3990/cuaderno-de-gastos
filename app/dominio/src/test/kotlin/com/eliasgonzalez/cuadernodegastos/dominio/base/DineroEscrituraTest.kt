@@ -70,4 +70,14 @@ class DineroEscrituraTest {
         assertEquals("125", Dinero.formatearTecleado("12", "12.5", pyg))
         assertEquals("1.215.000", Dinero.formatearTecleado("1.215.00", "1.215.000", pyg))
     }
+
+    @Test
+    fun unTextoPegadoConUnPuntoYUnoODosDecimalesEsDecimalPeroConTresDigitosSonMiles() {
+        assertEquals("12,50", Dinero.formatearTecleado("", "12.50", brl))
+        assertEquals("45,9", Dinero.formatearTecleado("", "45.9", brl))
+        assertEquals("1.250", Dinero.formatearTecleado("", "1.250", brl))
+        assertEquals("1.234.567", Dinero.formatearTecleado("", "1.234.567", brl))
+        assertEquals("1.250", Dinero.formatearTecleado("", "1.250", pyg))
+        assertEquals("1250", Dinero.formatearTecleado("", "12.50", pyg).replace(".", ""))
+    }
 }
