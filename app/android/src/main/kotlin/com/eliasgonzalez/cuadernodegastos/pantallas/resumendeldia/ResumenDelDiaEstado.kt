@@ -13,9 +13,6 @@ data class LoQueMasPeso(val emoji: String, val titulo: String, val monto: String
 
 data class ResumenDelDiaEstado(
     val titulo: String,
-    /** La lámina de arriba (🌙) y la frase de abajo; sin ellas con el modo serio. */
-    val emoji: String?,
-    val frase: String?,
     /** Sin gastos hoy no hay nada que resumir: se dice y no se muestran las tarjetas. */
     val vacio: Boolean,
     val totales: List<TotalDelDia>,

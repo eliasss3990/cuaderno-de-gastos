@@ -4,22 +4,14 @@ package com.eliasgonzalez.cuadernodegastos.pantallas.resumendeldia
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Dinero
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.ResumenDelDia
 import com.eliasgonzalez.cuadernodegastos.pantallas.hoy.ArmadoDeHoy
-import java.time.LocalDate
 
 object ArmadoDeResumenDelDia {
-    private val dias = listOf("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
-
     private fun monto(minor: Long, moneda: com.eliasgonzalez.cuadernodegastos.dominio.base.Moneda) = Dinero.formatear(minor, moneda).replace(' ', '\u00a0')
 
-    /** [frases]: las del banco de frases (una por día, siempre la misma para el mismo día); con [serio] no hay emoji ni frase. */
-    fun armar(r: ResumenDelDia, serio: Boolean, frases: Array<String>): ResumenDelDiaEstado {
-        val dia = LocalDate.parse(r.hoy)
-        val nombre = dias[dia.dayOfWeek.value - 1]
+    fun armar(r: ResumenDelDia): ResumenDelDiaEstado {
         val vacio = r.gastos == 0
         return ResumenDelDiaEstado(
-            titulo = if (serio) "Resumen del día" else "Resumen del $nombre",
-            emoji = "🌙".takeIf { !serio },
-            frase = frases.takeIf { !serio && !vacio && it.isNotEmpty() }?.let { it[Math.floorMod(r.hoy.hashCode(), it.size)] },
+            titulo = "Resumen del día",
             vacio = vacio,
             totales = r.totales.filter { it.gastadoMinor > 0 }.map { TotalDelDia(ArmadoDeHoy.plural(it.moneda.codigo), monto(it.gastadoMinor, it.moneda)) },
             cuenta = (if (r.gastos == 1) "1 gasto" else "${r.gastos} gastos") + when (r.personas) {

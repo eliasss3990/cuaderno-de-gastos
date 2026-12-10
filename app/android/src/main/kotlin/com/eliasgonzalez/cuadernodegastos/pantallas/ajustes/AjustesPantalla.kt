@@ -41,8 +41,6 @@ data class AjustesEstado(
     /** El sistema dio permiso de ubicación a la app. */
     val permisoDeUbicacion: Boolean = false,
     val soloWifi: Boolean = false,
-    val modoSerio: Boolean = false,
-    val vibrar: Boolean = true,
     val version: String = "",
     /** Esta versión sabe buscar actualizaciones (la de desarrollo, no). */
     val sabeActualizar: Boolean = false,
@@ -54,8 +52,6 @@ data class AccionesDeAjustes(
     val alVolver: () -> Unit = {},
     val alCambiarUbicacion: (Boolean) -> Unit = {},
     val alCambiarSoloWifi: (Boolean) -> Unit = {},
-    val alCambiarModoSerio: (Boolean) -> Unit = {},
-    val alCambiarVibrar: (Boolean) -> Unit = {},
     val alAbrirAjustesDelSistema: () -> Unit = {},
     val alSincronizarAhora: () -> Unit = {},
     val alBuscarActualizacion: () -> Unit = {},
@@ -90,10 +86,6 @@ fun AjustesPantalla(estado: AjustesEstado, acciones: AccionesDeAjustes, soloLect
                     }
                     HorizontalDivider(color = Tema.colores.linea)
                     Fila(stringResource(R.string.ajustes_solo_wifi), estado.soloWifi, acciones.alCambiarSoloWifi, stringResource(R.string.ajustes_solo_wifi_detalle))
-                    HorizontalDivider(color = Tema.colores.linea)
-                    Fila(stringResource(R.string.ajustes_modo_serio), estado.modoSerio, acciones.alCambiarModoSerio, stringResource(R.string.ajustes_modo_serio_detalle))
-                    HorizontalDivider(color = Tema.colores.linea)
-                    Fila(stringResource(R.string.ajustes_vibrar), estado.vibrar, acciones.alCambiarVibrar, stringResource(if (estado.modoSerio) R.string.ajustes_vibrar_apagada_por_serio else R.string.ajustes_vibrar_detalle))
                 }
             }
             if (!soloLectura) miPerfil.perfil?.let { TarjetaMiPerfil(it, accionesDePerfil.alAbrir) }

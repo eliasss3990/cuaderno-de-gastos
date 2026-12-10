@@ -17,9 +17,9 @@ object ArmadoDeResumenFinal {
 
     private fun monto(minor: Long, m: Moneda) = Dinero.formatear(minor, m).replace(' ', '\u00a0')
 
-    /** Con [serio] (el modo serio de Ajustes) los títulos son neutros: sin emojis ni frases graciosas. */
-    fun armar(r: ResumenFinalDelViaje, serio: Boolean): ResumenFinalEstado {
-        fun e(emoji: String) = if (serio) "" else " $emoji"
+    private fun cuantos(gastos: Int) = if (gastos == 1) "1 gasto" else "$gastos gastos"
+
+    fun armar(r: ResumenFinalDelViaje): ResumenFinalEstado {
         val rotulo = "${r.viaje.nombre.uppercase()} · ${if (r.dias == 1) "1 DÍA" else "${r.dias} DÍAS"}"
         val hayTopes = r.monedas.any { it.usoDelTope != null }
         fun pasoElTope(m: MonedaFinal) = m.usoDelTope?.let { u -> u.gastadoMinor > u.limiteMinor } == true
@@ -35,7 +35,7 @@ object ArmadoDeResumenFinal {
 
         val lamina1 = Lamina(
             rotulo = rotulo,
-            titular = if (serio) "Se anotaron ${r.gastos} gastos" else "Ustedes anotaron ${r.gastos} gastos${e("🎉")}",
+            titular = "Ustedes anotaron ${cuantos(r.gastos)} 🎉",
             tarjetas = buildList {
                 add(TarjetaDeLamina("En total gastaron", r.monedas.map { LineaDeLamina(monto(it.totalMinor, it.moneda), grande = true) }, "con fijos y preparación$verdicto"))
                 for (m in r.monedas) {
@@ -51,13 +51,13 @@ object ArmadoDeResumenFinal {
         val conDias = r.monedas.filter { it.diaMasCaro != null }
         val lamina2 = Lamina(
             rotulo = "LOS DÍAS",
-            titular = if (serio) "Del día más caro al más barato" else "Del día más caro al más tranqui${e("📅")}",
+            titular = "Del día más caro al más tranqui 📅",
             tarjetas = conDias.map { m ->
                 TarjetaDeLamina(
                     "En ${ArmadoDeHoy.plural(m.moneda.codigo).lowercase()}",
                     listOfNotNull(
-                        m.diaMasCaro?.let { LineaDeLamina("${if (serio) "" else "📈 "}Más caro · ${diaCorto(it.dia)}", monto(it.montoMinor, m.moneda)) },
-                        m.diaMasBarato?.let { LineaDeLamina("${if (serio) "" else "📉 "}Más barato · ${diaCorto(it.dia)}", monto(it.montoMinor, m.moneda)) },
+                        m.diaMasCaro?.let { LineaDeLamina("📈 Más caro · ${diaCorto(it.dia)}", monto(it.montoMinor, m.moneda)) },
+                        m.diaMasBarato?.let { LineaDeLamina("📉 Más barato · ${diaCorto(it.dia)}", monto(it.montoMinor, m.moneda)) },
                     ),
                 )
             },
@@ -70,7 +70,7 @@ object ArmadoDeResumenFinal {
         val algunaPaso = conPrevisto.any { (it.promedioMinor ?: 0) > (it.previstoMinor ?: 0) }
         val lamina3 = Lamina(
             rotulo = "SU RITMO",
-            titular = "${r.gastos} gastos en ${if (r.dias == 1) "1 día" else "${r.dias} días"}${e("🧾")}",
+            titular = "${cuantos(r.gastos)} en ${if (r.dias == 1) "1 día" else "${r.dias} días"} 🧾",
             tarjetas = buildList {
                 add(TarjetaDeLamina("Gastaron por día, en promedio", conPromedio.map { LineaDeLamina(monto(it.promedioMinor!!, it.moneda), grande = true) }))
                 if (conPrevisto.isNotEmpty()) {
@@ -92,7 +92,7 @@ object ArmadoDeResumenFinal {
         val conTope = r.monedas.filter { it.usoDelTope != null }
         val lamina4 = Lamina(
             rotulo = rotulo,
-            titular = if (serio) "Gracias por anotar todo" else "Gracias por anotar todo${e("💸")}",
+            titular = "Gracias por anotar todo 💸",
             emojis = r.integrantes.map { it.emoji },
             tarjetas = listOf(
                 if (conTope.isNotEmpty()) {
@@ -112,7 +112,7 @@ object ArmadoDeResumenFinal {
                     TarjetaDeLamina("En total gastaron", r.monedas.map { LineaDeLamina(monto(it.totalMinor, it.moneda), grande = true) })
                 },
             ),
-            pie = if (serio) null else "¡Buen viaje de vuelta! 🚙",
+            pie = "¡Buen viaje de vuelta! 🚙",
         )
         return ResumenFinalEstado(listOf(lamina1, lamina2, lamina3, lamina4))
     }
