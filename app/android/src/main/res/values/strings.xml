@@ -285,7 +285,7 @@
     </plurals>
     <string name="buscar_titulo">Buscar</string>
     <string name="buscar_entrar">Buscar gastos</string>
-    <string name="buscar_campo">Buscar</string>
+    <string name="buscar_campo">Qué buscás</string>
     <string name="buscar_ayuda">Lugar, concepto, nota…</string>
     <string name="buscar_filtros">Filtros</string>
     <string name="buscar_categoria">Categoría</string>
@@ -297,10 +297,10 @@
     <string name="buscar_cualquier_dia">Cualquier día</string>
     <string name="buscar_limpiar">Limpiar todo</string>
     <string name="buscar_ocultar">Ocultar filtros</string>
-    <string name="buscar_mostrar">Mostrar filtros</string>
+    <string name="buscar_mostrar">Filtros</string>
     <plurals name="buscar_mostrar_con">
-        <item quantity="one">Mostrar filtros · %d elegido</item>
-        <item quantity="other">Mostrar filtros · %d elegidos</item>
+        <item quantity="one">Filtros (%d puesto)</item>
+        <item quantity="other">Filtros (%d puestos)</item>
     </plurals>
     <string name="buscar_pide">Escribí algo o elegí un filtro para buscar.</string>
     <string name="buscar_nada">No hay gastos con eso.</string>

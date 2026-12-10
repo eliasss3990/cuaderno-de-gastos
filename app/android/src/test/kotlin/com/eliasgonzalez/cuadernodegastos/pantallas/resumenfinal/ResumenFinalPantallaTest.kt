@@ -1,5 +1,18 @@
 package com.eliasgonzalez.cuadernodegastos.pantallas.resumenfinal
 
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.WindowCompat
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import android.app.Activity
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.Color
 import android.graphics.Bitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -65,5 +78,35 @@ class ResumenFinalPantallaTest {
         val a = CompartirLamina.guardar(app, bmp, 1)!!
         val b = CompartirLamina.guardar(app, bmp, 2)!!
         assertTrue(!a.exists() && b.exists() && b.length() > 0)
+    }
+
+    @Test
+    fun elTextoBlancoSeLeeSobreTodosLosFondosYSobreSusTarjetas() {
+        fun contraste(fondo: Color) = 1.05f / (fondo.luminance() + 0.05f)
+        for ((arriba, abajo) in FONDOS_DE_LAMINA) for (i in 0..10) {
+            val fondo = lerp(arriba, abajo, i / 10f)
+            assertTrue("fondo $fondo: ${contraste(fondo)}", contraste(fondo) >= 4.5f)
+            val tarjeta = VELO_DE_TARJETA.compositeOver(fondo)
+            assertTrue("tarjeta $tarjeta: ${contraste(tarjeta)}", contraste(tarjeta) >= 4.5f)
+        }
+    }
+
+    @Test
+    fun lasBarrasDelSistemaVanClarasMientrasSeVeYVuelvenAlSalirAunqueHayaDos() {
+        var cuantos by mutableStateOf(0)
+        lateinit var barras: WindowInsetsControllerCompat
+        compose.setContent {
+            val vista = LocalView.current
+            barras = remember { WindowCompat.getInsetsController((vista.context as Activity).window, vista).apply { isAppearanceLightStatusBars = true } }
+            TemaCuaderno { for (i in 0 until cuantos) key(i) { ResumenFinalPantalla(estado) } }
+        }
+        fun claras(): Boolean { compose.waitForIdle(); return !barras.isAppearanceLightStatusBars }
+        assertEquals(false, claras())
+        cuantos = 2
+        assertEquals(true, claras())
+        cuantos = 1
+        assertEquals(true, claras())
+        cuantos = 0
+        assertEquals(false, claras())
     }
 }

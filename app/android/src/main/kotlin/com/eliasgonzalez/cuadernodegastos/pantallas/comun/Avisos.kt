@@ -60,6 +60,9 @@ sealed interface AvisoDeGastos {
     /** Al vaciar, [quedaron] gastos no se pudieron eliminar. */
     data class NoSeVacio(val quedaron: Int) : AvisoDeGastos
 
+    /** Ofrece «Deshacer»: se ve más tiempo. */
+    val seDeshace: Boolean get() = this is Guardado || this is EnPapelera
+
     /** Salió mal: se dibuja en el tono de error. */
     val salioMal: Boolean get() = this == YaEliminado || this is LoRestauraron || this is VaciadaSalvoRestaurados || this == ViajeCerrado || this == NoSePudoDeshacer || this == NoSePudoRestaurar || this == NoSePudoEliminar || this is NoSeVacio
 }
@@ -73,6 +76,7 @@ class ControlDeAvisos(
     private val deshacerAlta: (String) -> Resultado?,
     /** Saca un gasto de la papelera (bloquea); null si no se pudo. */
     private val restaurar: (String) -> Resultado?,
+    private val duracionConDeshacer: Long = DURACION_CON_DESHACER,
 ) {
     private val _aviso = MutableStateFlow<AvisoDeGastos?>(null)
     val aviso: StateFlow<AvisoDeGastos?> = _aviso
@@ -82,7 +86,7 @@ class ControlDeAvisos(
         vencimiento?.cancel()
         _aviso.value = a
         vencimiento = alcance.launch {
-            delay(duracion)
+            delay(if (a.seDeshace) duracionConDeshacer else duracion)
             _aviso.value = null
         }
     }
@@ -123,6 +127,9 @@ class ControlDeAvisos(
     companion object {
         /** Cuánto se ve un aviso. */
         const val DURACION = 4_000L
+
+        /** Cuánto se ve uno con «Deshacer», en toda la app: hay que leerlo, decidir y llegar a tocarlo. */
+        const val DURACION_CON_DESHACER = 8_000L
     }
 }
 
@@ -137,9 +144,10 @@ class AvisosViewModel(
     restaurar: (viaje: String, gasto: String) -> Resultado?,
     duracion: Long = ControlDeAvisos.DURACION,
     hilo: CoroutineDispatcher = Dispatchers.IO,
+    duracionConDeshacer: Long = ControlDeAvisos.DURACION_CON_DESHACER,
 ) : ViewModel() {
     private var viaje = ""
-    private val control = ControlDeAvisos(viewModelScope, hilo, duracion, { deshacerAlta(viaje, it) }, { restaurar(viaje, it) })
+    private val control = ControlDeAvisos(viewModelScope, hilo, duracion, { deshacerAlta(viaje, it) }, { restaurar(viaje, it) }, duracionConDeshacer)
     val aviso: StateFlow<AvisoDeGastos?> = control.aviso
 
     fun mostrar(viaje: String, a: AvisoDeGastos) {
@@ -181,7 +189,7 @@ fun AvisoDeAbajo(aviso: AvisoDeGastos?, alDeshacer: () -> Unit, modifier: Modifi
     }
     AnimatedVisibility(visible = texto != null, modifier = modifier, enter = fadeIn() + slideInVertically { it / 2 }, exit = fadeOut()) {
         ultimoTexto?.let {
-            val conDeshacer = ultimo is AvisoDeGastos.Guardado || ultimo is AvisoDeGastos.EnPapelera
+            val conDeshacer = ultimo?.seDeshace == true
             AvisoBreve(
                 it, accion = if (conDeshacer) stringResource(R.string.hoy_deshacer) else null, alTocarAccion = alDeshacer,
                 salioMal = ultimo?.salioMal == true,

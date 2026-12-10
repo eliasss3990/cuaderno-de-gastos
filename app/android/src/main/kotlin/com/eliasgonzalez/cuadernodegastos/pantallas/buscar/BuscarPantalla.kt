@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
@@ -22,6 +23,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -63,18 +68,32 @@ data class AccionesDeBuscar(
 @Composable
 fun BuscarPantalla(estado: BuscarEstado, acciones: AccionesDeBuscar, criterios: CriteriosDeBusqueda = estado.criterios) {
     var eligiendoDia by rememberSaveable { mutableStateOf(false) }
-    // con muchos filtros los resultados quedan lejos: el panel se puede ocultar
-    var verFiltros by rememberSaveable { mutableStateOf(true) }
+    // cerrados al entrar y al escribir: abiertos, junto con el teclado, no dejan ver lo encontrado
+    var verFiltros by rememberSaveable { mutableStateOf(false) }
     val c = criterios
-    Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
+    val administradorDeFoco = LocalFocusManager.current
+    // quien toca «Buscar» quiere escribir: el campo toma el foco una sola vez (no al volver de un gasto, ni si ya llega con texto)
+    val foco = remember { FocusRequester() }
+    var yaEnfoco by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding().imePadding()) {
         BarraSuperior(stringResource(R.string.buscar_titulo), icono = IconoDeBarra.VOLVER, alTocarIcono = acciones.alVolver)
         LazyColumn(Modifier.weight(1f).fillMaxWidth().wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l)) {
             item {
                 Column(Modifier.padding(top = Tema.espacios.s), verticalArrangement = Arrangement.spacedBy(Tema.espacios.m)) {
-                    CampoDeTexto(stringResource(R.string.buscar_campo), c.texto, acciones.alCambiarTexto, ayuda = stringResource(R.string.buscar_ayuda), accion = ImeAction.Search)
+                    CampoDeTexto(
+                        stringResource(R.string.buscar_campo), c.texto,
+                        { if (it != c.texto) verFiltros = false; acciones.alCambiarTexto(it) },
+                        ayuda = stringResource(R.string.buscar_ayuda), accion = ImeAction.Search, pedidoDeFoco = foco,
+                    )
+                    // acá, junto al campo: antes de que la lista lo dibuje no hay a qué darle el foco
+                    LaunchedEffect(Unit) {
+                        if (!yaEnfoco && c.texto.isEmpty()) foco.requestFocus()
+                        yaEnfoco = true
+                    }
                     if (!verFiltros) {
                         val activos = c.categorias.size + c.autores.size + listOfNotNull(c.moneda, c.pago, c.dia).size
-                        TextButton({ verFiltros = true }, Modifier.heightIn(min = 48.dp)) {
+                        // al abrirlos se cierra el teclado, que si no los tapa
+                        TextButton({ administradorDeFoco.clearFocus(); verFiltros = true }, Modifier.heightIn(min = 48.dp)) {
                             Text(if (activos == 0) stringResource(R.string.buscar_mostrar) else pluralStringResource(R.plurals.buscar_mostrar_con, activos, activos), style = Tema.texto.fuerte, color = Tema.colores.principal)
                         }
                     } else Tarjeta(titulo = stringResource(R.string.buscar_filtros)) {
