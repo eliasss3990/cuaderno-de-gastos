@@ -2,6 +2,7 @@
 // Las partes viven en `partes/`.
 package com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto
 
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.rememberCuerpoListo
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.METODOS_DE_PAGO
@@ -91,6 +92,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.eliasgonzalez.cuadernodegastos.R
+import com.eliasgonzalez.cuadernodegastos.dominio.base.Dinero
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Moneda
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.AvisoDelTope
 import com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto.partes.MasDatos
@@ -138,6 +140,7 @@ private val altoDelAviso = 48.dp
 // apilado el teclado mide ~312 dp: con menos de 600 dp de alto no queda lugar para el formulario
 private const val ALTO_MINIMO_PARA_APILAR_EL_TECLADO = 600
 private val ANCHO_DEL_TECLADO_AL_LADO = 340.dp
+private const val LETRA_GRANDE = 1.3f
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -167,6 +170,18 @@ fun CargarGastoPantalla(estado: CargarGastoEstado, acciones: AccionesDeCargarGas
     // volver: primero cierra el teclado del monto (como el del sistema); recién con el teclado cerrado sale de la pantalla
     BackHandler(onBack = { if (montoActivo) montoActivo = false else cerrar() })
     LaunchedEffect(estado.errorDelMonto) { if (estado.errorDelMonto != null) montoActivo = true }
+    // con letra grande el teclado del monto deja muy poco formulario a la vista: se corre solo al ir a lo demás
+    // (al desplazar o al elegir) y vuelve tocando el monto
+    val letraGrande = LocalDensity.current.fontScale >= LETRA_GRANDE
+    // girado (poca altura) el teclado va a la derecha: apilado dejaría el formulario en 0 dp y cortaría la última fila de teclas
+    val ventana = LocalConfiguration.current
+    // solo girado: en vertical (aun con letra o pantalla grandes) el teclado apilado sigue siendo lo mejor
+    val alLado = ventana.screenHeightDp < ALTO_MINIMO_PARA_APILAR_EL_TECLADO && ventana.screenWidthDp > ventana.screenHeightDp
+    // al lado no le quita alto al formulario: ahí no hace falta correrlo
+    val seCorre = letraGrande && !alLado
+    val arrastrando by desplazamiento.interactionSource.collectIsDraggedAsState()
+    LaunchedEffect(arrastrando) { if (arrastrando && seCorre) montoActivo = false }
+    val alElegirOtroDato = { if (seCorre) montoActivo = false }
     val lugarALaVista = remember { BringIntoViewRequester() }
     val alcance = rememberCoroutineScope()
     val foco = LocalFocusManager.current
@@ -200,10 +215,6 @@ fun CargarGastoPantalla(estado: CargarGastoEstado, acciones: AccionesDeCargarGas
                 modifier = Modifier.fillMaxWidth().background(Tema.colores.principalSuave).padding(horizontal = Tema.espacios.l, vertical = Tema.espacios.s),
             )
         }
-        // girado (poca altura) el teclado va a la derecha: apilado dejaría el formulario en 0 dp y cortaría la última fila de teclas
-        val ventana = LocalConfiguration.current
-        // solo girado: en vertical (aun con letra o pantalla grandes) el teclado apilado sigue siendo lo mejor
-        val alLado = ventana.screenHeightDp < ALTO_MINIMO_PARA_APILAR_EL_TECLADO && ventana.screenWidthDp > ventana.screenHeightDp
         val anchoDelTeclado = minOf(ANCHO_DEL_TECLADO_AL_LADO, (ventana.screenWidthDp * 0.45f).dp)
         val armarTecladoDelMonto: @Composable (Boolean) -> Unit = { compacto ->
             TecladoDelMonto(conComa = (moneda?.decimales ?: 0) > 0, acciones.alTocarTecla, acciones.alBorrar, acciones.alBorrarTodo, alCerrar = { montoActivo = false }, compacto = compacto)
@@ -224,11 +235,11 @@ fun CargarGastoPantalla(estado: CargarGastoEstado, acciones: AccionesDeCargarGas
                     if (estado.categorias.size > 1) {
                         Text(stringResource(R.string.gasto_categoria), style = Tema.texto.etiqueta, color = Tema.colores.etiqueta, modifier = Modifier.padding(top = Tema.espacios.s))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
-                            for (c in estado.categorias) ChipDeOpcion(c.nombre, c.id == estado.categoria, { acciones.alElegirCategoria(c.id) }, emoji = c.emoji.ifBlank { null })
+                            for (c in estado.categorias) ChipDeOpcion(c.nombre, c.id == estado.categoria, { alElegirOtroDato(); acciones.alElegirCategoria(c.id) }, emoji = c.emoji.ifBlank { null })
                         }
                     }
                     Text(stringResource(R.string.gasto_pago), style = Tema.texto.etiqueta, color = Tema.colores.etiqueta, modifier = Modifier.padding(top = Tema.espacios.s))
-                    SelectorDePago(estado.metodo, acciones.alElegirMetodo, plegado = true)
+                    SelectorDePago(estado.metodo, { alElegirOtroDato(); acciones.alElegirMetodo(it) }, plegado = true)
                     // al escribir el lugar, que el campo y sus sugerencias queden arriba del botón (el teclado del sistema achica la pantalla)
                     Column(Modifier.bringIntoViewRequester(lugarALaVista), verticalArrangement = Arrangement.spacedBy(separacionDeCampos)) {
                         CampoDeTexto(stringResource(R.string.gasto_lugar), estado.lugar, acciones.alCambiarLugar, ayuda = stringResource(R.string.gasto_lugar_ayuda), mayusculas = true, accion = ImeAction.Done, largoMaximo = CORTO,
@@ -269,7 +280,13 @@ fun CargarGastoPantalla(estado: CargarGastoEstado, acciones: AccionesDeCargarGas
                         Text(stringResource(it), style = Tema.texto.aviso, color = Tema.colores.error, modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite })
                     }
                     BotonPrincipal(
-                        stringResource(if (estado.editando) R.string.gasto_guardar_cambios else R.string.gasto_guardar), { teclado?.hide(); foco.clearFocus(); acciones.alGuardar() },
+                        stringResource(if (estado.editando) R.string.gasto_guardar_cambios else R.string.gasto_guardar), {
+                            teclado?.hide(); foco.clearFocus()
+                            // sin monto se vuelve a él cada vez (el error ya puesto no cambia y no lo haría solo)
+                            // (la misma cuenta que usa el guardado: «0» o «0,» tampoco son un monto)
+                            if (moneda?.let { Dinero.minorEscrito(estado.montoTexto, it) } == null) { montoActivo = true; alcance.launch { desplazamiento.animateScrollTo(0) } }
+                            acciones.alGuardar()
+                        },
                         // editando sin cambios queda apagado (no hay nada que guardar)
                         habilitado = (!estado.editando || estado.hayCambios) && estado.comprobantes.none { it.preparando }, accion = estado.accion, textoEnCurso = stringResource(R.string.gasto_guardando),
                     )
@@ -279,7 +296,7 @@ fun CargarGastoPantalla(estado: CargarGastoEstado, acciones: AccionesDeCargarGas
                     // entra y sale deslizándose (lo de arriba no salta de golpe)
                     // mientras carga no se muestra (editando arranca cerrado: no aparece y se va)
                     androidx.compose.animation.AnimatedVisibility(conTeclado, enter = expandVertically(tween(200)), exit = shrinkVertically(tween(200))) {
-                        armarTecladoDelMonto(false)
+                        armarTecladoDelMonto(letraGrande)
                     }
                 }
             }

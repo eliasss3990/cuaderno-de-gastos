@@ -1,6 +1,7 @@
 // El teclado del monto: dígitos, coma (solo si la moneda tiene decimales) y borrar, con teclas grandes.
 package com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto.partes
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.border
@@ -78,7 +79,7 @@ fun TecladoDelMonto(conComa: Boolean, alTocar: (Char) -> Unit, alBorrar: () -> U
                     .border(1.dp, if (borrando) Tema.colores.principal else Tema.colores.bordeDeCampo, RoundedCornerShape(12.dp))
                     .combinedClickable(role = Role.Button, interactionSource = fuenteDeBorrar, indication = ripple(color = Tema.colores.principal), onClick = { vibrar.performHapticFeedback(HapticFeedbackType.TextHandleMove); alBorrar() }, onLongClick = { vibrar.performHapticFeedback(HapticFeedbackType.LongPress); alBorrarTodo() }).semantics { contentDescription = borrar },
                 contentAlignment = Alignment.Center,
-            ) { Text("⌫", fontSize = 26.sp, color = Tema.colores.tinta, modifier = Modifier.clearAndSetSemantics {}) }
+            ) { Text("⌫", fontSize = letraDeTecla(), color = Tema.colores.tinta, modifier = Modifier.clearAndSetSemantics {}) }
         }
     }
 }
@@ -94,5 +95,9 @@ private fun Tecla(texto: String, modifier: Modifier, alto: Dp, suave: Boolean = 
             .border(1.dp, if (apretada) Tema.colores.principal else Tema.colores.bordeDeCampo, RoundedCornerShape(12.dp))
             .clickable(role = Role.Button, interactionSource = fuente, indication = ripple(color = Tema.colores.principal), onClick = alTocar),
         contentAlignment = Alignment.Center,
-    ) { Text(texto, fontSize = 26.sp, color = Tema.colores.tinta) }
+    ) { Text(texto, fontSize = letraDeTecla(), color = Tema.colores.tinta) }
 }
+
+/** Los números ya son grandes: con letra grande quedan en un tamaño fijo, para que el teclado no tape el formulario. */
+@Composable
+private fun letraDeTecla() = with(LocalDensity.current) { if (fontScale >= 1.3f) 28.dp.toSp() else 26.sp }
