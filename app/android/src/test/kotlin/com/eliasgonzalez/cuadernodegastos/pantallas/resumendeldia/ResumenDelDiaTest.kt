@@ -13,7 +13,6 @@ import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.TotalDeHoy
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Viaje
 import com.eliasgonzalez.cuadernodegastos.ui.tema.TemaCuaderno
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,7 +29,6 @@ class ResumenDelDiaTest {
 
     private val pyg = Moneda("PYG", 0, "₲")
     private val viaje = Viaje("v", "B", "America/Asuncion", "2027-02-15", "2027-02-28", null, null)
-    private val frases = arrayOf("Frase uno", "Frase dos")
 
     private fun gasto(monto: Long, concepto: String) = GastoDeHoy(
         Gasto(id = "g", montoMinor = monto, moneda = "PYG", categoriaId = "otro", cuandoOcurrio = 0, diaImputado = "2027-02-18", concepto = concepto, lugar = null, metodoPago = null, aliasTarjeta = null, nota = null, eliminado = false, autor = "i1", sinConfirmar = false),
@@ -42,29 +40,22 @@ class ResumenDelDiaTest {
 
     @Test
     fun armaElTituloDelDiaLaCuentaYLasBarras() {
-        val e = ArmadoDeResumenDelDia.armar(resumen(4, personas = 3), serio = false, frases = frases)
-        assertEquals("Resumen del jueves", e.titulo)
+        val e = ArmadoDeResumenDelDia.armar(resumen(4, personas = 3))
+        assertEquals("Resumen del día", e.titulo)
         assertEquals("4 gastos · 3 personas anotaron", e.cuenta)
         assertEquals(listOf("₲\u00a0250.000 de ₲\u00a0290.000"), e.previstos.map { it.texto })
         assertEquals("Supermercado", e.masPesaron.single().titulo)
-        // la frase es siempre la misma para el mismo día
-        assertEquals(e.frase, ArmadoDeResumenDelDia.armar(resumen(4), false, frases).frase)
     }
 
     @Test
-    fun enSingularYConElModoSerioSinEmojiNiFrase() {
-        val e = ArmadoDeResumenDelDia.armar(resumen(1, personas = 1), serio = true, frases = frases)
-        assertEquals("1 gasto · 1 persona anotó", e.cuenta)
-        assertEquals("Resumen del día", e.titulo)
-        assertNull(e.emoji)
-        assertNull(e.frase)
+    fun conUnGastoYUnaPersonaVaEnSingular() {
+        assertEquals("1 gasto · 1 persona anotó", ArmadoDeResumenDelDia.armar(resumen(1, personas = 1)).cuenta)
     }
 
     @Test
     fun sinGastosHoyDiceQueNoHayYNoMuestraTarjetas() {
-        val e = ArmadoDeResumenDelDia.armar(resumen(0, 0, null), serio = false, frases = frases)
+        val e = ArmadoDeResumenDelDia.armar(resumen(0, 0, null))
         assertEquals(true, e.vacio)
-        assertNull(e.frase)
         compose.setContent { TemaCuaderno { ResumenDelDiaPantalla(e) } }
         compose.onNodeWithText("Hoy todavía no hay gastos anotados.").assertIsDisplayed()
         compose.onNodeWithText("HOY GASTARON").assertDoesNotExist()
@@ -72,7 +63,7 @@ class ResumenDelDiaTest {
 
     @Test
     fun muestraLasTresTarjetas() {
-        val e = ArmadoDeResumenDelDia.armar(resumen(4, 3), serio = false, frases = frases)
+        val e = ArmadoDeResumenDelDia.armar(resumen(4, 3))
         compose.setContent { TemaCuaderno { ResumenDelDiaPantalla(e) } }
         compose.onNodeWithText("HOY GASTARON").assertIsDisplayed()
         compose.onNodeWithText("CONTRA LO PREVISTO").assertIsDisplayed()

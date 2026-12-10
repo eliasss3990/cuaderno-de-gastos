@@ -62,7 +62,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.eliasgonzalez.cuadernodegastos.R
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.LocalModoSerio
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 
 /** Los fondos de las cuatro láminas (de arriba hacia abajo). El texto es blanco: todos tienen que dar al menos 4,5:1. */
@@ -187,8 +186,7 @@ private fun Tarjeta(t: TarjetaDeLamina) {
 @Composable
 fun ResumenFinalRuta(vm: CalculoDelViajeViewModel<ResumenFinalDelViaje>) {
     val d by vm.dato.collectAsState()
-    val serio = LocalModoSerio.current
-    val estado = remember(d.valor, serio) { d.valor?.let { ArmadoDeResumenFinal.armar(it, serio) } }
+    val estado = remember(d.valor) { d.valor?.let { ArmadoDeResumenFinal.armar(it) } }
     val contexto = LocalContext.current
     val titulo = stringResource(R.string.final_compartir_titulo)
     val fallo = stringResource(R.string.final_no_se_pudo_compartir)

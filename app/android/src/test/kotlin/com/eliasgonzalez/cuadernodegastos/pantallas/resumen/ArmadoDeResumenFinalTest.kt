@@ -9,7 +9,6 @@ import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.ResumenFinalDelViaje
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Viaje
 import com.eliasgonzalez.cuadernodegastos.pantallas.resumenfinal.ArmadoDeResumenFinal
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -24,7 +23,7 @@ class ArmadoDeResumenFinalTest {
 
     @Test
     fun hayCuatroLaminasYLosDiasNoCuentanFijosNiPreparacion() {
-        val l = ArmadoDeResumenFinal.armar(resumen(moneda(ContraLimite(531_000, 560_000))), serio = false).laminas
+        val l = ArmadoDeResumenFinal.armar(resumen(moneda(ContraLimite(531_000, 560_000)))).laminas
         assertEquals(4, l.size)
         assertEquals("BRASIL 2027 · 14 DÍAS", l[0].rotulo)
         assertTrue(l[0].titular.startsWith("Ustedes anotaron 143 gastos"))
@@ -37,7 +36,7 @@ class ArmadoDeResumenFinalTest {
 
     @Test
     fun siSePasaronDelTopeOdeLoPrevistoLoDice() {
-        val l = ArmadoDeResumenFinal.armar(resumen(moneda(ContraLimite(600_000, 560_000), promedio = 25_000)), serio = false).laminas
+        val l = ArmadoDeResumenFinal.armar(resumen(moneda(ContraLimite(600_000, 560_000), promedio = 25_000))).laminas
         assertTrue(l[0].tarjetas[0].nota!!.endsWith("se pasaron del tope"))
         assertEquals("Se pasaron de lo previsto", l[2].tarjetas[1].nota)
         assertEquals("Se pasaron del tope", l[3].tarjetas[0].titulo)
@@ -45,19 +44,10 @@ class ArmadoDeResumenFinalTest {
 
     @Test
     fun sinTopeNiPrevistoNoHayVeredictoNiTarjetaDePrevisto() {
-        val l = ArmadoDeResumenFinal.armar(resumen(moneda(null, previsto = null)), serio = false).laminas
+        val l = ArmadoDeResumenFinal.armar(resumen(moneda(null, previsto = null))).laminas
         assertEquals("con fijos y preparación", l[0].tarjetas[0].nota)
         assertEquals(1, l[2].tarjetas.size)
         assertEquals("En total gastaron", l[3].tarjetas[0].titulo)
-    }
-
-    @Test
-    fun conModoSerioNoHayEmojisNiFrasesGraciosas() {
-        val l = ArmadoDeResumenFinal.armar(resumen(moneda(ContraLimite(531_000, 560_000))), serio = true).laminas
-        assertEquals("Se anotaron 143 gastos", l[0].titular)
-        assertFalse(l[1].titular.contains("tranqui"))
-        assertEquals(null, l[3].pie)
-        assertFalse(l.any { it.titular.any { c -> Character.isSurrogate(c) } })
     }
 
     @Test
@@ -66,10 +56,26 @@ class ArmadoDeResumenFinalTest {
         val dentro = moneda(ContraLimite(531_000, 560_000))
         val pasada = dentro.copy(moneda = pyg, usoDelTope = ContraLimite(600, 500), totalMinor = 600)
         val r = ResumenFinalDelViaje(viaje, 143, 14, emptyList(), listOf(dentro, pasada))
-        val l = ArmadoDeResumenFinal.armar(r, serio = false).laminas
+        val l = ArmadoDeResumenFinal.armar(r).laminas
         assertEquals("con fijos y preparación", l[0].tarjetas[0].nota)
         assertEquals("Contra el tope", l[3].tarjetas[0].titulo)
         assertTrue(l[3].tarjetas[0].lineas[0].izquierda.endsWith("✓"))
         assertTrue(l[3].tarjetas[0].lineas[1].izquierda.endsWith("⛔"))
+    }
+
+    @Test
+    fun losTitulosLlevanSuEmojiYAlFinalHayDespedida() {
+        val l = ArmadoDeResumenFinal.armar(resumen(moneda(ContraLimite(531_000, 560_000)))).laminas
+        assertEquals("Ustedes anotaron 143 gastos 🎉", l[0].titular)
+        assertEquals("Del día más caro al más tranqui 📅", l[1].titular)
+        assertEquals("Gracias por anotar todo 💸", l[3].titular)
+        assertEquals("¡Buen viaje de vuelta! 🚙", l[3].pie)
+    }
+
+    @Test
+    fun conUnSoloGastoVaEnSingular() {
+        val l = ArmadoDeResumenFinal.armar(resumen(moneda(null)).copy(gastos = 1)).laminas
+        assertEquals("Ustedes anotaron 1 gasto 🎉", l[0].titular)
+        assertEquals(true, l[2].titular.startsWith("1 gasto en "))
     }
 }
