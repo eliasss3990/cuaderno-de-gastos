@@ -1,6 +1,7 @@
 // Piezas chicas de estado: el chip, el indicador de sincronización y el ícono redondo.
 package com.eliasgonzalez.cuadernodegastos.ui.componentes.estado
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.widthIn
@@ -130,11 +131,14 @@ fun ChipDeOpcion(
             horizontalArrangement = Arrangement.Center,
         ) {
             // un lugar fijo adelante (✓ al elegir, si no el emoji o vacío): el chip no cambia de ancho al elegirlo
-            Box(Modifier.padding(end = 6.dp).size(22.dp), contentAlignment = Alignment.Center) {
+            // en sp: el lugar y sus marcas crecen con la letra (si no, el emoji sale cortado). Los que se reparten el ancho
+            // no: le quitarían lugar al nombre, que se partiría
+            val (lugar, marca, circulo) = if (llenar && emoji == null) Triple(22.dp, 18.dp, 16.dp) else with(LocalDensity.current) { Triple(22.sp.toDp(), 18.sp.toDp(), 16.sp.toDp()) }
+            Box(Modifier.padding(end = 6.dp).size(lugar), contentAlignment = Alignment.Center) {
                 when {
-                    elegido -> Icon(Icons.Filled.Check, contentDescription = null, tint = Tema.colores.principal, modifier = Modifier.size(18.dp))
+                    elegido -> Icon(Icons.Filled.Check, contentDescription = null, tint = Tema.colores.principal, modifier = Modifier.size(marca))
                     emoji != null -> Text(emoji, style = Tema.texto.cuerpo, modifier = Modifier.clearAndSetSemantics {})
-                    else -> Box(Modifier.size(16.dp).border(1.5.dp, Tema.colores.bordeDeCampo, CircleShape))
+                    else -> Box(Modifier.size(circulo).border(1.5.dp, Tema.colores.bordeDeCampo, CircleShape))
                 }
             }
             Text(texto, style = Tema.texto.cuerpo.copy(fontWeight = if (elegido) FontWeight.SemiBold else FontWeight.Normal), color = if (elegido) Tema.colores.principal else Tema.colores.dato,
