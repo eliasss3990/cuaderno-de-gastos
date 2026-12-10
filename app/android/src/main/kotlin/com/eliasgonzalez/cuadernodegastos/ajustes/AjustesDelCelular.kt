@@ -13,34 +13,10 @@ class AjustesDelCelular(private val preferencias: SharedPreferences) {
         const val ARCHIVO = "ajustes"
         private const val UBICACION = "ubicacion"
         private const val SOLO_WIFI = "solo_wifi"
-        private const val MODO_SERIO = "modo_serio"
-        private const val VIBRAR = "vibrar_al_guardar"
     }
 
     private val _ubicacion = MutableStateFlow(preferencias.getBoolean(UBICACION, true))
     private val _soloWifi = MutableStateFlow(preferencias.getBoolean(SOLO_WIFI, false))
-
-    private val _modoSerio = MutableStateFlow(preferencias.getBoolean(MODO_SERIO, false))
-    private val _vibrar = MutableStateFlow(preferencias.getBoolean(VIBRAR, true))
-
-    /** Sin frases graciosas ni vibración (apagado por defecto). */
-    val modoSerio: StateFlow<Boolean> = _modoSerio
-
-    /** Una vibración suave al guardar un gasto (activo por defecto; el modo serio la apaga). */
-    val vibrarAlGuardar: StateFlow<Boolean> = _vibrar
-
-    /** Si hoy corresponde vibrar al guardar. */
-    fun vibra(): Boolean = _vibrar.value && !_modoSerio.value
-
-    fun modoSerio(valor: Boolean) {
-        preferencias.edit().putBoolean(MODO_SERIO, valor).apply()
-        _modoSerio.value = valor
-    }
-
-    fun vibrarAlGuardar(valor: Boolean) {
-        preferencias.edit().putBoolean(VIBRAR, valor).apply()
-        _vibrar.value = valor
-    }
 
     /** Tomar la ubicación en cada gasto (activo por defecto). */
     val ubicacion: StateFlow<Boolean> = _ubicacion

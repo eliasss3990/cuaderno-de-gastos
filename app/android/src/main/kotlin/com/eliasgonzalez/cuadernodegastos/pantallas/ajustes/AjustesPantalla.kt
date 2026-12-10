@@ -16,8 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Interruptor
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,8 +41,6 @@ data class AjustesEstado(
     /** El sistema dio permiso de ubicación a la app. */
     val permisoDeUbicacion: Boolean = false,
     val soloWifi: Boolean = false,
-    val modoSerio: Boolean = false,
-    val vibrar: Boolean = true,
     val version: String = "",
     /** Esta versión sabe buscar actualizaciones (la de desarrollo, no). */
     val sabeActualizar: Boolean = false,
@@ -55,8 +52,6 @@ data class AccionesDeAjustes(
     val alVolver: () -> Unit = {},
     val alCambiarUbicacion: (Boolean) -> Unit = {},
     val alCambiarSoloWifi: (Boolean) -> Unit = {},
-    val alCambiarModoSerio: (Boolean) -> Unit = {},
-    val alCambiarVibrar: (Boolean) -> Unit = {},
     val alAbrirAjustesDelSistema: () -> Unit = {},
     val alSincronizarAhora: () -> Unit = {},
     val alBuscarActualizacion: () -> Unit = {},
@@ -91,10 +86,6 @@ fun AjustesPantalla(estado: AjustesEstado, acciones: AccionesDeAjustes, soloLect
                     }
                     HorizontalDivider(color = Tema.colores.linea)
                     Fila(stringResource(R.string.ajustes_solo_wifi), estado.soloWifi, acciones.alCambiarSoloWifi, stringResource(R.string.ajustes_solo_wifi_detalle))
-                    HorizontalDivider(color = Tema.colores.linea)
-                    Fila(stringResource(R.string.ajustes_modo_serio), estado.modoSerio, acciones.alCambiarModoSerio, stringResource(R.string.ajustes_modo_serio_detalle))
-                    HorizontalDivider(color = Tema.colores.linea)
-                    Fila(stringResource(R.string.ajustes_vibrar), estado.vibrar, acciones.alCambiarVibrar, stringResource(if (estado.modoSerio) R.string.ajustes_vibrar_apagada_por_serio else R.string.ajustes_vibrar_detalle))
                 }
             }
             if (!soloLectura) miPerfil.perfil?.let { TarjetaMiPerfil(it, accionesDePerfil.alAbrir) }
@@ -130,10 +121,7 @@ private fun Fila(titulo: String, activo: Boolean, alCambiar: (Boolean) -> Unit, 
             Text(detalle, style = Tema.texto.aviso, color = Tema.colores.apagado)
         }
         // el toque lo recibe la fila entera
-        Switch(
-            activo, null,
-            colors = SwitchDefaults.colors(checkedTrackColor = Tema.colores.principal, checkedThumbColor = Tema.colores.superficie, uncheckedTrackColor = Tema.colores.linea, uncheckedThumbColor = Tema.colores.superficie, uncheckedBorderColor = Tema.colores.linea),
-        )
+        Interruptor(activo)
     }
 }
 

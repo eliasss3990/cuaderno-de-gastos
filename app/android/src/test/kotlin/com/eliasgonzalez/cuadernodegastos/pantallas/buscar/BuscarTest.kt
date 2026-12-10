@@ -1,5 +1,14 @@
 package com.eliasgonzalez.cuadernodegastos.pantallas.buscar
 
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -90,6 +99,8 @@ class BuscarTest {
         v.alTocarMoneda("PYG")
         assertEquals("₲ 5.000", v.estado.value.total)
         assertEquals(listOf("BRL", "PYG"), v.estado.value.monedas.map { it.id })
+        // se leen como en el resto de la app, no por su código
+        assertEquals(listOf("R$ Real", "₲ Guaraní"), v.estado.value.monedas.map { it.texto })
     }
 
     @Test
@@ -120,5 +131,55 @@ class BuscarTest {
         compose.onNodeWithText("2 gastos").assertExists()
         compose.onNodeWithText("Cena").performClick()
         assertEquals("018f3a6e-2000-7000-8000-000000000002", abierto)
+    }
+
+    @Test
+    fun alEntrarElCampoTieneElFocoYLosFiltrosEstanCerrados() {
+        val estado = vm().estado.value
+        compose.setContent { TemaCuaderno { BuscarPantalla(estado, AccionesDeBuscar()) } }
+        compose.onNode(hasSetTextAction()).assertIsFocused()
+        compose.onNodeWithText("Filtros").assertExists()
+        compose.onNodeWithText("Cómo se pagó").assertDoesNotExist()
+    }
+
+    @Test
+    fun siYaLlegaConTextoNoTomaElFoco() {
+        val estado = vm("porto").estado.value
+        compose.setContent { TemaCuaderno { BuscarPantalla(estado, AccionesDeBuscar()) } }
+        compose.onNode(hasSetTextAction()).assertIsNotFocused()
+    }
+
+    @Test
+    fun losFiltrosSeAbrenYSeCierranSolosAlEscribir() {
+        val v = vm()
+        compose.setContent {
+            val e by v.estado.collectAsState()
+            val c by v.criterios.collectAsState()
+            TemaCuaderno { BuscarPantalla(e, AccionesDeBuscar(alCambiarTexto = v::alCambiarTexto), c) }
+        }
+        compose.onNodeWithText("Filtros").performClick()
+        compose.onNodeWithText("Cómo se pagó").assertExists()
+        compose.onNode(hasSetTextAction()).performTextInput("porto")
+        compose.onNodeWithText("Cómo se pagó").assertDoesNotExist()
+        compose.onNodeWithText("2 gastos").assertIsDisplayed()
+    }
+
+    @Test
+    fun alVolverNoSeVuelveATomarElFocoYLosFiltrosQuedanComoEstaban() {
+        val estado = vm().estado.value
+        val restauracion = StateRestorationTester(compose)
+        restauracion.setContent { TemaCuaderno { BuscarPantalla(estado, AccionesDeBuscar()) } }
+        compose.onNodeWithText("Filtros").performClick()
+        restauracion.emulateSavedInstanceStateRestore()
+        compose.onNode(hasSetTextAction()).assertIsNotFocused()
+        compose.onNodeWithText("Cómo se pagó").assertExists()
+    }
+
+    @Test
+    fun laLupaDelTecladoSueltaElCampo() {
+        val estado = vm().estado.value
+        compose.setContent { TemaCuaderno { BuscarPantalla(estado, AccionesDeBuscar()) } }
+        compose.onNode(hasSetTextAction()).assertIsFocused().performImeAction()
+        compose.onNode(hasSetTextAction()).assertIsNotFocused()
     }
 }

@@ -31,6 +31,12 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import kotlinx.coroutines.launch
 import android.widget.Toast
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.runtime.Composable
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.ResumenFinalDelViaje
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.CalculoDelViajeViewModel
@@ -56,16 +62,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.eliasgonzalez.cuadernodegastos.R
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.LocalModoSerio
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 
-/** Los fondos de las cuatro láminas (de arriba hacia abajo). */
-private val fondos = listOf(
+/** Los fondos de las cuatro láminas (de arriba hacia abajo). El texto es blanco: todos tienen que dar al menos 4,5:1. */
+internal val FONDOS_DE_LAMINA = listOf(
     Color(0xFF245B7F) to Color(0xFF2E7D6B),
     Color(0xFF592B82) to Color(0xFF1F4E79),
     Color(0xFF1E7B3E) to Color(0xFF1F4E79),
-    Color(0xFFE8743B) to Color(0xFF5B2A86),
+    Color(0xFFB4532A) to Color(0xFF5B2A86),
 )
+
+/** El velo de las tarjetas: oscurece el fondo, así el texto blanco se lee mejor que sobre el fondo solo. */
+internal val VELO_DE_TARJETA = Color.Black.copy(alpha = 0.18f)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -74,6 +82,7 @@ fun ResumenFinalPantalla(estado: ResumenFinalEstado, alCompartir: suspend (Image
     val capas = estado.laminas.map { rememberGraphicsLayer() }
     val alcance = rememberCoroutineScope()
     val descripcion = stringResource(R.string.final_lamina_de, pager.currentPage + 1, estado.laminas.size)
+    BarrasDelSistemaClaras()
     Box(Modifier.fillMaxSize()) {
         HorizontalPager(pager, Modifier.fillMaxSize()) { i ->
             Box(Modifier.fillMaxSize()) {
@@ -83,7 +92,7 @@ fun ResumenFinalPantalla(estado: ResumenFinalEstado, alCompartir: suspend (Image
                         capas[i].record { this@drawWithContent.drawContent() }
                         drawLayer(capas[i])
                     },
-                ) { LaminaVista(estado.laminas[i], fondos[i % fondos.size]) }
+                ) { LaminaVista(estado.laminas[i], FONDOS_DE_LAMINA[i % FONDOS_DE_LAMINA.size]) }
                 Button(
                     onClick = { alcance.launch {
                         val imagen = runCatching { capas[i].toImageBitmap() }.getOrNull()
@@ -108,6 +117,29 @@ fun ResumenFinalPantalla(estado: ResumenFinalEstado, alCompartir: suspend (Image
     }
 }
 
+/** Cuántos resúmenes finales hay dibujados: en una transición pueden convivir dos, y las barras vuelven recién al irse el último. */
+private var resumenesALaVista = 0
+
+/** Sobre las láminas oscuras, la hora y los íconos del sistema van claros; al salir vuelven oscuros, como en toda la app. */
+@Composable
+private fun BarrasDelSistemaClaras() {
+    val vista = LocalView.current
+    DisposableEffect(vista) {
+        val barras = vista.context.actividad()?.window?.let { WindowCompat.getInsetsController(it, vista) }
+        resumenesALaVista++
+        barras?.isAppearanceLightStatusBars = false
+        barras?.isAppearanceLightNavigationBars = false
+        onDispose {
+            if (--resumenesALaVista == 0) {
+                barras?.isAppearanceLightStatusBars = true
+                barras?.isAppearanceLightNavigationBars = true
+            }
+        }
+    }
+}
+
+private tailrec fun Context.actividad(): Activity? = this as? Activity ?: (this as? ContextWrapper)?.baseContext?.actividad()
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LaminaVista(l: Lamina, fondo: Pair<Color, Color>) {
@@ -117,7 +149,7 @@ private fun LaminaVista(l: Lamina, fondo: Pair<Color, Color>) {
             .padding(start = Tema.espacios.l, end = Tema.espacios.l, top = Tema.espacios.xl + Tema.espacios.l, bottom = 56.dp + Tema.espacios.l * 2 + Tema.espacios.xl),
         verticalArrangement = Arrangement.spacedBy(Tema.espacios.m),
     ) {
-        Text(l.rotulo, style = TextStyle(fontSize = 14.sp, letterSpacing = 2.sp, color = Color.White.copy(alpha = 0.8f)))
+        Text(l.rotulo, style = TextStyle(fontSize = 14.sp, letterSpacing = 2.sp, color = Color.White))
         Text(l.titular, style = TextStyle(fontSize = 38.sp, lineHeight = 44.sp, fontWeight = FontWeight.Black, color = Color.White), modifier = Modifier.semantics { heading() })
         if (l.emojis.isNotEmpty()) {
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tema.espacios.m)) {
@@ -125,28 +157,28 @@ private fun LaminaVista(l: Lamina, fondo: Pair<Color, Color>) {
             }
         }
         for (t in l.tarjetas) Tarjeta(t)
-        l.pie?.let { Text(it, style = TextStyle(fontSize = 16.sp, fontWeight = if (l.tarjetas.isEmpty()) FontWeight.Bold else FontWeight.Normal, color = Color.White.copy(alpha = 0.9f))) }
+        l.pie?.let { Text(it, style = TextStyle(fontSize = 16.sp, fontWeight = if (l.tarjetas.isEmpty()) FontWeight.Bold else FontWeight.Normal, color = Color.White)) }
     }
 }
 
 @Composable
 private fun Tarjeta(t: TarjetaDeLamina) {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.14f)).padding(Tema.espacios.l),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(VELO_DE_TARJETA).padding(Tema.espacios.l),
         verticalArrangement = Arrangement.spacedBy(Tema.espacios.s),
     ) {
-        t.titulo?.let { Text(it, style = TextStyle(fontSize = 16.sp, color = Color.White.copy(alpha = 0.8f))) }
+        t.titulo?.let { Text(it, style = TextStyle(fontSize = 16.sp, color = Color.White)) }
         for (linea in t.lineas) {
             if (linea.derecha == null) {
                 Text(linea.izquierda, style = TextStyle(fontSize = if (linea.grande) 32.sp else 18.sp, fontWeight = if (linea.grande) FontWeight.Black else FontWeight.Bold, color = Color.White))
             } else {
                 Column {
-                    Text(linea.izquierda, style = TextStyle(fontSize = 15.sp, color = Color.White.copy(alpha = 0.85f)))
+                    Text(linea.izquierda, style = TextStyle(fontSize = 15.sp, color = Color.White))
                     Text(linea.derecha, style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White))
                 }
             }
         }
-        t.nota?.let { Text(it, style = TextStyle(fontSize = 15.sp, color = Color.White.copy(alpha = 0.85f))) }
+        t.nota?.let { Text(it, style = TextStyle(fontSize = 15.sp, color = Color.White)) }
     }
 }
 
@@ -154,8 +186,7 @@ private fun Tarjeta(t: TarjetaDeLamina) {
 @Composable
 fun ResumenFinalRuta(vm: CalculoDelViajeViewModel<ResumenFinalDelViaje>) {
     val d by vm.dato.collectAsState()
-    val serio = LocalModoSerio.current
-    val estado = remember(d.valor, serio) { d.valor?.let { ArmadoDeResumenFinal.armar(it, serio) } }
+    val estado = remember(d.valor) { d.valor?.let { ArmadoDeResumenFinal.armar(it) } }
     val contexto = LocalContext.current
     val titulo = stringResource(R.string.final_compartir_titulo)
     val fallo = stringResource(R.string.final_no_se_pudo_compartir)

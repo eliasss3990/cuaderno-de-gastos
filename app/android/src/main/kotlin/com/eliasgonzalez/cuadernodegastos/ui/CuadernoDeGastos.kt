@@ -7,9 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.collectAsState
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.LocalModoSerio
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
@@ -37,11 +34,9 @@ fun CuadernoDeGastos(invitacion: String? = null, alAtenderInvitacion: () -> Unit
         Inicio(viaje, viaje?.let { runCatching { leerAcceso(app, it) }.getOrNull() })
     } }
     val listo = inicio
-    val serio by app.ajustes.modoSerio.collectAsState()
     if (listo == null) {
         Box(Modifier.fillMaxSize().background(Tema.colores.fondo))
     } else {
-        // el modo serio llega a todos los textos con gracia
-        CompositionLocalProvider(LocalModoSerio provides serio) { Navegacion(listo.viaje, accesoInicial = listo.acceso, invitacion = invitacion, alAtenderInvitacion = alAtenderInvitacion) }
+        Navegacion(listo.viaje, accesoInicial = listo.acceso, invitacion = invitacion, alAtenderInvitacion = alAtenderInvitacion)
     }
 }

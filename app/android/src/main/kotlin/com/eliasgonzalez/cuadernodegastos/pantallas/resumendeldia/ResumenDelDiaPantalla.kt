@@ -20,7 +20,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -31,7 +30,6 @@ import com.eliasgonzalez.cuadernodegastos.R
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Nivel
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.ResumenDelDia
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.CalculoDelViajeViewModel
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.LocalModoSerio
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.BarraDeProgreso
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.BarraSuperior
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.IconoDeBarra
@@ -43,9 +41,7 @@ import com.eliasgonzalez.cuadernodegastos.ui.tema.colorDeLaEscala
 @Composable
 fun ResumenDelDiaRuta(vm: CalculoDelViajeViewModel<ResumenDelDia>, alVolver: () -> Unit) {
     val d by vm.dato.collectAsState()
-    val serio = LocalModoSerio.current
-    val frases = stringArrayResource(R.array.dia_frases)
-    val estado = remember(d.valor, serio) { d.valor?.let { ArmadoDeResumenDelDia.armar(it, serio, frases) } }
+    val estado = remember(d.valor) { d.valor?.let { ArmadoDeResumenDelDia.armar(it) } }
     Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
         BarraSuperior(stringResource(R.string.resumen_dia_barra), IconoDeBarra.VOLVER, alVolver)
         when {
@@ -65,9 +61,7 @@ fun ResumenDelDiaPantalla(e: ResumenDelDiaEstado) {
         verticalArrangement = Arrangement.spacedBy(Tema.espacios.m),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        e.emoji?.let { Text(it, fontSize = 56.sp) }
         Text(e.titulo, style = Tema.texto.tituloDeBarra, color = Tema.colores.tinta, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
-        e.frase?.let { Text(it, style = Tema.texto.cuerpo, color = Tema.colores.apagado, textAlign = TextAlign.Center) }
         if (e.vacio) {
             Text(stringResource(R.string.resumen_dia_vacio), style = Tema.texto.cuerpo, color = Tema.colores.apagado, textAlign = TextAlign.Center, modifier = Modifier.padding(top = Tema.espacios.l))
         } else {

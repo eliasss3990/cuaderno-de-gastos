@@ -199,21 +199,6 @@
     <string name="final_compartir_titulo">Compartir el resumen</string>
     <string name="final_no_se_pudo_compartir">No se pudo preparar la imagen. Probá de nuevo.</string>
     <string name="final_sin_gastos">Todavía no hay gastos para resumir.</string>
-    <string name="ajustes_modo_serio">Modo serio</string>
-    <string name="ajustes_modo_serio_detalle">Sin frases graciosas ni vibración</string>
-    <string name="ajustes_vibrar">Vibrar al guardar</string>
-    <string name="ajustes_vibrar_detalle">Una vibración suave después de guardar un gasto</string>
-    <string name="ajustes_vibrar_apagada_por_serio">Apagada por el modo serio</string>
-    <string-array name="frases_de_guardado">
-        <item>¡Anotado! Quedó prolijo 🗒️ %s</item>
-        <item>Listo, quedó en el cuaderno ✏️ %s</item>
-        <item>¡Anotado! Una cosa menos para acordarse 🧠 %s</item>
-        <item>Guardado con cariño 💛 %s</item>
-        <item>¡Eso es! Ya está en la lista 📒 %s</item>
-        <item>Anotadito, así no se pierde 🧾 %s</item>
-        <item>¡Hecho! El cuaderno lo tiene 📝 %s</item>
-        <item>Registrado, todo en orden 🧳 %s</item>
-    </string-array>
     <string name="perfil_titulo">Mi perfil</string>
     <string name="perfil_titulo_mayusculas">MI PERFIL</string>
     <string name="perfil_cambiar">Cambiar apodo, emoji y color</string>
@@ -237,11 +222,6 @@
     <string name="resumen_dia_no_se_pudo">No se pudo armar el resumen del día. Probá de nuevo.</string>
     <string name="resumen_dia_sin_viaje">Todavía no se bajó el viaje a este celular.</string>
     <string name="resumen_dia_ver">Ver el resumen del día</string>
-    <string-array name="dia_frases">
-        <item>¡Otro día anotado! La billetera suspira 💸</item>
-        <item>Día cerrado, cuentas claras 🧾</item>
-        <item>Todo anotado, a descansar 😴</item>
-    </string-array>
     <string name="historial_titulo">Historial</string>
     <string name="historial_sin_enviar">El servidor no aceptó este cambio</string>
     <string name="historial_ver">Ver historial</string>
@@ -285,7 +265,7 @@
     </plurals>
     <string name="buscar_titulo">Buscar</string>
     <string name="buscar_entrar">Buscar gastos</string>
-    <string name="buscar_campo">Buscar</string>
+    <string name="buscar_campo">Qué buscás</string>
     <string name="buscar_ayuda">Lugar, concepto, nota…</string>
     <string name="buscar_filtros">Filtros</string>
     <string name="buscar_categoria">Categoría</string>
@@ -297,10 +277,10 @@
     <string name="buscar_cualquier_dia">Cualquier día</string>
     <string name="buscar_limpiar">Limpiar todo</string>
     <string name="buscar_ocultar">Ocultar filtros</string>
-    <string name="buscar_mostrar">Mostrar filtros</string>
+    <string name="buscar_mostrar">Filtros</string>
     <plurals name="buscar_mostrar_con">
-        <item quantity="one">Mostrar filtros · %d elegido</item>
-        <item quantity="other">Mostrar filtros · %d elegidos</item>
+        <item quantity="one">Filtros (%d puesto)</item>
+        <item quantity="other">Filtros (%d puestos)</item>
     </plurals>
     <string name="buscar_pide">Escribí algo o elegí un filtro para buscar.</string>
     <string name="buscar_nada">No hay gastos con eso.</string>

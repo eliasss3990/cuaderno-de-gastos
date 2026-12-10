@@ -44,6 +44,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.delay
 import com.eliasgonzalez.cuadernodegastos.R
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.duracionDelAviso
+import android.view.accessibility.AccessibilityManager
 import com.eliasgonzalez.cuadernodegastos.dominio.adjuntos.AltaDeAdjunto
 import com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto.AccionesDeCargarGasto
 import com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto.CargarGastoEstado
@@ -61,10 +63,11 @@ fun Comprobantes(estado: CargarGastoEstado, acciones: AccionesDeCargarGasto) {
     // mientras se guarda no se agrega ni se quita nada
     val puede = !lleno && !estado.enviando
     // un aviso de que se quitó uno, y se va solo
-    // la clave incluye cuántos hay: un segundo quitado reinicia los 6 s
+    // la clave incluye cuántos hay: un segundo quitado reinicia la espera
+    val accesibilidad = LocalContext.current.getSystemService(AccessibilityManager::class.java)
     LaunchedEffect(estado.comprobanteQuitado, estado.comprobantes.size) {
         if (estado.comprobanteQuitado) {
-            delay(6_000)
+            delay(duracionDelAviso(accesibilidad, seDeshace = true))
             acciones.alVencerQuitar()
         }
     }

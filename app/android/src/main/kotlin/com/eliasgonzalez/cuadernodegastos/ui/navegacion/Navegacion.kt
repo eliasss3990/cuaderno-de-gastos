@@ -63,8 +63,6 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.ubicacion.Vista
 import com.eliasgonzalez.cuadernodegastos.pantallas.ubicacion.Eleccion
 import com.eliasgonzalez.cuadernodegastos.pantallas.ubicacion.AccionesDelMapa
 import androidx.compose.runtime.produceState
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import com.eliasgonzalez.cuadernodegastos.sincronizacion.Sincronizacion
 import com.eliasgonzalez.cuadernodegastos.dominio.operaciones.Resultado
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.PuntoDeArranque
@@ -144,9 +142,9 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.gastos.GastosPantalla
 import com.eliasgonzalez.cuadernodegastos.pantallas.gastos.AccionesDeGastos
 import com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto.GastoGuardado
 import com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto.CargarGastoEstado
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.ControlDeAvisos
 import kotlinx.coroutines.delay
 import com.eliasgonzalez.cuadernodegastos.R
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.duracionDelAviso
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -199,6 +197,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
             deshacerAlta = { viaje, id -> app.sincronizacion.registrar(viaje) { sinc -> CargaDeGastos.deshacerAlta(id, Ids.nuevo(), sinc.nuevaMarca()) } },
             restaurar = { viaje, id -> app.sincronizacion.registrar(viaje) { sinc -> CargaDeGastos.restaurar(id, Ids.nuevo(), sinc.nuevaMarca()) } },
             duracion = duracionDelAviso(accesibilidad),
+            duracionConDeshacer = duracionDelAviso(accesibilidad, seDeshace = true),
         )
     }
     val aviso by avisos.aviso.collectAsState()
@@ -286,7 +285,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
             LaunchedEffect(e.mensaje, e.hoja == null) {
                 if (e.mensaje != null && e.hoja == null) {
                     // con "Deshacer" hace falta tiempo para leer y decidir
-                    delay(duracionDelAviso(accesibilidadDeCategorias, if (e.mensaje == R.string.categoria_orden_cambiado) DURACION_CON_DESHACER else ControlDeAvisos.DURACION))
+                    delay(duracionDelAviso(accesibilidadDeCategorias, seDeshace = e.mensaje == R.string.categoria_orden_cambiado))
                     vm.alVencerElAviso()
                 }
             }
@@ -317,8 +316,6 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
             val contexto = LocalContext.current
             val ubicacion by app.ajustes.ubicacion.collectAsState()
             val soloWifi by app.ajustes.soloWifi.collectAsState()
-            val modoSerio by app.ajustes.modoSerio.collectAsState()
-            val vibrar by app.ajustes.vibrarAlGuardar.collectAsState()
             // se vuelve a mirar al volver de los ajustes del sistema, donde se pudo dar el permiso
             var permiso by remember { mutableStateOf(tienePermisoDeUbicacion(contexto)) }
             val ciclo = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
@@ -335,13 +332,11 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
             val perfilVm = viewModel { MiPerfilViewModel({ s1.lector(viaje) }, s1.cambios, { s1.credenciales(viaje)?.integrante }, { s1.guardarPlan(viaje, it) }) }
             val perfil by perfilVm.estado.collectAsState()
             AjustesPantalla(
-                AjustesEstado(ubicacion, permiso, soloWifi, modoSerio, vibrar, BuildConfig.VERSION_NAME, app.actualizador != null, espacio),
+                AjustesEstado(ubicacion, permiso, soloWifi, BuildConfig.VERSION_NAME, app.actualizador != null, espacio),
                 AccionesDeAjustes(
                     alLiberarEspacio = { alcanceDeAjustes.launch(Dispatchers.IO) { runCatching { app.sincronizacion.liberarEspacio() }; withContext(Dispatchers.Main) { revisado++ } } },
                     alVolver = { salirDe(nav, Rutas.AJUSTES) },
                     alCambiarUbicacion = { v -> app.ajustes.ubicacionActiva(v); app.ubicacion.alCambiarHabilitada(v) },
-                    alCambiarModoSerio = app.ajustes::modoSerio,
-                    alCambiarVibrar = app.ajustes::vibrarAlGuardar,
                     alCambiarSoloWifi = { v ->
                         app.ajustes.soloWifi(v)
                         // al apagarlo, lo que esperaba Wi-Fi se sube enseguida
@@ -465,7 +460,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
             val accesibilidadDeFijos = LocalContext.current.getSystemService(AccessibilityManager::class.java)
             LaunchedEffect(e.aviso) {
                 if (e.aviso != null) {
-                    delay(duracionDelAviso(accesibilidadDeFijos))
+                    delay(duracionDelAviso(accesibilidadDeFijos, seDeshace = e.aviso?.seDeshace == true))
                     vm.alVencerElAviso()
                 }
             }
@@ -671,7 +666,6 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
             var abriendoCarga by remember { mutableStateOf(false) }
             var atajoEnCurso by remember { mutableStateOf(false) }
             val contextoDeHoy = LocalContext.current
-            val vibrarAlGuardar = LocalHapticFeedback.current
             val cerradoAhora by cerradoDelViaje(app, viaje)
             var eligiendoViaje by rememberSaveable { mutableStateOf(false) }
             if (eligiendoViaje) {
@@ -730,7 +724,6 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
                                         r.first == null -> viajeCerrado = true
                                         else -> {
                                             avisos.mostrar(viaje, AvisoDeGastos.Guardado(r.first!!, r.second, null))
-                                            if (app.ajustes.vibra()) vibrarAlGuardar.performHapticFeedback(HapticFeedbackType.Confirm)
                                         }
                                     }
                                 } finally {
@@ -1091,13 +1084,10 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
             // con la ubicación apagada en Ajustes no se pide el permiso
             val ubicacionActiva by app.ajustes.ubicacion.collectAsState()
             if (ubicacionActiva) PedirPermisoDeUbicacion(app.ubicacion)
-            val vibrarAlGuardar = LocalHapticFeedback.current
             FormularioDeGasto(e, vm, alCerrar = { salirDe(nav, Rutas.CARGAR_GASTO) }) { g ->
                 // la pantalla de abajo (Hoy o Gastos) muestra el aviso con deshacer; solo si todavía está acá
                 if (nav.currentDestination?.route == Rutas.CARGAR_GASTO) {
                     avisos.mostrar(viaje, AvisoDeGastos.Guardado(g.id, g.monto, g.otroDia))
-                    // una vibración suave, ya guardado (con el modo serio, nada)
-                    if (app.ajustes.vibra()) vibrarAlGuardar.performHapticFeedback(HapticFeedbackType.Confirm)
                     nav.popBackStack()
                 }
             }
@@ -1357,19 +1347,6 @@ private fun FormularioDeGasto(e: CargarGastoEstado, vm: CargarGastoViewModel, al
         ),
     )
 }
-
-/** 4 s, o más si la accesibilidad del celular lo pide (antes de Android 10 no hay duración recomendada). */
-private fun duracionDelAviso(accesibilidad: AccessibilityManager, base: Long = ControlDeAvisos.DURACION): Long =
-    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-        accesibilidad.getRecommendedTimeoutMillis(
-            base.toInt(),
-            AccessibilityManager.FLAG_CONTENT_ICONS or AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_CONTROLS,
-        ).toLong()
-    } else {
-        base
-    }
-
-private const val DURACION_CON_DESHACER = 8_000L
 
 @Composable
 private fun estadoDelViajeVm(app: CuadernoApp, viaje: String): EstadoDelViajeViewModel {

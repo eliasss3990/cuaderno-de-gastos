@@ -1,5 +1,10 @@
 package com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto
 
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithTag
@@ -255,5 +260,74 @@ class CargarGastoPantallaTest {
         // el botón no vuelve a "Guardar gasto" mientras la pantalla se va (sería un parpadeo)
         compose.onNodeWithText("Guardando…").assertExists()
         compose.onNodeWithText("Guardar gasto").assertDoesNotExist()
+    }
+
+    private fun conLetra(escala: Float, tocado: MutableList<String> = mutableListOf()) = compose.setContent {
+        val d = LocalDensity.current
+        CompositionLocalProvider(LocalDensity provides Density(d.density, escala)) {
+            TemaCuaderno { CargarGastoPantalla(base, AccionesDeCargarGasto(alElegirCategoria = { tocado += it }, alElegirMetodo = { tocado += it })) }
+        }
+    }
+
+    @Test
+    fun conLetraGrandeElegirCategoriaCierraElTecladoDelMontoYLaEligeIgual() {
+        val tocado = mutableListOf<String>()
+        conLetra(2f, tocado)
+        compose.onNodeWithText("7").assertExists()
+        compose.onNodeWithText("Nafta").performScrollTo().performClick()
+        compose.onNodeWithText("7").assertDoesNotExist()
+        assertEquals(listOf("c2"), tocado)
+    }
+
+    @Test
+    fun conLetraGrandeElegirComoSePagoTambienLoCierra() {
+        conLetra(1.3f)
+        compose.onNodeWithText("Pix").performScrollTo().performClick()
+        compose.onNodeWithText("7").assertDoesNotExist()
+    }
+
+    @Test
+    fun conLetraGrandeDesplazarElFormularioCierraElTeclado() {
+        conLetra(2f)
+        compose.onNodeWithText("Nafta").performTouchInput { swipeUp(startY = centerY, endY = centerY - 400f) }
+        compose.onNodeWithText("7").assertDoesNotExist()
+        compose.onRoot().captureRoboImage("build/capturas/cargar-gasto-letra-grande.png")
+    }
+
+    @Test
+    fun conLetraNormalElTecladoSeQuedaAlElegirYAlDesplazar() {
+        conLetra(1f)
+        compose.onNodeWithText("Nafta").performClick()
+        compose.onNodeWithText("Pix").performScrollTo().performClick()
+        compose.onNodeWithText("Nafta").performScrollTo().performTouchInput { swipeUp(startY = centerY, endY = centerY - 400f) }
+        compose.onNodeWithText("7").assertExists()
+    }
+
+    @Test
+    fun sinMontoCadaVezQueSeTocaGuardarVuelveElTeclado() = vuelveElTecladoAlGuardarCon("")
+
+    @Test
+    fun conUnCeroEscritoTambienVuelveElTeclado() = vuelveElTecladoAlGuardarCon("0,")
+
+    private fun vuelveElTecladoAlGuardarCon(monto: String) {
+        // el error ya está puesto de un intento anterior: tocar de nuevo igual tiene que llevar al monto
+        compose.setContent {
+            val d = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(d.density, 2f)) {
+                TemaCuaderno { CargarGastoPantalla(base.copy(montoTexto = monto, errorDelMonto = com.eliasgonzalez.cuadernodegastos.R.string.gasto_monto_falta), AccionesDeCargarGasto()) }
+            }
+        }
+        compose.onNodeWithText("Nafta").performScrollTo().performClick()
+        compose.onNodeWithText("7").assertDoesNotExist()
+        compose.onNodeWithText("Guardar gasto").performClick()
+        compose.onNodeWithText("7").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w914dp-h411dp-xxhdpi")
+    fun girado_conLetraGrandeElTecladoDelCostadoNoSeCierraAlElegir() {
+        conLetra(1.3f)
+        compose.onNodeWithText("Nafta").performScrollTo().performClick()
+        compose.onNodeWithText("7").assertExists()
     }
 }

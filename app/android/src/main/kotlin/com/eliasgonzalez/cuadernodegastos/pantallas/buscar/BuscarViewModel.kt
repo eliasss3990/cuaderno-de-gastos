@@ -2,6 +2,7 @@
 package com.eliasgonzalez.cuadernodegastos.pantallas.buscar
 
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.METODOS_DE_PAGO
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.opcionDeMoneda
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Dinero
@@ -54,7 +55,7 @@ class BuscarViewModel(
             criterios = c,
             categorias = l.categorias().filter { !it.archivada || it.id in c.categorias || todos.any { g -> g.gasto.categoriaId == it.id } }.map { OpcionDeBusqueda(it.id, it.nombre, it.emoji) },
             integrantes = l.integrantes().map { OpcionDeBusqueda(it.id, it.apodo, it.emoji) },
-            monedas = monedas.keys.map { OpcionDeBusqueda(it, it) },
+            monedas = monedas.values.map { opcionDeMoneda(it).let { o -> OpcionDeBusqueda(o.codigo, o.texto) } },
             pagos = METODOS_DE_PAGO.map { OpcionDeBusqueda(it.codigo, it.texto) },
             diaLeido = c.dia?.let(ArmadoDeGastos::tituloDelDia),
             encontrados = r.gastos.map { ArmadoDeHoy.filaDe(it, monedas, zona) },

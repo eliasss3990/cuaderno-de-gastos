@@ -59,7 +59,7 @@ class CargarGastoViewModel(
     /** Los comprobantes ya preparados, que esperan a que el gasto se guarde. */
     private val listos = java.util.concurrent.ConcurrentHashMap<String, Preparado>()
 
-    /** El último quitado, por si se arrepiente (6 s); los anteriores ya se borraron. */
+    /** El último quitado, por si se arrepiente (mientras dura su aviso); los anteriores ya se borraron. */
     private var quitado: Pair<Comprobante, Preparado>? = null
 
     /** De a uno: una foto grande decodificada ocupa decenas de MB. */

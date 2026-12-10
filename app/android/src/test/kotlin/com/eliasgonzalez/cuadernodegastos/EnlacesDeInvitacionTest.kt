@@ -28,22 +28,22 @@ class EnlacesDeInvitacionTest {
     @Test
     fun losEnlacesDeInvitacionAbrenLaApp() {
         for (url in listOf(
-            "https://cuaderno.eliasg.uk/unirse#K7M49XQ2",
-            "https://cuaderno.eliasg.uk/unirse/#K7M49XQ2",
-            "https://cuaderno.eliasg.uk/unirse",
-            "cuaderno://unirse#K7M49XQ2",
+            "${Enlaces.SERVIDOR}/unirse#K7M49XQ2",
+            "${Enlaces.SERVIDOR}/unirse/#K7M49XQ2",
+            "${Enlaces.SERVIDOR}/unirse",
+            "${Enlaces.ESQUEMA}://unirse#K7M49XQ2",
         )) assertEquals(url, listOf("MainActivity"), abren(url))
     }
 
     @Test
     fun loQueNoEsUnaInvitacionNoAbreLaApp() {
         for (url in listOf(
-            "https://cuaderno.eliasg.uk/unirse.js",
-            "https://cuaderno.eliasg.uk/healthz",
-            "https://cuaderno.eliasg.uk/v1/trips",
+            "${Enlaces.SERVIDOR}/unirse.js",
+            "${Enlaces.SERVIDOR}/healthz",
+            "${Enlaces.SERVIDOR}/v1/trips",
             "https://ejemplo.com/unirse#K7M49XQ2",
-            "http://cuaderno.eliasg.uk/unirse#K7M49XQ2",
-            "cuaderno://otra",
+            "${Enlaces.SERVIDOR_CON_OTRO_ESQUEMA}/unirse#K7M49XQ2",
+            "${Enlaces.ESQUEMA}://otra",
         )) assertEquals(url, emptyList<String>(), abren(url))
     }
 
@@ -51,7 +51,7 @@ class EnlacesDeInvitacionTest {
     fun elMensajeQueSeComparteLlevaElEnlaceYElCodigoParaEscribir() {
         val enlace = enlaceDeInvitacion("K7M49XQ2")
         val texto = contexto.getString(R.string.invitar_mensaje, "Brasil 2027", codigoParaLeer("K7M49XQ2"), "mañana 10:00", enlace)
-        assertTrue(texto, texto.contains("https://cuaderno.eliasg.uk/unirse#K7M49XQ2"))
+        assertTrue(texto, texto.contains("${Enlaces.SERVIDOR}/unirse#K7M49XQ2"))
         assertTrue(texto, texto.contains("K7M4-9XQ2"))
         // el enlace que se comparte vuelve a dar el mismo código
         assertEquals("K7M49XQ2", codigoDeInvitacion(enlace))

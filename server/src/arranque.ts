@@ -277,12 +277,14 @@ export async function arrancar(
         : { periodo: { cadaMs: opciones.cadaMsDelBarrido } }
       ),
     });
-    app = construirApi({ servicio, sincronizacion, adjuntos, canal, registro, metricas, discoEnAlerta: almacenamiento.enAlerta, alEscribir: () => { huboEscritura = true; }, ...(config.versionMinima === undefined ? {} : { versionMinima: config.versionMinima }) });
+    app = construirApi({ servicio, sincronizacion, adjuntos, canal, registro, metricas, discoEnAlerta: almacenamiento.enAlerta, alEscribir: () => { huboEscritura = true; }, ...(config.versionMinima === undefined ? {} : { versionMinima: config.versionMinima }), ...(config.enlacesDeApp === undefined ? {} : { enlacesDeApp: config.enlacesDeApp }) });
+    // sin los datos de la app no hay página de invitación ni assetlinks.json: Android deja de verificar los enlaces sin ningún error visible
+    if (config.enlacesDeApp === undefined) registro.warn("enlaces_de_app_sin_configurar", { rutas: "/unirse, /unirse.js y /.well-known/assetlinks.json dan 404" });
     await app.listen({ port: config.puerto, host: "0.0.0.0" });
 
     const direccion = app.server.address();
     const puerto = typeof direccion === "object" && direccion !== null ? direccion.port : config.puerto;
-    registro.info("servidor_iniciado", { puerto, version_minima: config.versionMinima ?? "ninguna" });
+    registro.info("servidor_iniciado", { puerto, version_minima: config.versionMinima ?? "ninguna", enlaces_de_app: config.enlacesDeApp !== undefined });
     let detenido: Promise<void> | null = null;
     return {
       app,
