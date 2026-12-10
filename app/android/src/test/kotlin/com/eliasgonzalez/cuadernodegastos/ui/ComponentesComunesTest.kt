@@ -100,4 +100,9 @@ class ComponentesComunesTest {
             .filter { Regex("""for \(\w+ in METODOS_DE_PAGO\)|\$\{\w+\.simbolo\} \$\{""").containsMatchIn(it.readText()) }.map { it.name }
         assertEquals("usar SelectorDePago / opcionDeMoneda: $aMano", emptyList<String>(), aMano)
     }
+
+    @Test
+    fun elInterruptorSeDibujaSoloEnElComponenteComun() {
+        assertEquals(emptyList<String>(), usosFueraDe("ui/componentes/estado", Regex("""\bSwitch\(""")))
+    }
 }

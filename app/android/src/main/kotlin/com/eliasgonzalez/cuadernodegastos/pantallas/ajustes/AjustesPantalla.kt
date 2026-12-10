@@ -16,8 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Interruptor
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -130,10 +129,7 @@ private fun Fila(titulo: String, activo: Boolean, alCambiar: (Boolean) -> Unit, 
             Text(detalle, style = Tema.texto.aviso, color = Tema.colores.apagado)
         }
         // el toque lo recibe la fila entera
-        Switch(
-            activo, null,
-            colors = SwitchDefaults.colors(checkedTrackColor = Tema.colores.principal, checkedThumbColor = Tema.colores.superficie, uncheckedTrackColor = Tema.colores.linea, uncheckedThumbColor = Tema.colores.superficie, uncheckedBorderColor = Tema.colores.linea),
-        )
+        Interruptor(activo)
     }
 }
 

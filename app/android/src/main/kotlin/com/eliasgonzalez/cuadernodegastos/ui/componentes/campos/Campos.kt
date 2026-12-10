@@ -148,6 +148,8 @@ fun CampoDeTexto(
             keyboardActions = KeyboardActions(
                 onNext = { if (alSiguiente != null) { foco.clearFocus(); alSiguiente() } else foco.moveFocus(FocusDirection.Down) },
                 onDone = { foco.clearFocus() },
+                // la lupa del teclado lo cierra: la búsqueda ya se hizo mientras se escribía
+                onSearch = { foco.clearFocus() },
             ),
             value = enEdicion,
             onValueChange = {

@@ -144,9 +144,9 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.gastos.GastosPantalla
 import com.eliasgonzalez.cuadernodegastos.pantallas.gastos.AccionesDeGastos
 import com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto.GastoGuardado
 import com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto.CargarGastoEstado
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.ControlDeAvisos
 import kotlinx.coroutines.delay
 import com.eliasgonzalez.cuadernodegastos.R
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.duracionDelAviso
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -199,6 +199,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
             deshacerAlta = { viaje, id -> app.sincronizacion.registrar(viaje) { sinc -> CargaDeGastos.deshacerAlta(id, Ids.nuevo(), sinc.nuevaMarca()) } },
             restaurar = { viaje, id -> app.sincronizacion.registrar(viaje) { sinc -> CargaDeGastos.restaurar(id, Ids.nuevo(), sinc.nuevaMarca()) } },
             duracion = duracionDelAviso(accesibilidad),
+            duracionConDeshacer = duracionDelAviso(accesibilidad, seDeshace = true),
         )
     }
     val aviso by avisos.aviso.collectAsState()
@@ -286,7 +287,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
             LaunchedEffect(e.mensaje, e.hoja == null) {
                 if (e.mensaje != null && e.hoja == null) {
                     // con "Deshacer" hace falta tiempo para leer y decidir
-                    delay(duracionDelAviso(accesibilidadDeCategorias, if (e.mensaje == R.string.categoria_orden_cambiado) DURACION_CON_DESHACER else ControlDeAvisos.DURACION))
+                    delay(duracionDelAviso(accesibilidadDeCategorias, seDeshace = e.mensaje == R.string.categoria_orden_cambiado))
                     vm.alVencerElAviso()
                 }
             }
@@ -465,7 +466,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
             val accesibilidadDeFijos = LocalContext.current.getSystemService(AccessibilityManager::class.java)
             LaunchedEffect(e.aviso) {
                 if (e.aviso != null) {
-                    delay(duracionDelAviso(accesibilidadDeFijos))
+                    delay(duracionDelAviso(accesibilidadDeFijos, seDeshace = e.aviso?.seDeshace == true))
                     vm.alVencerElAviso()
                 }
             }
@@ -1357,19 +1358,6 @@ private fun FormularioDeGasto(e: CargarGastoEstado, vm: CargarGastoViewModel, al
         ),
     )
 }
-
-/** 4 s, o más si la accesibilidad del celular lo pide (antes de Android 10 no hay duración recomendada). */
-private fun duracionDelAviso(accesibilidad: AccessibilityManager, base: Long = ControlDeAvisos.DURACION): Long =
-    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-        accesibilidad.getRecommendedTimeoutMillis(
-            base.toInt(),
-            AccessibilityManager.FLAG_CONTENT_ICONS or AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_CONTROLS,
-        ).toLong()
-    } else {
-        base
-    }
-
-private const val DURACION_CON_DESHACER = 8_000L
 
 @Composable
 private fun estadoDelViajeVm(app: CuadernoApp, viaje: String): EstadoDelViajeViewModel {

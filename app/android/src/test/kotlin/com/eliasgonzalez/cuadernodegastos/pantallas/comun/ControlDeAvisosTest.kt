@@ -20,7 +20,7 @@ class ControlDeAvisosTest {
 
     @Test
     fun venceYUnoNuevoReemplazaAlAnteriorConSuPropioTiempo() {
-        val c = ControlDeAvisos(alcance, hilo, 4_000, { null }, { null })
+        val c = ControlDeAvisos(alcance, hilo, 4_000, { null }, { null }, duracionConDeshacer = 4_000)
         c.mostrar(AvisoDeGastos.Guardado("a", "₲ 1"))
         alcance.advanceTimeBy(3_000)
         c.mostrar(AvisoDeGastos.EnPapelera("b", "₲ 2"))
@@ -106,5 +106,23 @@ class ControlDeAvisosTest {
         c.alDeshacer()
         alcance.runCurrent()
         assertEquals(AvisoDeGastos.Restaurado("₲ 2"), c.aviso.value)
+    }
+
+    @Test
+    fun conDeshacerSeVeOchoSegundosYSinDeshacerCuatro() {
+        val c = ControlDeAvisos(alcance, hilo, ControlDeAvisos.DURACION, { null }, { null })
+        for (a in listOf(AvisoDeGastos.Guardado("a", "₲ 1"), AvisoDeGastos.EnPapelera("b", "₲ 2"))) {
+            c.mostrar(a)
+            alcance.advanceTimeBy(7_999)
+            alcance.runCurrent()
+            assertEquals(a, c.aviso.value)
+            alcance.advanceTimeBy(2)
+            alcance.runCurrent()
+            assertNull(c.aviso.value)
+        }
+        c.mostrar(AvisoDeGastos.Deshecho("₲ 1"))
+        alcance.advanceTimeBy(4_001)
+        alcance.runCurrent()
+        assertNull(c.aviso.value)
     }
 }
