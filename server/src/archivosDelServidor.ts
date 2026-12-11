@@ -2,10 +2,24 @@
 // Módulo chico a propósito: la administración lo importa sin cargar la API.
 
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { ErrorDeConfiguracion } from "./configuracion.js";
 import { leerPepper } from "./dominio/identidad/credenciales.js";
 
 export const NOMBRE_DE_LA_BASE = "cuaderno.db";
+
+/** Las instrucciones del asistente: un archivo del repositorio que viaja en la imagen junto al código compilado. */
+export function leerLasInstrucciones(): string {
+  const archivo = fileURLToPath(new URL("../asistente/instrucciones.md", import.meta.url));
+  let contenido: string;
+  try {
+    contenido = readFileSync(archivo, "utf8");
+  } catch (e) {
+    throw new ErrorDeConfiguracion(`no se pueden leer las instrucciones del asistente (${archivo}): ${(e as NodeJS.ErrnoException).code ?? "error"}`);
+  }
+  if (contenido.trim() === "") throw new ErrorDeConfiguracion(`las instrucciones del asistente están vacías (${archivo})`);
+  return contenido;
+}
 
 /** Un secreto del asistente: una sola palabra de 20 a 512 caracteres sin espacios. */
 const SECRETO_DEL_ASISTENTE = /^\S{20,512}$/;
