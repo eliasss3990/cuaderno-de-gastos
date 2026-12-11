@@ -1,4 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { InterruptorSqlite, PersonasSqlite } from "../../src/almacen/asistente/asistenteSqlite.js";
+import { RegistroDeHerramientas } from "../../src/dominio/asistente/herramientas/registro.js";
+import { HERRAMIENTAS_DE_VIAJES } from "../../src/dominio/asistente/herramientas/viajes.js";
+import { ClienteDeMentira } from "../ayudas/clienteDeMentira.js";
 import { entornoApi, VIAJE } from "../ayudas/entornoApi.js";
 
 describe("aviso de escrituras (para medir el disco solo cuando algo cambió)", () => {
@@ -16,5 +20,24 @@ describe("aviso de escrituras (para medir el disco solo cuando algo cambió)", (
     const sinToken = await e.app.inject({ method: "POST", url: `/v1/trips/${bueno.json<{ trip_id: string }>().trip_id}/invitations`, payload: {} });
     expect(sinToken.statusCode).toBe(401);
     expect(avisos).toBe(1);
+  });
+
+  it("lo del asistente (ligar una persona, consultar datos) no cuenta como escritura: no cambia lo que ocupa el servidor", async () => {
+    let avisos = 0;
+    const e = entornoApi({
+      alEscribir: () => (avisos += 1),
+      asistente: (db) => {
+        const interruptor = new InterruptorSqlite(db);
+        interruptor.fijar(true);
+        const personas = new PersonasSqlite(db);
+        return { personas, interruptor, cliente: new ClienteDeMentira(), publicar: async () => true, ahora: () => 1, interno: { secreto: "secreto-0123456789-0123456789", herramientas: new RegistroDeHerramientas(HERRAMIENTAS_DE_VIAJES), lector: { vista: () => null }, personas, interruptor, ahora: () => 1 } };
+      },
+    });
+    const { token } = await e.crearViaje();
+    const antes = avisos;
+    const ligar = await e.app.inject({ method: "PUT", url: "/v1/asistente/persona", headers: e.con(token, { "x-persona": "A".repeat(43) }) });
+    const consulta = await e.app.inject({ method: "POST", url: "/interno/asistente/herramientas", headers: { authorization: "Bearer secreto-0123456789-0123456789" }, payload: { usuario: "a".repeat(64), herramienta: "listar_viajes" } });
+    expect([ligar.statusCode, consulta.statusCode]).toEqual([204, 200]);
+    expect(avisos).toBe(antes);
   });
 });

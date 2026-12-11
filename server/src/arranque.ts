@@ -279,7 +279,7 @@ export async function arrancar(
       ),
     });
     // el asistente no frena el arranque: si el servicio que lo atiende no está, se reintenta de fondo
-    const asistente = config.asistente === undefined ? undefined : armarElAsistente(config.asistente, [], db, registro, Date.now);
+    const asistente = config.asistente === undefined ? undefined : armarElAsistente(config.asistente, db, registro, Date.now);
     if (asistente !== undefined) {
       temporizadores.push(() => asistente.publicador.detener());
       asistente.publicador.iniciar();

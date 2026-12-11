@@ -8,6 +8,7 @@ import type { ServicioDeIdentidad } from "../../dominio/identidad/servicioIdenti
 import { exigirDispositivo } from "../autenticacion.js";
 import { ErrorHttp } from "../errores.js";
 import { aSse, escribirYEsperar } from "./flujo.js";
+import { rutaInterna, type DependenciasInternas } from "./interno.js";
 
 export interface DependenciasDelAsistente {
   readonly personas: RepositorioDePersonas;
@@ -16,6 +17,8 @@ export interface DependenciasDelAsistente {
   /** Publica de nuevo la configuración cuando el servicio dice que la perdió. */
   readonly publicar: () => Promise<boolean>;
   readonly ahora: () => number;
+  /** Lo que atiende las consultas del servicio de atrás; sin esto no hay ruta interna (las pruebas del chat no la necesitan). */
+  readonly interno?: DependenciasInternas;
 }
 
 /** Lo que dice el texto del mensaje y lo que la app sabe en ese momento: tienen tope para que un cuerpo no crezca sin sentido. */
@@ -68,6 +71,7 @@ export function rutasDelAsistente(app: FastifyInstance, identidad: ServicioDeIde
     apagando = true;
     for (const control of activas) control.abort();
   });
+  if (dep.interno !== undefined) rutaInterna(app, dep.interno);
 
   /** La persona de este pedido; el dispositivo se liga a ella la primera vez. */
   const personaDelPedido = (request: FastifyRequest): string => {

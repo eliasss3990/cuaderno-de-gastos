@@ -79,7 +79,8 @@ describe("el asistente al arrancar el servidor", () => {
     const publicacion = m.servicio.pedidos.find((p) => p.metodo === "PUT")!;
     expect([publicacion.ruta, publicacion.autorizacion]).toEqual(["/v1/config", `Bearer ${CREDENCIAL}`]);
     const cuerpo = JSON.parse(publicacion.cuerpo) as Record<string, unknown>;
-    expect(cuerpo).toMatchObject({ url_herramientas: m.config.asistente!.urlDeHerramientas, modelo: "estandar", herramientas: [] });
+    expect(cuerpo).toMatchObject({ url_herramientas: m.config.asistente!.urlDeHerramientas, modelo: "estandar" });
+    expect((cuerpo["herramientas"] as { nombre: string }[]).map((h) => h.nombre)).toEqual(["listar_viajes", "plan_del_viaje"]);
     expect(String(cuerpo["instrucciones"])).toContain("Asistente de Cuaderno de Gastos");
     expect(String(cuerpo["version"])).toMatch(/^[0-9a-f]{16}$/);
     // el secreto de las herramientas es para verificar las llamadas de vuelta: no se publica
@@ -144,6 +145,25 @@ describe("el asistente al arrancar el servidor", () => {
     expect(enviado.autorizacion).toBe(`Bearer ${CREDENCIAL}`);
     expect(JSON.parse(enviado.cuerpo)).toEqual({ id_cliente: "m1", texto: "¿Cómo vamos?", datos: { integrante: "Ana" } });
     expect(await (await fetch(`${url}/v1/asistente/estado`, { headers: cabeceras })).json()).toEqual({ habilitado: true, persona_ligada: true });
+  });
+
+  it("el servicio consulta datos de vuelta con el secreto de las herramientas, y solo ve los viajes de esa persona", async () => {
+    const m = await montar();
+    const { url } = await m.arrancar();
+    const token = await crearViaje(url);
+    const db = abrirBase(join(m.datos, NOMBRE_DE_LA_BASE));
+    new InterruptorSqlite(db).fijar(true);
+    db.close();
+    // el celular liga su viaje a su persona; el servicio lo consulta por la huella de esa persona
+    await fetch(`${url}/v1/asistente/persona`, { method: "PUT", headers: { authorization: `Bearer ${token}`, "x-persona": SECRETO_DE_PERSONA } });
+    const consulta = (usuario: string, secreto = SECRETO_HERRAMIENTAS) =>
+      fetch(`${url}/interno/asistente/herramientas`, { method: "POST", headers: { authorization: `Bearer ${secreto}`, "content-type": "application/json" }, body: JSON.stringify({ usuario, id_turno: "t", id_llamada: "c", herramienta: "listar_viajes", parametros: {} }) });
+    const suyo = (await (await consulta(personaDe(SECRETO_DE_PERSONA))).json()) as { resultado: { viajes: { nombre: string }[] } };
+    expect(suyo.resultado.viajes.map((v) => v.nombre)).toEqual([VIAJE.nombre]);
+    expect(((await (await consulta(personaDe("Q".repeat(43)))).json()) as { resultado: { viajes: unknown[] } }).resultado.viajes).toEqual([]);
+    expect((await consulta(personaDe(SECRETO_DE_PERSONA), "otro-secreto-de-herramientas-123")).status).toBe(401);
+    // el secreto de la credencial no sirve para las herramientas, ni al revés
+    expect((await consulta(personaDe(SECRETO_DE_PERSONA), CREDENCIAL)).status).toBe(401);
   });
 
   it("si el servicio olvidó la configuración (por ejemplo, se rotaron sus claves), el servidor la publica de nuevo y el mensaje sale", async () => {
