@@ -27,7 +27,13 @@ export async function borrarViaje(db: Database, tripId: string, dirAdjuntos: str
   if (!PREFIJOS_BORRABLES.some((p) => nombre.startsWith(p))) {
     throw new ErrorDeServicio("formato_invalido", `solo se borran viajes de prueba (nombre que empiece con ${PREFIJOS_BORRABLES.join(" o ")})`);
   }
-  const filas = db.transaction(() => TABLAS.reduce((total, tabla) => total + db.prepare(`DELETE FROM ${tabla} WHERE trip_id = ?`).run(tripId).changes, 0)).immediate();
+  const filas = db
+    .transaction(() => {
+      // de qué persona era cada dispositivo (asistente): se borra antes que `device`, que es de donde sale el viaje
+      const personas = db.prepare("DELETE FROM asistente_persona_dispositivo WHERE device_id IN (SELECT device_id FROM device WHERE trip_id = ?)").run(tripId).changes;
+      return TABLAS.reduce((total, tabla) => total + db.prepare(`DELETE FROM ${tabla} WHERE trip_id = ?`).run(tripId).changes, personas);
+    })
+    .immediate();
   // los archivos se borran después de confirmar: un archivo no se deshace con un rollback
   await rm(join(dirAdjuntos, tripId), { recursive: true, force: true });
   return filas;

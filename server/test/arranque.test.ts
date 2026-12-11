@@ -11,6 +11,7 @@ import { ErrorDeConfiguracion } from "../src/configuracion.js";
 import { RegistroDeMemoria } from "./ayudas/registroDeMemoria.js";
 import { jpeg } from "./ayudas/adjuntos.js";
 import { ENLACES_DE_PRUEBA, entornoApi, NUEVO, VIAJE } from "./ayudas/entornoApi.js";
+import { VOLVER_A_LA_VERSION_3 } from "./ayudas/esquemaViejo.js";
 
 const PEPPER_A = "a".repeat(64);
 const PEPPER_B = "b".repeat(64);
@@ -277,7 +278,7 @@ describe("arrancar", () => {
     await primero.servidor.detener();
     // la base vuelve a la versión 3 (antes de la tabla de parámetros y del tope de invitaciones)
     const vieja = new Database(join(e.datos, NOMBRE_DE_LA_BASE));
-    vieja.exec("DROP INDEX ix_invitation_pendiente; ALTER TABLE invitation DROP COLUMN por_administrador; DROP TABLE servidor_parametro; DROP TABLE alta_idempotente; DELETE FROM schema_migration WHERE version >= 4;");
+    vieja.exec(VOLVER_A_LA_VERSION_3);
     vieja.close();
     const respaldos = join(e.dir, "respaldos");
     mkdirSync(respaldos);
@@ -297,7 +298,7 @@ describe("arrancar", () => {
     expect(tercero.registro.entradas.some((x) => x.evento === "respaldo_premigracion")).toBe(false);
     await tercero.servidor.detener();
     const otra = new Database(join(e.datos, NOMBRE_DE_LA_BASE));
-    otra.exec("DROP INDEX ix_invitation_pendiente; ALTER TABLE invitation DROP COLUMN por_administrador; DROP TABLE servidor_parametro; DROP TABLE alta_idempotente; DELETE FROM schema_migration WHERE version >= 4;");
+    otra.exec(VOLVER_A_LA_VERSION_3);
     otra.close();
     const sinCarpeta = await levantar(e);
     expect(sinCarpeta.registro.entradas.filter((x) => x.evento === "migracion_sin_respaldo").map((x) => x.nivel)).toEqual(["warn"]);

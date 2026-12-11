@@ -174,6 +174,19 @@ export const MIGRACIONES: readonly Migracion[] = [
       CREATE INDEX ix_alta_hora ON alta_idempotente(creada_en);
     `,
   },
+  {
+    version: 6,
+    sql: `
+      -- De qué persona es cada dispositivo (asistente). La persona es la huella de un secreto que genera el celular; un dispositivo
+      -- es de una sola. Sin clave foránea a device, como member_id: si el viaje se borra, la fila queda y no se encuentra al unir.
+      CREATE TABLE asistente_persona_dispositivo (
+        device_id  TEXT    PRIMARY KEY,
+        persona    TEXT    NOT NULL CHECK (length(persona) = 64 AND length(CAST(persona AS BLOB)) = 64 AND persona NOT GLOB '*[^0-9a-f]*'),
+        creado_en  INTEGER NOT NULL
+      ) STRICT;
+      CREATE INDEX ix_asistente_persona ON asistente_persona_dispositivo(persona);
+    `,
+  },
 ];
 
 export const VERSION_ACTUAL = MIGRACIONES[MIGRACIONES.length - 1]?.version ?? 0;
