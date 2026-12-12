@@ -124,3 +124,57 @@ describe("los datos de la app para la página de invitación y assetlinks", () =
   });
 });
 
+
+describe("leerConfiguracion: el asistente", () => {
+  const ASISTENTE = {
+    ASISTENTE_URL: "http://asistente:8095",
+    ASISTENTE_CREDENCIAL_FILE: "/run/secrets/asistente_credencial",
+    ASISTENTE_SECRETO_HERRAMIENTAS_FILE: "/run/secrets/asistente_herramientas",
+    ASISTENTE_URL_HERRAMIENTAS: "http://cuaderno-server:8094/interno/asistente/herramientas",
+    ASISTENTE_PERFIL: "estandar",
+  };
+
+  it("sin ninguna variable del asistente, no hay asistente", () => {
+    expect(leerConfiguracion(BASE).asistente).toBeUndefined();
+  });
+
+  it("con todas, lee el asistente; los secretos se piden como archivos, nunca como valores", () => {
+    expect(leerConfiguracion({ ...BASE, ...ASISTENTE }).asistente).toEqual({
+      url: "http://asistente:8095",
+      archivoCredencial: "/run/secrets/asistente_credencial",
+      archivoSecretoDeHerramientas: "/run/secrets/asistente_herramientas",
+      urlDeHerramientas: "http://cuaderno-server:8094/interno/asistente/herramientas",
+      perfil: "estandar",
+    });
+  });
+
+  it("recorta los espacios y una dirección con barra final queda sin ella", () => {
+    const a = leerConfiguracion({ ...BASE, ...ASISTENTE, ASISTENTE_URL: "  http://asistente:8095/  ", ASISTENTE_PERFIL: " estandar " }).asistente;
+    expect(a?.url).toBe("http://asistente:8095");
+    expect(a?.perfil).toBe("estandar");
+  });
+
+  it("los datos del asistente van juntos: si falta uno, dice cuál", () => {
+    for (const nombre of Object.keys(ASISTENTE)) {
+      const { [nombre]: _quitado, ...resto } = ASISTENTE as Record<string, string>;
+      const m = mensaje({ ...BASE, ...resto });
+      expect(m, nombre).toContain(nombre === "ASISTENTE_URL" ? "sin ASISTENTE_URL" : `falta ${nombre}`);
+    }
+  });
+
+  it("las direcciones tienen que ser http o https, sin usuario ni clave, y no repiten lo que llegó", () => {
+    for (const mala of ["asistente:8095", "ftp://asistente", "http://usuario:clave@asistente:8095", "http://:solo-clave@asistente:8095", "javascript:alert(1)", "http://"]) {
+      const m = mensaje({ ...BASE, ...ASISTENTE, ASISTENTE_URL: mala });
+      expect(m, mala).toContain("ASISTENTE_URL debe ser una dirección http o https sin usuario ni clave");
+      expect(m).not.toContain("clave@");
+      expect(m).not.toContain("solo-clave");
+    }
+    expect(mensaje({ ...BASE, ...ASISTENTE, ASISTENTE_URL_HERRAMIENTAS: "ftp://x" })).toContain("ASISTENTE_URL_HERRAMIENTAS debe ser una dirección http o https sin usuario ni clave");
+  });
+
+  it("el perfil es un nombre simple", () => {
+    for (const malo of ["con espacio", "a/b", "x".repeat(101), "ñ"]) {
+      expect(mensaje({ ...BASE, ...ASISTENTE, ASISTENTE_PERFIL: malo }), malo).toContain("ASISTENTE_PERFIL no es un nombre de perfil");
+    }
+  });
+});

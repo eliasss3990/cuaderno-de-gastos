@@ -11,6 +11,7 @@ WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
+COPY asistente ./asistente
 COPY package.json ./
 HEALTHCHECK --interval=30s --timeout=5s CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||8094)+'/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 USER node

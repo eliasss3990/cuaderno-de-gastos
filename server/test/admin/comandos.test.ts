@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { abrirBase } from "../../src/almacen/base/base.js";
 import { servicioDeIdentidadSobre } from "../../src/almacen/identidad/servicioSqlite.js";
-import { ejecutar, ErrorDeUso, leerArgumentos } from "../../src/admin/comandos.js";
+import { AYUDA, ejecutar, ErrorDeUso, leerArgumentos } from "../../src/admin/comandos.js";
+import { PersonasSqlite } from "../../src/almacen/asistente/asistenteSqlite.js";
 import { ErrorDeServicio, type DatosCrearViaje } from "../../src/dominio/identidad/servicioIdentidad.js";
 
 const PEPPER = Uint8Array.from({ length: 32 }, (_, i) => i + 1);
@@ -131,5 +132,51 @@ describe("comandos", () => {
     const e = entorno();
     await expect(e.correr("revocar", "--dispositivo", "no-existe")).rejects.toThrow(expect.objectContaining({ codigo: "no_existe" }));
     await expect(e.correr("revocar")).rejects.toThrow(/falta --dispositivo/);
+  });
+});
+
+describe("asistente", () => {
+  it("se escribe como dos palabras y se lee como un comando", () => {
+    expect(leerArgumentos(["asistente", "activar"]).comando).toBe("asistente-activar");
+    expect(leerArgumentos(["asistente", "estado"]).comando).toBe("asistente-estado");
+    for (const malo of [["asistente"], ["asistente", "prender"], ["asistente", "--viaje", "x"], ["asistente", "activar", "ya"]]) {
+      expect(() => leerArgumentos(malo), malo.join(" ")).toThrow(ErrorDeUso);
+    }
+  });
+
+  it("nace apagado, se activa y se desactiva, y cada paso lo dice", async () => {
+    const e = entorno();
+    expect(await e.correr("asistente", "estado")).toEqual(["asistente: apagado", "personas ligadas: 0 (dispositivos: 0)"]);
+    expect(await e.correr("asistente", "activar")).toEqual(["asistente: activado"]);
+    expect((await e.correr("asistente", "estado"))[0]).toBe("asistente: activado");
+    expect(await e.correr("asistente", "desactivar")).toEqual(["asistente: apagado"]);
+    expect((await e.correr("asistente", "estado"))[0]).toBe("asistente: apagado");
+  });
+
+  it("el estado cuenta las personas y sus dispositivos activos", async () => {
+    const e = entorno();
+    const a = e.servicio.crearViaje(DATOS);
+    const b = e.servicio.crearViaje({ ...DATOS, nombre: "Otro" });
+    const personas = new PersonasSqlite(e.db);
+    personas.ligar(a.deviceId, "a".repeat(64), 1);
+    personas.ligar(b.deviceId, "a".repeat(64), 2);
+    expect((await e.correr("asistente", "estado"))[1]).toBe("personas ligadas: 1 (dispositivos: 2)");
+  });
+
+  it("desligar libera un dispositivo para que pueda ligarse a otra persona (por ejemplo, tras reinstalar la app)", async () => {
+    const e = entorno();
+    const a = e.servicio.crearViaje(DATOS);
+    const personas = new PersonasSqlite(e.db);
+    personas.ligar(a.deviceId, "a".repeat(64), 1);
+    expect(leerArgumentos(["asistente", "desligar", "--dispositivo", a.deviceId]).comando).toBe("asistente-desligar");
+    expect(await e.correr("asistente", "desligar", "--dispositivo", a.deviceId)).toEqual([`dispositivo desligado: ${a.deviceId}`]);
+    expect(personas.personaDe(a.deviceId)).toBeUndefined();
+    expect(personas.ligar(a.deviceId, "b".repeat(64), 2)).toBe("ligado");
+    expect(await e.correr("asistente", "desligar", "--dispositivo", "no-esta")).toEqual(["ese dispositivo no estaba ligado: no-esta"]);
+    await expect(e.correr("asistente", "desligar")).rejects.toThrow(ErrorDeUso);
+  });
+
+  it("el comando de ayuda lo menciona", () => {
+    expect(AYUDA.some((l) => l.includes("asistente activar"))).toBe(true);
   });
 });

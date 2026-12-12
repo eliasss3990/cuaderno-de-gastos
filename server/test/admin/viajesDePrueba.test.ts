@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { borrarViaje } from "../../src/admin/borrarViaje.js";
 import { cargarEjemplo, MAX_OPERACIONES_DEL_EJEMPLO } from "../../src/admin/cargarEjemplo.js";
 import { verificarBase } from "../../src/admin/verificar.js";
+import { PersonasSqlite } from "../../src/almacen/asistente/asistenteSqlite.js";
 import { abrirBase } from "../../src/almacen/base/base.js";
 import { servicioDeIdentidadSobre } from "../../src/almacen/identidad/servicioSqlite.js";
 import type { DatosCrearViaje } from "../../src/dominio/identidad/servicioIdentidad.js";
@@ -71,6 +72,18 @@ describe("borrarViaje", () => {
     await borrarViaje(e.db, ejemplo.tripId, e.dir); // sin carpeta de adjuntos también funciona
     expect(e.filas(ejemplo.tripId)).toBe(0);
     expect(verificarBase(e.db)).toEqual([]);
+  });
+
+  it("también borra de qué persona eran sus dispositivos, sin tocar los de otro viaje", async () => {
+    const e = entorno();
+    const prueba = e.servicio.crearViaje({ ...DATOS, nombre: "humo-2026" });
+    const real = e.servicio.crearViaje({ ...DATOS, nombre: "Brasil 2027" });
+    const personas = new PersonasSqlite(e.db);
+    personas.ligar(prueba.deviceId, "a".repeat(64), 1);
+    personas.ligar(real.deviceId, "a".repeat(64), 1);
+    await borrarViaje(e.db, prueba.tripId, e.dir);
+    expect(personas.personaDe(prueba.deviceId)).toBeUndefined();
+    expect(personas.personaDe(real.deviceId)).toBe("a".repeat(64));
   });
 
   it("un viaje con un id que no es UUID no se borra aunque se llame humo- (el id arma una ruta): no sale de la carpeta", async () => {
