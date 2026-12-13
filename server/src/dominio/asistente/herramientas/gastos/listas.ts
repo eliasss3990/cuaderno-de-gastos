@@ -5,7 +5,7 @@ import { parsearHlc } from "../../../base/reloj.js";
 import type { DetalleDelViaje, GastoVisto } from "../../vista.js";
 import { dinero, PARAMETRO_VIAJE } from "../comun.js";
 import type { HerramientaDelAsistente } from "../tipos.js";
-import { elegirViajes, enPreparacion, filtrar, FILTROS_DE_LA_PAPELERA, PARAMETRO_VIAJE_O_TODOS, PARAMETROS_DE_FILTRO, type Item } from "./filtros.js";
+import { elegirViajes, enPreparacion, filtrar, FILTROS_DE_LA_PAPELERA, PARAMETRO_VIAJE_O_TODOS, PARAMETROS_DE_CERCANIA, PARAMETROS_DE_FILTRO, type Item } from "./filtros.js";
 import { filaDeGasto, integranteDe, monedaDe } from "./formato.js";
 import { PARAMETROS_DE_PAGINA, paginar } from "./paginas.js";
 
@@ -30,15 +30,14 @@ export const buscarGastos: HerramientaDelAsistente = {
   definicion: {
     nombre: "buscar_gastos",
     descripcion:
-      "Busca y lista gastos con todos sus datos (monto, categoría, concepto, lugar, método de pago, nota, quién lo cargó, ubicación). Se puede filtrar por días, moneda, categoría, integrante, método de pago, lugar, texto y monto, y buscar en todos los viajes con viaje «todos». " +
-      "Si no hay coincidencia exacta del texto, devuelve lo más parecido y lo dice (coincidencia: parcial o aproximada). Usala para encontrar un gasto, listar los más caros o ver qué se compró en un lugar. " +
-      "No sirve para sumar: para totales usá total_gastado o gastos_agrupados. Si hay más resultados que los mostrados, pedí la página siguiente o filtrá más.",
+      "Busca y lista gastos con todos sus datos; con viaje «todos», en todos. Sin coincidencia exacta del texto devuelve lo parecido y lo dice. Usala para encontrar un gasto, los más caros o qué se compró en un lugar. No sirve para sumar: usá total_gastado.",
     parametros: {
       type: "object",
       properties: {
         viaje: PARAMETRO_VIAJE_O_TODOS,
         ...PARAMETROS_DE_FILTRO,
-        orden: { type: "string", enum: ORDENES, description: "fecha_desc (por defecto: los más recientes primero), fecha_asc, monto_desc o monto_asc." },
+        ...PARAMETROS_DE_CERCANIA,
+        orden: { type: "string", enum: ORDENES, description: "Por defecto fecha_desc." },
         ...PARAMETROS_DE_PAGINA,
       },
       required: ["viaje"],
@@ -62,6 +61,7 @@ export const buscarGastos: HerramientaDelAsistente = {
         ...(v.todos ? {} : { viaje: { id: v.detalles[0]?.viaje.id, nombre: v.detalles[0]?.viaje.nombre } }),
         ...p.resumen,
         ...(r.coincidencia === null ? {} : { coincidencia: r.coincidencia }),
+        ...(r.sinUbicacion ? { sin_ubicacion: r.sinUbicacion } : {}),
         gastos: p.items,
       },
     };

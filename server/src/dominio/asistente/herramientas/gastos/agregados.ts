@@ -5,7 +5,8 @@ import { diaDeLaSemana, diaEnLaZona, diaSiguiente } from "../../../base/estadoVi
 import type { DetalleDelViaje, GastoVisto } from "../../vista.js";
 import { dinero, PARAMETRO_VIAJE } from "../comun.js";
 import type { HerramientaDelAsistente } from "../tipos.js";
-import { elegirViajes, filtrar, PARAMETRO_VIAJE_O_TODOS, PARAMETROS_DE_FILTRO, type Etapa, type Item } from "./filtros.js";
+import { elegirViajes, filtrar, PARAMETRO_VIAJE_O_TODOS, PARAMETROS_DE_CERCANIA, PARAMETROS_DE_FILTRO, type Etapa, type Item } from "./filtros.js";
+import { metrosEntre, puntoDe, type Punto } from "./distancia.js";
 import { categoriaDe, integranteDe, monedaDe, nombreDelMetodo, ORDEN_DE_METODOS } from "./formato.js";
 import { PARAMETROS_DE_PAGINA, paginar, TOPE_DE_FILAS } from "./paginas.js";
 import { normalizarBusqueda, normalizarLugar } from "./texto.js";
@@ -39,9 +40,8 @@ export const totalGastado: HerramientaDelAsistente = {
   definicion: {
     nombre: "total_gastado",
     descripcion:
-      "Suma exacta de los gastos, un total por moneda (nunca se mezclan monedas), con los mismos filtros que buscar_gastos. Por defecto cuenta el día a día del viaje (desde la fecha de inicio) y aparte informa lo gastado en preparación. Sin la papelera y sin los gastos fijos. " +
-      "Usala para «¿cuánto gastamos?», «¿cuánto en comida?», «¿cuánto gastó Mamá?». No lista los gastos: para verlos usá buscar_gastos; para comparar grupos usá gastos_agrupados.",
-    parametros: { type: "object", properties: { viaje: PARAMETRO_VIAJE_O_TODOS, ...PARAMETROS_DE_FILTRO }, required: ["viaje"], additionalProperties: false },
+      "Suma exacta, un total por moneda. Por defecto el día a día del viaje y aparte la preparación; sin papelera ni fijos. Usala para «¿cuánto gastamos?», «¿cuánto en comida?», «¿cuánto gastó Mamá?». No lista: usá buscar_gastos.",
+    parametros: { type: "object", properties: { viaje: PARAMETRO_VIAJE_O_TODOS, ...PARAMETROS_DE_FILTRO, ...PARAMETROS_DE_CERCANIA }, required: ["viaje"], additionalProperties: false },
   },
   ejecutar(parametros, contexto) {
     const v = elegirViajes(parametros, contexto, true);
@@ -52,20 +52,22 @@ export const totalGastado: HerramientaDelAsistente = {
     // sin filtro de etapa se dice también cuánto se gastó antes de empezar, que cuenta contra el tope pero no en el promedio diario
     const aparte = etapa === "viaje" && parametros["etapa"] === undefined ? filtrar(v.detalles, { ...parametros, etapa: "preparacion" }, { etapaPorDefecto: "preparacion", papelera: false, soloExactas: true }) : null;
     const prep = aparte === null || "error" in aparte ? [] : aparte.items;
+    const prepSinUbicacion = aparte === null || "error" in aparte ? 0 : (aparte.sinUbicacion ?? 0);
     return {
       resultado: {
         ...viajeDelResultado(v.detalles, v.todos),
         etapa,
         cantidad: r.items.length,
         totales: sumar(r.items),
-        ...(prep.length > 0 ? { en_preparacion: { cantidad: prep.length, totales: sumar(prep) } } : {}),
+        ...(prep.length > 0 || prepSinUbicacion > 0 ? { en_preparacion: { cantidad: prep.length, totales: sumar(prep), ...(prepSinUbicacion > 0 ? { sin_ubicacion: prepSinUbicacion } : {}) } } : {}),
         ...(r.hayParecidos && prep.length === 0 ? { aviso: SIN_EXACTAS } : {}),
+        ...(r.sinUbicacion ? { sin_ubicacion: r.sinUbicacion } : {}),
       },
     };
   },
 };
 
-const GRUPOS = ["dia", "categoria", "lugar", "integrante", "metodo_pago"] as const;
+const GRUPOS = ["dia", "categoria", "lugar", "integrante", "metodo_pago", "zona"] as const;
 type Grupo = (typeof GRUPOS)[number];
 
 interface DeGrupo {
@@ -74,7 +76,7 @@ interface DeGrupo {
 }
 
 /** Dentro de un viaje se agrupa por id, como la app; con «todos», por nombre (cada viaje tiene los suyos). */
-function grupoDe({ g, d }: Item, por: Grupo, todos: boolean): DeGrupo | null {
+function grupoDe({ g, d }: Item, por: Exclude<Grupo, "zona">, todos: boolean): DeGrupo | null {
   switch (por) {
     case "dia":
       return { clave: g.diaImputado, nombre: `${diaDeLaSemana(g.diaImputado)} ${g.diaImputado}` };
@@ -96,6 +98,45 @@ function grupoDe({ g, d }: Item, por: Grupo, todos: boolean): DeGrupo | null {
     case "metodo_pago":
       return g.metodoPago === null ? { clave: "", nombre: "Sin método" } : { clave: g.metodoPago, nombre: nombreDelMetodo(g.metodoPago) };
   }
+}
+
+const RADIO_DE_ZONA_M = 1000;
+
+/**
+ * A qué zona va cada gasto: en orden de hora, entra en la primera zona cuyo centro (el primer gasto de ella) esté a 1 km
+ * o menos; si no, abre una. Se llama como el lugar más repetido de la zona.
+ */
+function zonas(items: readonly Item[]): Map<GastoVisto, DeGrupo> {
+  const lista: { centro: Punto; gastos: GastoVisto[] }[] = [];
+  const salida = new Map<GastoVisto, DeGrupo>();
+  for (const { g, d } of [...items].reverse()) {
+    const punto = puntoDe(g, d.viaje.zonaHoraria);
+    if (punto === null) {
+      salida.set(g, { clave: "sin", nombre: "Sin ubicación" });
+      continue;
+    }
+    const zona = lista.find((z) => metrosEntre(z.centro, punto) <= RADIO_DE_ZONA_M);
+    if (zona === undefined) lista.push({ centro: punto, gastos: [g] });
+    else zona.gastos.push(g);
+  }
+  const nombres = lista.map((z) => {
+    const veces = new Map<string, { nombre: string; n: number }>();
+    for (const g of z.gastos) {
+      const clave = normalizarLugar(g.lugar ?? "");
+      if (clave !== "") veces.set(clave, { nombre: (g.lugar as string).trim(), n: (veces.get(clave)?.n ?? 0) + 1 });
+    }
+    return [...veces.values()].sort((a, b) => b.n - a.n)[0]?.nombre ?? "Zona sin nombre";
+  });
+  const repetidos = new Map<string, number>();
+  for (const n of nombres) repetidos.set(normalizarLugar(n), (repetidos.get(normalizarLugar(n)) ?? 0) + 1);
+  lista.forEach((z, i) => {
+    const base = nombres[i] as string;
+    // dos zonas con el mismo nombre (una «Shell» en cada ciudad) se distinguen por dónde están
+    const hayOtra = (repetidos.get(normalizarLugar(base)) ?? 0) > 1 || base === "Zona sin nombre";
+    const nombre = hayOtra ? `${base} (${z.centro.lat.toFixed(3)}, ${z.centro.lon.toFixed(3)})` : base;
+    for (const g of z.gastos) salida.set(g, { clave: `z${i}`, nombre });
+  });
+  return salida;
 }
 
 /** El último día vivido: hoy sin pasar el fin (salvo que se lo haya vuelto a poner en curso) ni el día en que se cerró a mano. */
@@ -121,15 +162,15 @@ export const gastosAgrupados: HerramientaDelAsistente = {
   definicion: {
     nombre: "gastos_agrupados",
     descripcion:
-      "Agrupa los gastos por día, categoría, lugar, integrante o método de pago y da, de cada grupo, la cantidad y el total por moneda con su porcentaje, del que más pesa al que menos (por día, en orden cronológico; por lugar, del más visitado). Mismos filtros que buscar_gastos; por defecto el día a día, sin la papelera ni los fijos. " +
-      "Usala para «¿en qué gastamos más?», «¿cuál fue el día más caro?», «¿cuánto gastó cada uno?», «¿dónde gastamos más?». Para ver los gastos de un grupo usá buscar_gastos con ese filtro.",
+      "Cantidad, total por moneda y porcentaje por grupo. Sin preparación (salvo por lugar), papelera ni fijos. Usala para «¿en qué gastamos más?» o «¿dónde?». Para ver los gastos de un grupo usá buscar_gastos.",
     parametros: {
       type: "object",
       properties: {
         viaje: PARAMETRO_VIAJE_O_TODOS,
-        por: { type: "string", enum: GRUPOS, description: "Cómo agrupar: dia, categoria, lugar, integrante o metodo_pago." },
+        por: { type: "string", enum: GRUPOS, description: "zona: a menos de 1 km." },
         ...PARAMETROS_DE_FILTRO,
-        ordenar_por_moneda: { type: "string", minLength: 2, maxLength: 8, description: "Con qué moneda ordenar los grupos (por defecto la que tiene más gastos). Los porcentajes se calculan por moneda." },
+        ...PARAMETROS_DE_CERCANIA,
+        ordenar_por_moneda: { type: "string", minLength: 2, maxLength: 8, description: "Moneda para ordenar." },
         ...PARAMETROS_DE_PAGINA,
       },
       required: ["viaje", "por"],
@@ -145,8 +186,9 @@ export const gastosAgrupados: HerramientaDelAsistente = {
     if ("error" in r) return r;
     const grupos = new Map<string, { nombre: string; items: Item[]; reciente: number }>();
     let sinDato = 0;
+    const porZona = por === "zona" ? zonas(r.items) : null;
     for (const item of r.items) {
-      const k = grupoDe(item, por, v.todos);
+      const k = por === "zona" ? (porZona?.get(item.g) ?? null) : grupoDe(item, por, v.todos);
       if (k === null) {
         sinDato += 1;
         continue;
@@ -186,6 +228,7 @@ export const gastosAgrupados: HerramientaDelAsistente = {
         ...p.resumen,
         ...(sinDato > 0 && por === "lugar" ? { sin_lugar: sinDato } : {}),
         ...(r.hayParecidos ? { aviso: SIN_EXACTAS } : {}),
+        ...(r.sinUbicacion ? { sin_ubicacion: r.sinUbicacion } : {}),
         grupos: p.items,
       },
     };

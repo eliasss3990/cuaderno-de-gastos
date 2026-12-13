@@ -4,6 +4,7 @@ import type { ContextoDeHerramienta, Esquema } from "../tipos.js";
 import type { DetalleDelViaje, GastoVisto } from "../../vista.js";
 import { PARAMETRO_VIAJE, viajeDe } from "../comun.js";
 import { categoriaDe, METODOS_DE_PAGO, monedaDe } from "./formato.js";
+import { metrosEntre, puntoDe, type Punto } from "./distancia.js";
 import { aProximadamente, normalizarBusqueda, normalizarLugar } from "./texto.js";
 
 export type Etapa = "viaje" | "preparacion" | "ambas";
@@ -11,22 +12,32 @@ export type Coincidencia = "exacta" | "parcial" | "aproximada";
 
 const DIA = { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" } as const;
 
-export const PARAMETRO_VIAJE_O_TODOS: Esquema = { ...PARAMETRO_VIAJE, description: "Id del viaje (de listar_viajes) o «todos». Obligatorio." };
+export const PARAMETRO_VIAJE_O_TODOS: Esquema = { ...PARAMETRO_VIAJE, description: "Id del viaje o «todos»." };
 
 /** Los filtros, todos opcionales. Los montos se dan en la moneda de siempre (80 es R$ 80,00) y piden `moneda`. Descripciones cortas: se mandan en cada mensaje. */
 export const PARAMETROS_DE_FILTRO: Readonly<Record<string, Esquema>> = {
-  desde: { ...DIA, description: "Desde ese día (AAAA-MM-DD)." },
-  hasta: { ...DIA, description: "Hasta ese día, incluido." },
-  moneda: { type: "string", minLength: 2, maxLength: 8, description: "Código: PYG, BRL…" },
-  categoria: { type: "string", minLength: 1, maxLength: 100, description: "Nombre o id." },
-  integrante: { type: "string", minLength: 1, maxLength: 100, description: "Apodo o id de quien lo cargó." },
-  metodo_pago: { type: "string", enum: METODOS_DE_PAGO, description: "CREDITO y DEBITO son tarjetas; TRANSFERENCIA incluye QR." },
-  lugar: { type: "string", minLength: 1, maxLength: 200, description: "Parte del nombre." },
-  texto: { type: "string", minLength: 1, maxLength: 200, description: "Palabras a buscar en concepto, lugar, nota, alias y categoría." },
-  monto_min: { type: "number", minimum: 0, description: "En la moneda indicada (80 es 80). Requiere moneda." },
-  monto_max: { type: "number", minimum: 0, description: "Requiere moneda." },
-  monto_aprox: { type: "number", minimum: 0, description: "Entre el 90 % y el 110 %. Requiere moneda." },
-  etapa: { type: "string", enum: ["viaje", "preparacion", "ambas"], description: "preparacion es antes del inicio del viaje." },
+  desde: { ...DIA, description: "AAAA-MM-DD." },
+  hasta: { ...DIA, description: "Incluido." },
+  moneda: { type: "string", minLength: 2, maxLength: 8, description: "PYG, BRL…" },
+  categoria: { type: "string", minLength: 1, maxLength: 100 },
+  integrante: { type: "string", minLength: 1, maxLength: 100, description: "Quién lo cargó." },
+  metodo_pago: { type: "string", enum: METODOS_DE_PAGO, description: "TRANSFERENCIA incluye QR." },
+  lugar: { type: "string", minLength: 1, maxLength: 200, description: "Parte del nombre del local." },
+  texto: { type: "string", minLength: 1, maxLength: 200, description: "Palabras de concepto, lugar, nota o categoría." },
+  monto_min: { type: "number", minimum: 0, description: "Con moneda; 80 es 80." },
+  monto_max: { type: "number", minimum: 0 },
+  monto_aprox: { type: "number", minimum: 0, description: "±10 %." },
+  etapa: { type: "string", enum: ["viaje", "preparacion", "ambas"], description: "preparacion: antes del inicio." },
+};
+
+export const RADIO_POR_DEFECTO_M = 1000;
+
+/** «Cerca de»: un punto o un gasto de referencia. Van planos para que pesen poco. */
+export const PARAMETROS_DE_CERCANIA: Readonly<Record<string, Esquema>> = {
+  cerca_lat: { type: "number", minimum: -90, maximum: 90, description: "Con cerca_lon; punto aproximado." },
+  cerca_lon: { type: "number", minimum: -180, maximum: 180 },
+  cerca_del_gasto: { type: "string", minLength: 1, maxLength: 100, description: "Id de un gasto de referencia." },
+  radio_m: { type: "integer", minimum: 50, maximum: 50000, description: "Metros (1000)." },
 };
 
 /** Los filtros que tiene sentido ofrecer en la papelera. */
@@ -44,6 +55,8 @@ export interface ResultadoDeFiltrar {
   readonly coincidencia: Coincidencia | null;
   /** Se pidieron solo exactas, no hubo, pero sí algo parecido. */
   readonly hayParecidos: boolean;
+  /** Con un filtro de cercanía: cuántos quedaron fuera por no tener ubicación. */
+  readonly sinUbicacion?: number;
 }
 
 export interface OpcionesDeFiltro {
@@ -146,10 +159,32 @@ export function filtrar(detalles: readonly DetalleDelViaje[], p: Readonly<Record
     });
   }
 
-  if (!esTexto(p["texto"])) return { items, coincidencia: null, hayParecidos: false };
-  const r = buscarPorTexto(items, p["texto"]);
-  if (opciones.soloExactas === true && r.coincidencia !== null && r.coincidencia !== "exacta") return { items: [], coincidencia: null, hayParecidos: true };
+  const centro = centroPedido(detalles, p);
+  if (centro !== null && "error" in centro) return centro;
+  // el texto va primero: así «sin ubicación» cuenta solo los que además coinciden
+  let r: ResultadoDeFiltrar = esTexto(p["texto"]) ? buscarPorTexto(items, p["texto"]) : { items, coincidencia: null, hayParecidos: false };
+  if (centro !== null) {
+    const radio = esNumero(p["radio_m"]) ? p["radio_m"] : RADIO_POR_DEFECTO_M;
+    const conPunto = r.items.map((i) => ({ i, punto: puntoDe(i.g, i.d.viaje.zonaHoraria) }));
+    const cerca = conPunto.filter((x) => x.punto !== null && metrosEntre(centro, x.punto) <= radio).map((x) => x.i);
+    r = { ...r, items: cerca, sinUbicacion: conPunto.filter((x) => x.punto === null).length };
+  }
+  // para sumar, lo parecido no entra; y solo se avisa de los que además cumplen lo demás
+  if (opciones.soloExactas === true && r.coincidencia !== null && r.coincidencia !== "exacta") return { ...r, items: [], coincidencia: null, hayParecidos: r.items.length > 0 };
   return r;
+}
+
+function centroPedido(detalles: readonly DetalleDelViaje[], p: Readonly<Record<string, unknown>>): Punto | null | { readonly error: string } {
+  const [lat, lon, gasto] = [p["cerca_lat"], p["cerca_lon"], p["cerca_del_gasto"]];
+  const hayPunto = esNumero(lat) || esNumero(lon);
+  if (esTexto(gasto)) {
+    if (hayPunto) return { error: "Usá cerca_del_gasto o cerca_lat y cerca_lon, no los dos." };
+    const hallado = detalles.flatMap((d) => d.gastos.map((g) => ({ g, d }))).find((x) => x.g.id === gasto);
+    if (hallado === undefined) return { error: "No hay un gasto con ese id. Buscalo con buscar_gastos." };
+    return puntoDe(hallado.g, hallado.d.viaje.zonaHoraria) ?? { error: "De ese gasto no se sabe dónde se hizo (sin ubicación o cargado otro día): no sirve como referencia." };
+  }
+  if (!hayPunto) return p["radio_m"] === undefined ? null : { error: "radio_m va con cerca_del_gasto o con cerca_lat y cerca_lon." };
+  return esNumero(lat) && esNumero(lon) ? { lat, lon } : { error: "cerca_lat y cerca_lon van juntos." };
 }
 
 /** La búsqueda de la app (todas las palabras) y, si no hay nada, lo más parecido: alguna palabra, o una palabra con una letra distinta. */
