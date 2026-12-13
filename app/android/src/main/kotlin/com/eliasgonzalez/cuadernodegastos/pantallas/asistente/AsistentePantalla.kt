@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -89,6 +90,7 @@ fun AsistentePantalla(estado: AsistenteEstado, acciones: AccionesDelAsistente) {
                     if (falla.reintentable) ChipDeAccion(stringResource(R.string.asistente_reintentar), acciones.alReintentar)
                 }
             }
+            if (estado.noSeBorro) Text(stringResource(R.string.asistente_no_se_borro), style = Tema.texto.cuerpo, color = Tema.colores.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             if (estado.hayPendientes) Text(stringResource(R.string.asistente_sin_sincronizar), style = Tema.texto.chico, color = Tema.colores.apagado)
             CampoDeTexto(
                 stringResource(R.string.asistente_campo), borrador, { borrador = it },
@@ -120,6 +122,8 @@ private fun Conversado(estado: AsistenteEstado, acciones: AccionesDelAsistente, 
     LazyColumn(
         Modifier.fillMaxSize().wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l),
         state = lista,
+        // la última burbuja no queda pegada al campo
+        contentPadding = PaddingValues(vertical = Tema.espacios.m),
         reverseLayout = c.burbujas.isNotEmpty(),
         verticalArrangement = Arrangement.spacedBy(Tema.espacios.s, if (c.burbujas.isNotEmpty()) Alignment.Bottom else Alignment.Top),
     ) {

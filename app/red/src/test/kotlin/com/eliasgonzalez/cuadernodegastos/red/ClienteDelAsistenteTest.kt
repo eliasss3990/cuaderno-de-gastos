@@ -68,7 +68,7 @@ class ClienteDelAsistenteTest {
     }
 
     @Test
-    fun cadaPedidoLlevaElTokenLaPersonaYLaVersionYSinCuerpoNoHayContentType() {
+    fun cadaPedidoLlevaElTokenLaPersonaYLaVersionYLoQueCambiaVaComoJson() {
         estado = 204
         assertEquals(Respuesta.Bien(Unit), cliente.ligar())
         val p = recibido!!
@@ -76,10 +76,12 @@ class ClienteDelAsistenteTest {
         assertEquals("Bearer tok", p.cabeceras["Authorization"])
         assertEquals("secreto", p.cabeceras["X-persona"])
         assertEquals("1.2.0", p.cabeceras["X-app-version"])
-        assertNull(p.cabeceras["Content-type"])
+        // Android le pondría un tipo de formulario a un PUT sin cuerpo
+        assertEquals("application/json", p.cabeceras["Content-type"])
+        assertEquals("{}", p.cuerpo)
         assertEquals(Respuesta.Bien(Unit), cliente.borrarElChat())
         assertEquals("DELETE /v1/asistente/chat", "${recibido!!.metodo} ${recibido!!.ruta}")
-        assertNull(recibido!!.cabeceras["Content-type"])
+        assertEquals("application/json" to "{}", recibido!!.cabeceras["Content-type"] to recibido!!.cuerpo)
     }
 
     @Test

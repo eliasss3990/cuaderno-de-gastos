@@ -32,6 +32,7 @@ data class AsistenteEstado(
     val cargandoAnteriores: Boolean = false,
     /** Hay gastos en este celular que el asistente todavía no ve. */
     val hayPendientes: Boolean = false,
+    val noSeBorro: Boolean = false,
 )
 
 /** Lo que el chat necesita de afuera. Todo bloquea. */
@@ -108,7 +109,7 @@ class AsistenteViewModel(
         if (antes.cargando) return false
         val despues = antes.conversacion.enviar(texto, nuevoId())
         if (despues === antes.conversacion) return false
-        _estado.update { it.copy(conversacion = despues) }
+        _estado.update { it.copy(conversacion = despues, noSeBorro = false) }
         mandar()
         return true
     }
@@ -144,10 +145,12 @@ class AsistenteViewModel(
 
     fun alBorrar() {
         if (_estado.value.conversacion.respondiendo) return
+        _estado.update { it.copy(noSeBorro = false) }
         viewModelScope.launch {
             when (val r = withContext(hilo) { seguro<Respuesta<Unit>>(Respuesta.Mal(FallaDelChat.INESPERADA)) { puertos.borrar() } }) {
                 is Respuesta.Bien -> _estado.update { it.copy(conversacion = it.conversacion.vaciada()) }
-                is Respuesta.Mal -> fallar(r.falla)
+                // el chat sigue como estaba: se dice que no se borró, sin confundirlo con una respuesta que falló
+                is Respuesta.Mal -> if (r.falla.reintentable) _estado.update { it.copy(noSeBorro = true) } else fallar(r.falla)
             }
         }
     }

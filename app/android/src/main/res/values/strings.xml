@@ -737,6 +737,7 @@
     <string name="asistente_empezar_de_nuevo">Borrar chat</string>
     <string name="asistente_borrar_titulo">¿Borrar este chat?</string>
     <string name="asistente_borrar_texto">Se borra la conversación. Tus gastos no cambian.</string>
+    <string name="asistente_no_se_borro">No se pudo borrar el chat. Probá de nuevo.</string>
     <string name="asistente_anteriores">Ver anteriores</string>
     <string name="asistente_sin_sincronizar">Lo que veo es lo ya sincronizado.</string>
     <string name="asistente_pensando">Pensando…</string>

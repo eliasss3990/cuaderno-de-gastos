@@ -80,6 +80,13 @@ class ClienteDelAsistente(private val acceso: AccesoAlAsistente) {
             return Respuesta.Mal(FallaDelChat.SIN_RED)
         }
         return try {
+            // en Android, un PUT o un DELETE sin cuerpo salen igual con un Content-Type de formulario que el servidor rechaza:
+            // va un JSON vacío
+            if (metodo != "GET") {
+                c.doOutput = true
+                c.setRequestProperty("Content-Type", "application/json")
+                c.outputStream.use { it.write("{}".toByteArray(Charsets.UTF_8)) }
+            }
             val estado = c.responseCode
             if (estado in 200..299) {
                 Respuesta.Bien(leer(c.inputStream?.use { it.readBytes().toString(Charsets.UTF_8) }.orEmpty()))
