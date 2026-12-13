@@ -190,6 +190,6 @@ describe("las descripciones de las herramientas de gastos", () => {
     const caracteres = JSON.stringify(todas).length;
     // ~3,5 caracteres por token: el plan prevé entre 3.000 y 6.000 tokens con las 25 (al terminar todas se vuelve a medir)
     expect(todas.length).toBe(12);
-    expect(caracteres).toBeLessThan(14_500);
+    expect(caracteres).toBeLessThan(13_500);
   });
 });

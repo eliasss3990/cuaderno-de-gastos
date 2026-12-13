@@ -8,8 +8,8 @@ export const MAX_POR_PAGINA = 30;
 export const TOPE_DE_FILAS = 10_500;
 
 export const PARAMETROS_DE_PAGINA: Readonly<Record<string, Esquema>> = {
-  limite: { type: "integer", minimum: 1, maximum: MAX_POR_PAGINA, description: `Cuántos por página (por defecto ${POR_PAGINA}).` },
-  pagina: { type: "integer", minimum: 1, description: "Número de página, desde 1 (por defecto 1)." },
+  limite: { type: "integer", minimum: 1, maximum: MAX_POR_PAGINA, description: `Por página (${POR_PAGINA}).` },
+  pagina: { type: "integer", minimum: 1 },
 };
 
 export interface Pagina<F> {

@@ -3,6 +3,7 @@
 import { diaDeLaSemana, diaEnLaZona, horaEnLaZona } from "../../../base/estadoViaje.js";
 import type { DetalleDelViaje, GastoVisto, MonedaDelViaje } from "../../vista.js";
 import { dinero } from "../comun.js";
+import { cargadoEseDia, puntoDe } from "./distancia.js";
 
 const METODOS: Readonly<Record<string, string>> = {
   EFECTIVO: "Efectivo",
@@ -35,8 +36,8 @@ export function filaDeGasto(g: GastoVisto, d: DetalleDelViaje, conViaje = false)
     dia: g.diaImputado,
     dia_semana: diaDeLaSemana(g.diaImputado),
     hora: horaEnLaZona(g.cuandoOcurrio, zona),
-    // cuenta para otro día que el que pasó (por ejemplo, una cena después de medianoche): se dice cuándo pasó de verdad
-    ...(ocurrio === g.diaImputado ? {} : { ocurrio_el: ocurrio }),
+    // cuenta para un día distinto del de su hora (una cena pasada la medianoche, o algo anotado después): se dice de qué día es la hora
+    ...(cargadoEseDia(g, zona) ? {} : { hora_registrada_el: ocurrio, cargado_otro_dia: true }),
     monto: dinero(g.montoMinor, monedaDe(d, g.moneda)),
     categoria: categoriaDe(d, g.categoriaId),
     ...(g.concepto === null ? {} : { concepto: g.concepto }),
@@ -47,7 +48,8 @@ export function filaDeGasto(g: GastoVisto, d: DetalleDelViaje, conViaje = false)
   };
   const quien = integranteDe(d, g.autor);
   if (quien !== null) fila["registrado_por"] = quien;
-  if (g.lat !== null && g.lon !== null) fila["ubicacion"] = { lat: g.lat, lon: g.lon, ...(g.precisionM === null ? {} : { precision_m: g.precisionM }) };
+  // un GPS que no dice dónde fue no se entrega
+  if (puntoDe(g, zona) !== null) fila["ubicacion"] = { lat: g.lat, lon: g.lon, ...(g.precisionM === null ? {} : { precision_m: g.precisionM }) };
   if (g.comprobantes > 0) fila["comprobantes"] = g.comprobantes;
   if (g.eliminado) fila["en_papelera"] = true;
   return fila;
