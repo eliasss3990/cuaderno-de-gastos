@@ -739,6 +739,17 @@
     <string name="asistente_borrar_texto">Se borra la conversación. Tus gastos no cambian.</string>
     <string name="asistente_no_se_borro">No se pudo borrar el chat. Probá de nuevo.</string>
     <string name="asistente_sin_conversacion">No pude traer tu conversación.</string>
+    <string name="asistente_confirmar">Confirmar</string>
+    <string name="asistente_cancelar">Cancelar</string>
+    <string name="asistente_guardado">✓ Guardado</string>
+    <string name="asistente_cancelado">Cancelado: no se cambió nada.</string>
+    <string name="asistente_descartado">No se guardó.</string>
+    <string name="asistente_restaurar">Restaurar gasto</string>
+    <string name="asistente_ubicacion">Ubicación</string>
+    <string name="asistente_con_ubicacion">Donde estás ahora</string>
+    <string name="asistente_sin_ubicacion">No se guarda</string>
+    <string name="asistente_parecido">⚠ Ya hay un gasto igual de hace unos minutos.</string>
+    <string name="asistente_cambio_entretanto">Ese gasto cambió mientras tanto: pedile de nuevo el cambio.</string>
     <string name="asistente_anteriores">Ver anteriores</string>
     <string name="asistente_sin_sincronizar">Hay gastos sin enviar: todavía no los veo.</string>
     <string name="asistente_pensando">Pensando…</string>
@@ -749,6 +760,7 @@
     <string name="asistente_haciendo_sumar">Sumando…</string>
     <string name="asistente_haciendo_presupuesto">Mirando el presupuesto…</string>
     <string name="asistente_haciendo_efectivo">Calculando tu efectivo…</string>
+    <string name="asistente_haciendo_cambio">Preparando el cambio…</string>
     <string name="asistente_haciendo_mapa">Mirando el mapa…</string>
     <string name="asistente_falla_red">Necesitás conexión para hablar con el asistente.</string>
     <string name="asistente_falla_ocupado_servidor">El asistente está ocupado, probá en un momento.</string>

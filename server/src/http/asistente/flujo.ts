@@ -25,6 +25,8 @@ export function aSse(evento: EventoDeRespuesta): string {
       return `event: fin\ndata: ${JSON.stringify({ orden: evento.orden })}\n\n`;
     case "error":
       return `event: error\ndata: ${JSON.stringify({ codigo: evento.codigo })}\n\n`;
+    case "propuesta":
+      return `event: propuesta\ndata: ${JSON.stringify(evento.propuesta)}\n\n`;
     case "latido":
       return ":\n\n";
   }

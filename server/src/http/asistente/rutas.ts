@@ -4,6 +4,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { ErrorDelAsistente, ESTADO_DE_CODIGO, MENSAJE_DE_CODIGO, type ClienteDelAsistente, type EventoDeRespuesta, type MensajeAlAsistente } from "../../dominio/asistente/cliente.js";
 import { leerSecretoDePersona, personaDe as huellaDe, type Interruptor, type RepositorioDePersonas } from "../../dominio/asistente/persona.js";
+import type { ServicioDePropuestas } from "../../dominio/asistente/propuestas.js";
 import type { ServicioDeIdentidad } from "../../dominio/identidad/servicioIdentidad.js";
 import { exigirDispositivo } from "../autenticacion.js";
 import { ErrorHttp } from "../errores.js";
@@ -19,6 +20,8 @@ export interface DependenciasDelAsistente {
   readonly ahora: () => number;
   /** Lo que atiende las consultas del servicio de atrás; sin esto no hay ruta interna (las pruebas del chat no la necesitan). */
   readonly interno?: DependenciasInternas;
+  /** Los cambios que propone el asistente y la persona confirma. */
+  readonly propuestas?: ServicioDePropuestas;
 }
 
 /** Lo que dice el texto del mensaje y lo que la app sabe en ese momento: tienen tope para que un cuerpo no crezca sin sentido. */
@@ -37,6 +40,24 @@ const CUERPO_DEL_MENSAJE = {
     texto: { type: "string", minLength: 1, maxLength: MAX_TEXTO },
     datos: { type: "object" },
   },
+} as const;
+
+/** Agrega las decisiones, de la más nueva hacia atrás, sin pasarse del tamaño que se acepta: si no, fallaría todo mensaje siguiente. */
+function conLoDecidido(mensaje: MensajeAlAsistente, decididas: readonly { propuesta: string; resultado: string }[]): MensajeAlAsistente {
+  let datos = mensaje.datos;
+  for (let desde = decididas.length - 1; desde >= 0; desde--) {
+    const mas = { ...mensaje.datos, propuestas_anteriores: decididas.slice(desde) };
+    if (JSON.stringify(mas).length > MAX_DATOS) break;
+    datos = mas;
+  }
+  return datos === mensaje.datos || datos === undefined ? mensaje : { ...mensaje, datos };
+}
+
+const CUERPO_DE_LA_DECISION = {
+  type: "object",
+  required: ["estado"],
+  additionalProperties: false,
+  properties: { estado: { type: "string", enum: ["confirmada", "cancelada"] } },
 } as const;
 
 const CONSULTA_DEL_HISTORIAL = {
@@ -97,7 +118,8 @@ export function rutasDelAsistente(app: FastifyInstance, identidad: ServicioDeIde
     if (limite < 1 || limite > MAX_LIMITE) throw new ErrorHttp(400, "formato_invalido", `limite: debe estar entre 1 y ${MAX_LIMITE}`);
     const antes = request.query.antes === undefined ? null : Number(request.query.antes);
     try {
-      return await dep.cliente.historial(persona, antes, limite, cierreDe(reply));
+      const historial = await dep.cliente.historial(persona, antes, limite, cierreDe(reply));
+      return dep.propuestas === undefined ? historial : { ...historial, propuestas: dep.propuestas.deMensajes(persona, historial.mensajes.map((m) => m.id_cliente)) };
     } catch (e) {
       throw aErrorHttp(e, reply);
     }
@@ -107,17 +129,34 @@ export function rutasDelAsistente(app: FastifyInstance, identidad: ServicioDeIde
     const persona = personaDelPedido(request);
     try {
       await dep.cliente.borrar(persona, cierreDe(reply));
+      dep.propuestas?.borrarDe(persona);
     } catch (e) {
       throw aErrorHttp(e, reply);
     }
     return reply.code(204).send();
   });
 
+  app.post<{ Params: { id: string }; Body: { estado: "confirmada" | "cancelada" } }>(
+    "/v1/asistente/propuestas/:id",
+    { onRequest: auth, schema: { body: CUERPO_DE_LA_DECISION } },
+    (request, reply) => {
+      const persona = personaDelPedido(request);
+      const r = dep.propuestas?.decidir(persona, request.params.id, request.body.estado) ?? "no_existe";
+      if (r === "no_existe") throw new ErrorHttp(404, "propuesta_no_existe", "esa propuesta no existe");
+      if (r === "ya_decidida") throw new ErrorHttp(409, "propuesta_ya_decidida", "esa propuesta ya no está esperando");
+      return reply.code(204).send();
+    },
+  );
+
   app.post<{ Body: MensajeAlAsistente }>("/v1/asistente/mensajes", { onRequest: auth, schema: { body: CUERPO_DEL_MENSAJE } }, async (request, reply) => {
     const persona = personaDelPedido(request);
-    const mensaje = request.body;
+    let mensaje = request.body;
     if (mensaje.texto.trim() === "") throw new ErrorHttp(400, "formato_invalido", "texto: no puede estar vacío");
     if (mensaje.datos !== undefined && JSON.stringify(mensaje.datos).length > MAX_DATOS) throw new ErrorHttp(400, "formato_invalido", "datos: es demasiado largo");
+
+    const turno = dep.propuestas?.abrirTurno(persona, mensaje.id_cliente);
+    // lo que se decidió sobre lo propuesto antes: el asistente lo sabe sin que haya que contestarle nada
+    mensaje = conLoDecidido(mensaje, dep.propuestas?.paraElAsistente(persona, mensaje.id_cliente) ?? []);
 
     // si el celular se va mientras se espera al servicio, se deja de esperar; el servicio igual termina y guarda su respuesta
     const inicioDelPedido = dep.ahora();
@@ -135,6 +174,7 @@ export function rutasDelAsistente(app: FastifyInstance, identidad: ServicioDeIde
         eventos = await dep.cliente.enviar(persona, mensaje, control.signal);
       }
     } catch (e) {
+      turno?.rechazado();
       activas.delete(control);
       // el celular se fue mientras se esperaba: el corte llega como un error de la conexión, pero no es una falla del servidor
       if (control.signal.aborted) {
@@ -143,6 +183,7 @@ export function rutasDelAsistente(app: FastifyInstance, identidad: ServicioDeIde
       }
       throw aErrorHttp(e, reply);
     }
+    turno?.aceptado();
     if (raw.destroyed) {
       activas.delete(control);
       request.registro.info("asistente_mensaje", { resultado: "cortado", ms: dep.ahora() - inicioDelPedido });
@@ -158,6 +199,8 @@ export function rutasDelAsistente(app: FastifyInstance, identidad: ServicioDeIde
     let codigo: string | undefined;
     try {
       for await (const evento of eventos) {
+        // la tarjeta va antes del texto que la comenta
+        for (const propuesta of dep.propuestas?.avisos(persona) ?? []) await escribirYEsperar(raw, aSse({ tipo: "propuesta", propuesta }));
         if (!(await escribirYEsperar(raw, aSse(evento)))) break;
         if (evento.tipo === "fin") {
           resultado = "fin";

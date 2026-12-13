@@ -5,6 +5,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import type { RegistroDeHerramientas } from "../../dominio/asistente/herramientas/registro.js";
 import type { Interruptor, RepositorioDePersonas } from "../../dominio/asistente/persona.js";
+import type { ServicioDePropuestas } from "../../dominio/asistente/propuestas.js";
 import type { LectorDeViajes } from "../../dominio/asistente/vista.js";
 import { ErrorDeServicio } from "../../dominio/identidad/servicioIdentidad.js";
 import { leerToken } from "../autenticacion.js";
@@ -16,6 +17,7 @@ export interface DependenciasInternas {
   readonly personas: RepositorioDePersonas;
   readonly interruptor: Interruptor;
   readonly ahora: () => number;
+  readonly propuestas?: ServicioDePropuestas;
 }
 
 const PERSONA = /^[0-9a-f]{64}$/;
@@ -61,7 +63,7 @@ export function rutaInterna(app: FastifyInstance, dep: DependenciasInternas): vo
       if (!PERSONA.test(usuario)) return { error: "No se pudo identificar a la persona." };
       const viajes = [...new Set(dep.personas.dispositivosActivosDe(usuario).map((d) => d.tripId))];
       const inicio = dep.ahora();
-      const respuesta = dep.herramientas.ejecutar(herramienta, valor, { ahora: inicio, viajes, vista: (id) => dep.lector.vista(id), detalle: (id) => dep.lector.detalle(id), operacionesDelGasto: (viaje, gasto) => dep.lector.operacionesDelGasto(viaje, gasto) });
+      const respuesta = dep.herramientas.ejecutar(herramienta, valor, { ahora: inicio, viajes, vista: (id) => dep.lector.vista(id), detalle: (id) => dep.lector.detalle(id), operacionesDelGasto: (viaje, gasto) => dep.lector.operacionesDelGasto(viaje, gasto), proponer: (nueva) => dep.propuestas !== undefined && dep.propuestas.crear(usuario, nueva) !== null });
       // solo el nombre de la herramienta y cómo salió: nunca los parámetros ni lo que devolvió
       request.registro.info("asistente_herramienta", { herramienta: dep.herramientas.nombres().includes(herramienta) ? herramienta : "desconocida", resultado: "error" in respuesta ? "error" : "ok", ms: dep.ahora() - inicio });
       return respuesta;

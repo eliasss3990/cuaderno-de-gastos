@@ -187,6 +187,23 @@ export const MIGRACIONES: readonly Migracion[] = [
       CREATE INDEX ix_asistente_persona ON asistente_persona_dispositivo(persona);
     `,
   },
+  {
+    version: 7,
+    sql: `
+      -- Lo que el asistente propone y la persona confirma o cancela. No es un gasto: se puede borrar sin perder nada.
+      CREATE TABLE asistente_propuesta (
+        id         TEXT    PRIMARY KEY,
+        persona    TEXT    NOT NULL,
+        trip_id    TEXT    NOT NULL,
+        id_cliente TEXT    NOT NULL,
+        estado     TEXT    NOT NULL CHECK (estado IN ('pendiente', 'confirmada', 'cancelada', 'descartada')),
+        contenido  TEXT    NOT NULL,
+        creada_en  INTEGER NOT NULL
+      ) STRICT;
+      CREATE INDEX ix_propuesta_persona ON asistente_propuesta(persona, id_cliente);
+      CREATE INDEX ix_propuesta_viaje ON asistente_propuesta(trip_id);
+    `,
+  },
 ];
 
 export const VERSION_ACTUAL = MIGRACIONES[MIGRACIONES.length - 1]?.version ?? 0;

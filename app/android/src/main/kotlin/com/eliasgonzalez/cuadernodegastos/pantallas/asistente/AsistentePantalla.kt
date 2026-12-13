@@ -50,6 +50,7 @@ import com.eliasgonzalez.cuadernodegastos.dominio.asistente.Conversacion
 import com.eliasgonzalez.cuadernodegastos.dominio.asistente.FallaDelChat
 import com.eliasgonzalez.cuadernodegastos.dominio.asistente.Rol
 import com.eliasgonzalez.cuadernodegastos.pantallas.asistente.componentes.BurbujaDelChat
+import com.eliasgonzalez.cuadernodegastos.pantallas.asistente.componentes.TarjetaDeCambio
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.BarraSuperior
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.IconoDeBarra
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.BotonPrincipal
@@ -69,6 +70,8 @@ data class AccionesDelAsistente(
     val alBorrar: () -> Unit = {},
     /** Lo escrito sin mandar, para que no se pierda al salir. */
     val alEscribir: (String) -> Unit = {},
+    val alConfirmar: (String) -> Unit = {},
+    val alCancelar: (String) -> Unit = {},
 )
 
 @Composable
@@ -170,7 +173,7 @@ private fun Conversado(estado: AsistenteEstado, acciones: AccionesDelAsistente, 
     val haciendo = c.respondiendo && (c.actividad != null || c.burbujas.lastOrNull()?.rol == Rol.PERSONA)
     val cuantos = c.burbujas.size + (if (c.anterioresDesde != null) 1 else 0) + (if (haciendo) 1 else 0)
     // un desplazamiento de más se recorta solo: queda justo al final
-    LaunchedEffect(c.burbujas, haciendo, c.actividad, alFinal) { if (alFinal && c.burbujas.isNotEmpty()) lista.scrollToItem(cuantos - 1, Int.MAX_VALUE / 2) }
+    LaunchedEffect(c.burbujas, haciendo, c.actividad, alFinal, estado.tarjetas) { if (alFinal && c.burbujas.isNotEmpty()) lista.scrollToItem(cuantos - 1, Int.MAX_VALUE / 2) }
     // al abrirse el teclado se achica lo visible: si se estaba al final, se sigue viendo lo último
     LaunchedEffect(lista) {
         snapshotFlow { lista.layoutInfo.viewportSize.height }.collect {
@@ -206,7 +209,19 @@ private fun Conversado(estado: AsistenteEstado, acciones: AccionesDelAsistente, 
                     }
                 }
             }
-            items(c.burbujas, key = { b: Burbuja -> "${b.idCliente}-${b.rol}" }) { BurbujaDelChat(it) }
+            // la tarjeta va bajo la última burbuja de su mensaje
+            val ultimaDe = c.burbujas.associateBy { it.idCliente }
+            items(c.burbujas, key = { b: Burbuja -> "${b.idCliente}-${b.rol}" }) { burbuja ->
+                Column(verticalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
+                    BurbujaDelChat(burbuja)
+                    if (ultimaDe[burbuja.idCliente] === burbuja) {
+                        for (p in c.propuestas.filter { it.idCliente == burbuja.idCliente }) {
+                            val tarjeta = estado.tarjetas[p.id] ?: continue
+                            TarjetaDeCambio(tarjeta, p.estado, p.id in estado.guardando, estado.problemas[p.id], { acciones.alConfirmar(p.id) }, { acciones.alCancelar(p.id) })
+                        }
+                    }
+                }
+            }
             if (haciendo) {
                 item(key = "haciendo") {
                     Text(stringResource(textoDe(c.actividad)), style = Tema.texto.chico, color = Tema.colores.apagado, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -230,6 +245,7 @@ private fun textoDe(actividad: Actividad?): Int = when (actividad) {
     Actividad.MIRANDO_EL_PRESUPUESTO -> R.string.asistente_haciendo_presupuesto
     Actividad.CALCULANDO_EL_EFECTIVO -> R.string.asistente_haciendo_efectivo
     Actividad.MIRANDO_EL_MAPA -> R.string.asistente_haciendo_mapa
+    Actividad.PREPARANDO_EL_CAMBIO -> R.string.asistente_haciendo_cambio
 }
 
 private fun textoDe(falla: FallaDelChat): Int = when (falla) {

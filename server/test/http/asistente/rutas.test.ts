@@ -427,3 +427,89 @@ describe("historial y borrar", () => {
     expect([r.statusCode, r.json().error.codigo]).toEqual([409, "asistente_ocupado"]);
   });
 });
+
+describe("propuestas", () => {
+  async function conPropuestas() {
+    const { PropuestasSqlite } = await import("../../../src/almacen/asistente/propuestasSqlite.js");
+    const { ServicioDePropuestas } = await import("../../../src/dominio/asistente/propuestas.js");
+    const cliente = new ClienteDeMentira();
+    let n = 0;
+    let servicio!: InstanceType<typeof ServicioDePropuestas>;
+    const e = entornoApi({
+      asistente: (db) => {
+        const interruptor = new InterruptorSqlite(db);
+        interruptor.fijar(true);
+        servicio = new ServicioDePropuestas(new PropuestasSqlite(db), () => `p${++n}`, () => n);
+        return { personas: new PersonasSqlite(db), interruptor, cliente, publicar: async () => true, ahora: () => 5000, propuestas: servicio };
+      },
+    });
+    abiertos.push(e.app);
+    const { token } = await e.crearViaje();
+    const base = await e.app.listen({ port: 0, host: "127.0.0.1" });
+    const cabeceras = { authorization: `Bearer ${token}`, "x-persona": SECRETO_A };
+    const enviar = async (id_cliente: string, datos?: object) =>
+      (await fetch(`${base}/v1/asistente/mensajes`, { method: "POST", headers: { ...cabeceras, "content-type": "application/json" }, body: JSON.stringify({ id_cliente, texto: "anotá", ...(datos === undefined ? {} : { datos }) }) })).text();
+    const decidir = async (id: string, estado: string) => (await e.app.inject({ method: "POST", url: `/v1/asistente/propuestas/${id}`, headers: cabeceras, payload: { estado } })).statusCode;
+    const persona = personaDe(SECRETO_A);
+    const nueva = { tipo: "cargar" as const, viajeId: "v", gastoId: "g", datos: { monto_minor: 5 }, antes: {}, sinUbicacion: false, resumen: "cargar ₲ 5" };
+    return { e, cliente, servicio: () => servicio, enviar, decidir, persona, nueva, cabeceras };
+  }
+
+  it("la tarjeta llega en la respuesta, se confirma una sola vez y el mensaje siguiente lo cuenta", async () => {
+    const t = await conPropuestas();
+    // la herramienta se ejecuta mientras se contesta
+    t.cliente.alEnviar = () => void t.servicio().crear(t.persona, t.nueva);
+    const flujo = await t.enviar("m1");
+    expect(flujo).toContain('event: propuesta\ndata: {"id":"p1","tipo":"cargar","estado":"pendiente","id_cliente":"m1"');
+    expect(flujo.indexOf("event: propuesta")).toBeLessThan(flujo.indexOf("event: fin"));
+    expect(await t.decidir("p1", "confirmada")).toBe(204);
+    expect(await t.decidir("p1", "confirmada")).toBe(204);
+    expect(await t.decidir("p1", "cancelada")).toBe(409);
+    expect(await t.decidir("nada", "cancelada")).toBe(404);
+    t.cliente.alEnviar = undefined;
+    await t.enviar("m2", { integrante: "Ana" });
+    expect(t.cliente.enviados.at(-1)?.mensaje.datos).toEqual({ integrante: "Ana", propuestas_anteriores: [{ propuesta: "cargar ₲ 5", resultado: "confirmada: se guardó" }] });
+  });
+
+  it("un mensaje nuevo descarta lo que esperaba; reintentar el mismo vuelve a mandar la tarjeta", async () => {
+    const t = await conPropuestas();
+    t.cliente.alEnviar = () => void t.servicio().crear(t.persona, t.nueva);
+    await t.enviar("m1");
+    t.cliente.alEnviar = undefined;
+    expect(await t.enviar("m1")).toContain('"id":"p1"');
+    await t.enviar("m2");
+    expect(await t.decidir("p1", "confirmada")).toBe(409);
+    expect(t.cliente.enviados.at(-1)?.mensaje.datos).toEqual({ propuestas_anteriores: [{ propuesta: "cargar ₲ 5", resultado: "descartada sin confirmar: no se guardó" }] });
+  });
+
+  it("un mensaje rechazado no descarta ni se queda con la propuesta de la respuesta en curso", async () => {
+    const t = await conPropuestas();
+    t.cliente.alEnviar = () => void t.servicio().crear(t.persona, t.nueva);
+    await t.enviar("m1");
+    t.cliente.alEnviar = () => {
+      throw new ErrorDelAsistente("asistente_ocupado");
+    };
+    await t.enviar("m2");
+    // lo que proponga la respuesta que seguía en curso es del primer mensaje
+    expect(t.servicio().crear(t.persona, t.nueva)?.idCliente).toBe("m1");
+    expect(await t.decidir("p2", "confirmada")).toBe(204);
+  });
+
+  it("muchas decisiones largas no hacen rechazar los mensajes siguientes", async () => {
+    const t = await conPropuestas();
+    t.cliente.alEnviar = () => void t.servicio().crear(t.persona, { ...t.nueva, resumen: "x".repeat(600) });
+    for (let i = 0; i < 6; i++) await t.enviar(`m${i}`);
+    const datos = t.cliente.enviados.at(-1)?.mensaje.datos as { propuestas_anteriores: unknown[] };
+    expect(JSON.stringify(datos).length).toBeLessThanOrEqual(2000);
+    expect(datos.propuestas_anteriores.length).toBeGreaterThan(0);
+  });
+
+  it("nadie decide la propuesta de otra persona, y borrar el chat las borra", async () => {
+    const t = await conPropuestas();
+    t.cliente.alEnviar = () => void t.servicio().crear(t.persona, t.nueva);
+    await t.enviar("m1");
+    expect(t.servicio().decidir(personaDe(SECRETO_B), "p1", "confirmada")).toBe("no_existe");
+    await t.e.app.inject({ method: "DELETE", url: "/v1/asistente/chat", headers: t.cabeceras });
+    expect(await t.decidir("p1", "confirmada")).toBe(404);
+  });
+});

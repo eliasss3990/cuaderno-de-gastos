@@ -4,6 +4,8 @@ type Respuesta = readonly EventoDeRespuesta[] | Error | ((senal: AbortSignal) =>
 
 /** Un cliente del asistente que no habla con nadie: anota lo que se le pide y responde lo que la prueba le diga, en orden. */
 export class ClienteDeMentira implements ClienteDelAsistente {
+  /** Lo que pasa mientras se contesta (por ejemplo, una herramienta que propone algo). */
+  alEnviar: (() => void) | undefined;
   readonly enviados: { persona: string; mensaje: MensajeAlAsistente; senal: AbortSignal }[] = [];
   readonly consultas: { persona: string; antes: number | null; limite: number }[] = [];
   readonly borrados: string[] = [];
@@ -18,6 +20,7 @@ export class ClienteDeMentira implements ClienteDelAsistente {
 
   async enviar(persona: string, mensaje: MensajeAlAsistente, senal: AbortSignal): Promise<AsyncIterable<EventoDeRespuesta>> {
     this.enviados.push({ persona, mensaje, senal });
+    this.alEnviar?.();
     await this.esperarAntes;
     const r = this.respuestas.length > 1 ? this.respuestas.shift()! : this.respuestas[0]!;
     if (r instanceof Error) throw r;

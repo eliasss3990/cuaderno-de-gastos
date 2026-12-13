@@ -1,6 +1,9 @@
 package com.eliasgonzalez.cuadernodegastos.pantallas.asistente
 
+import com.eliasgonzalez.cuadernodegastos.dominio.asistente.EstadoDePropuesta
 import com.eliasgonzalez.cuadernodegastos.dominio.asistente.EventoDelChat
+import com.eliasgonzalez.cuadernodegastos.dominio.asistente.Propuesta
+import com.eliasgonzalez.cuadernodegastos.dominio.asistente.TipoDePropuesta
 import com.eliasgonzalez.cuadernodegastos.dominio.asistente.FallaDelChat
 import com.eliasgonzalez.cuadernodegastos.dominio.asistente.MensajeGuardado
 import com.eliasgonzalez.cuadernodegastos.dominio.asistente.Rol
@@ -133,5 +136,43 @@ class AsistenteViewModelTest {
         vm.alBorrar()
         assertFalse(vm.estado.value.noSeBorro)
         assertTrue(vm.c.burbujas.isEmpty())
+    }
+
+    private fun propuesta() = Propuesta("p1", TipoDePropuesta.CARGAR, EstadoDePropuesta.PENDIENTE, "id1", "v", "g", JsonObject(emptyMap()), JsonObject(emptyMap()), false)
+
+    private val aplicadas = mutableListOf<String>()
+    private val avisadas = mutableListOf<EstadoDePropuesta>()
+
+    private fun conPropuesta(resultado: ResultadoDeAplicar): AsistenteViewModel {
+        guion = listOf(EventoDelChat.Propone(propuesta()), EventoDelChat.Fin(2))
+        val con = PuertosDelChat(
+            puertos.viaje, puertos.pendientes, puertos.ligar, puertos.historial, puertos.borrar, puertos.envio, puertos.datos,
+            aplicar = { aplicadas += it.id; resultado }, decidir = { _, e -> avisadas += e },
+        )
+        return AsistenteViewModel(con, hilo, { "id1" }).also { it.alEnviar("anotá") }
+    }
+
+    @Test
+    fun nadaSeGuardaSinConfirmarYConfirmarDosVecesGuardaUna() {
+        val vm = conPropuesta(ResultadoDeAplicar.HECHO)
+        assertEquals(emptyList<String>(), aplicadas)
+        vm.alConfirmar("p1")
+        vm.alConfirmar("p1")
+        vm.alCancelar("p1")
+        assertEquals(listOf("p1"), aplicadas)
+        assertEquals(listOf(EstadoDePropuesta.CONFIRMADA), avisadas)
+        assertEquals(EstadoDePropuesta.CONFIRMADA, vm.c.propuestas.single().estado)
+    }
+
+    @Test
+    fun siNoSePudoSigueEsperandoYCancelarNoAplica() {
+        val vm = conPropuesta(ResultadoDeAplicar.CAMBIO)
+        vm.alConfirmar("p1")
+        assertEquals(EstadoDePropuesta.PENDIENTE, vm.c.propuestas.single().estado)
+        assertTrue("p1" in vm.estado.value.problemas)
+        vm.alCancelar("p1")
+        assertEquals(EstadoDePropuesta.CANCELADA, vm.c.propuestas.single().estado)
+        assertEquals(listOf("p1"), aplicadas)
+        assertEquals(listOf(EstadoDePropuesta.CANCELADA), avisadas)
     }
 }

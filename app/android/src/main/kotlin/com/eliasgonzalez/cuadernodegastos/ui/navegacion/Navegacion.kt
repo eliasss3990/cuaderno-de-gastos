@@ -1034,6 +1034,8 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
                     alReintentar = vm::alReintentar,
                     alCargarAnteriores = vm::alCargarAnteriores,
                     alBorrar = vm::alBorrar,
+                    alConfirmar = vm::alConfirmar,
+                    alCancelar = vm::alCancelar,
                     alEscribir = { app.asistente.borradores[viaje] = it },
                 ),
                 borradorInicial = app.asistente.borradores[viaje].orEmpty(),
