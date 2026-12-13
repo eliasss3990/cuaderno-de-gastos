@@ -8,6 +8,7 @@ import com.eliasgonzalez.cuadernodegastos.dominio.sincronizacion.Canal
 import com.eliasgonzalez.cuadernodegastos.dominio.sincronizacion.Cancelable
 import com.eliasgonzalez.cuadernodegastos.dominio.sincronizacion.FinDelCanal
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.longOrNull
@@ -47,6 +48,19 @@ class LectorSse(private val alEvento: (tipo: String, datos: String) -> Unit) {
     }
 }
 
+/** Un código de invitación que ya se usó (se reconoce por su vencimiento) y quién entró con él. */
+data class CodigoUsado(val venceEn: Long, val apodo: String)
+
+private fun codigosUsados(datos: String): List<CodigoUsado> = try {
+    (Json.parseToJsonElement(datos).jsonObject["usados"] as JsonArray).mapNotNull {
+        val o = it.jsonObject
+        val vence = (o["vence_en"] as? JsonPrimitive)?.longOrNull ?: return@mapNotNull null
+        CodigoUsado(vence, (o["apodo"] as? JsonPrimitive)?.content.orEmpty())
+    }
+} catch (_: RuntimeException) {
+    emptyList()
+}
+
 class CanalEnVivo(
     private val base: String,
     private val viaje: String,
@@ -64,8 +78,9 @@ class CanalEnVivo(
     /**
      * Escucha hasta que el canal termine. Bloquea: corre en su propio hilo. `alNovedad` recibe cada cabeza anunciada; si
      * lanza, la excepción sale de acá (la conexión se cierra igual).
+     * `alUsar` recibe los códigos de invitación que el servidor dice que ya se usaron.
      */
-    fun escuchar(alNovedad: (cabeza: Long) -> Unit): FinDelCanal {
+    fun escuchar(alUsar: (List<CodigoUsado>) -> Unit = {}, alNovedad: (cabeza: Long) -> Unit): FinDelCanal {
         if (detenido) return FinDelCanal.DETENIDO
         val c = try {
             URI.create(base.trimEnd('/') + "/v1/trips/$viaje/events").toURL().openConnection() as HttpURLConnection
@@ -90,6 +105,7 @@ class CanalEnVivo(
                 else -> return FinDelCanal.NO_DISPONIBLE
             }
             val lector = LectorSse { tipo, datos ->
+                if (tipo == "codigos_usados") alUsar(codigosUsados(datos))
                 if (tipo != "novedades") return@LectorSse
                 val cabeza = try {
                     (Json.parseToJsonElement(datos).jsonObject["head_seq"] as? JsonPrimitive)?.longOrNull
@@ -124,13 +140,13 @@ class CanalEnVivo(
 }
 
 /** El canal para el coordinador: cada apertura es una escucha nueva en su propio hilo; cancelar la detiene. */
-class CanalEnHilo(private val crear: () -> CanalEnVivo) : Canal {
+class CanalEnHilo(private val alUsar: (List<CodigoUsado>) -> Unit = {}, private val crear: () -> CanalEnVivo) : Canal {
     override fun abrir(alNovedad: (cabeza: Long) -> Unit, alTerminar: (FinDelCanal) -> Unit): Cancelable {
         val c = crear()
         Thread({
             // una falla inesperada (la dirección, el token, el aviso) no mata la app ni deja al coordinador esperando
             val fin = try {
-                c.escuchar(alNovedad)
+                c.escuchar(alUsar, alNovedad)
             } catch (_: Exception) {
                 FinDelCanal.NO_DISPONIBLE
             }

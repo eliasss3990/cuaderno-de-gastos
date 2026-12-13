@@ -407,6 +407,15 @@ export class ServicioDeIdentidad {
     });
   }
 
+  /** Qué códigos del viaje ya se usaron (mientras no venzan) y quién entró con cada uno. */
+  codigosUsados(tripId: string): { readonly venceEn: number; readonly apodo: string }[] {
+    const almacen = this.dep.almacenDe(tripId);
+    return this.dep.identidad.invitacionesUsadas(tripId, this.dep.ahora()).map(({ venceEn, memberId }) => {
+      const apodo = almacen.leerCampo("member", memberId, "apodo");
+      return { venceEn, apodo: typeof apodo === "string" ? apodo : "" };
+    });
+  }
+
   /** Si el dispositivo sigue activo (no revocado). Lo usa el canal en vivo para cerrar a quien revocaron por otro camino. */
   sigueActivo(deviceId: string): boolean {
     return this.dep.identidad.dispositivo(deviceId)?.revocadoEn === null;

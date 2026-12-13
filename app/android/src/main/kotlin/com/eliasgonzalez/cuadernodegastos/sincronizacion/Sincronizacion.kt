@@ -72,6 +72,11 @@ class Sincronizacion(
     /** Sube cada vez que algo pudo cambiar lo que se ve (un ciclo, un registro): las pantallas vuelven a leer. */
     val cambios: StateFlow<Long> = _cambios
 
+    private val _codigosUsados = MutableStateFlow<Map<String, Map<Long, String>>>(emptyMap())
+
+    /** Por viaje, los códigos de invitación ya usados (vencimiento y apodo de quien entró), según el canal en vivo. */
+    val codigosUsados: StateFlow<Map<String, Map<Long, String>>> = _codigosUsados
+
     private fun avisar(viaje: String, e: EstadoDeSincronizacion) {
         _estados.update { it + (viaje to e) }
         _cambios.update { it + 1 }
@@ -184,7 +189,9 @@ class Sincronizacion(
         }
         val coordinador = Coordinador(
             ciclo = completo,
-            canal = CanalEnHilo { CanalEnVivo(servidor, viaje, { token }, versionDeLaApp) },
+            canal = CanalEnHilo(
+                { usados -> _codigosUsados.update { it + (viaje to it[viaje].orEmpty() + usados.associate { u -> u.venceEn to u.apodo }) } },
+            ) { CanalEnVivo(servidor, viaje, { token }, versionDeLaApp) },
             planificador = planificador,
             ultimoSeq = { almacen.viajeLocal()?.ultimoSeq ?: 0 },
             alCambiarEstado = { avisar(viaje, it) },
