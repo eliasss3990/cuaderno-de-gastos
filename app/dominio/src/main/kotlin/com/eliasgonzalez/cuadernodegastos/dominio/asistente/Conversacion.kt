@@ -47,6 +47,9 @@ sealed interface EventoDelChat {
 
     data class Fin(val orden: Long) : EventoDelChat
 
+    /** Un cambio propuesto, para confirmar. */
+    data class Propone(val propuesta: Propuesta) : EventoDelChat
+
     data class Error(val falla: FallaDelChat) : EventoDelChat
 }
 
@@ -58,6 +61,7 @@ enum class Actividad {
     MIRANDO_EL_PRESUPUESTO,
     CALCULANDO_EL_EFECTIVO,
     MIRANDO_EL_MAPA,
+    PREPARANDO_EL_CAMBIO,
     ;
 
     companion object {
@@ -71,6 +75,7 @@ enum class Actividad {
             poner(MIRANDO_EL_PRESUPUESTO, "uso_del_tope", "promedio_diario_sugerido", "ritmo_de_gasto", "hoy_contra_lo_previsto", "gastos_fijos")
             poner(CALCULANDO_EL_EFECTIVO, "saldo_de_efectivo", "movimientos_de_efectivo", "cotizaciones_de_cambios", "dias_de_efectivo_restantes")
             poner(MIRANDO_EL_MAPA, "recorrido_del_dia", "gastos_alrededor_de")
+            poner(PREPARANDO_EL_CAMBIO, "proponer_gasto", "proponer_cambio_de_gasto", "proponer_borrar_gasto", "proponer_restaurar_gasto")
         }
     }
 }
@@ -89,6 +94,8 @@ data class Conversacion(
     val falla: FallaDelChat? = null,
     /** El orden más viejo que se tiene, para pedir los anteriores; null si no hay más. */
     val anterioresDesde: Long? = null,
+    /** Los cambios propuestos, cada uno bajo la respuesta de su mensaje. */
+    val propuestas: List<Propuesta> = emptyList(),
 ) {
     val puedeEnviar: Boolean get() = !respondiendo
 
@@ -99,7 +106,7 @@ data class Conversacion(
      * La primera página (o la que reemplaza lo que había): el servidor la da de lo más nuevo a lo más viejo. `respondiendo`
      * es que todavía está contestando, por ejemplo porque la app se cerró a mitad.
      */
-    fun conHistorial(mensajes: List<MensajeGuardado>, respondiendo: Boolean, hayMas: Boolean): Conversacion {
+    fun conHistorial(mensajes: List<MensajeGuardado>, respondiendo: Boolean, hayMas: Boolean, conPropuestas: List<Propuesta> = emptyList()): Conversacion {
         val ultimo = mensajes.maxByOrNull { it.orden }
         val pendienteDelServidor = ultimo?.takeIf { respondiendo || it.fallido }?.let { u ->
             mensajes.lastOrNull { it.idCliente == u.idCliente && it.rol == Rol.PERSONA }?.let { Pendiente(it.idCliente, it.texto) }
@@ -109,6 +116,7 @@ data class Conversacion(
         val viejas = if (desde == null) emptyList() else burbujas.filter { it.orden != null && it.orden < desde }
         return Conversacion(
             burbujas = viejas + aBurbujas(mensajes),
+            propuestas = sumar(propuestas, conPropuestas),
             pendiente = pendienteDelServidor,
             respondiendo = respondiendo,
             falla = if (!respondiendo && pendienteDelServidor != null) FallaDelChat.CORTADA else null,
@@ -121,16 +129,18 @@ data class Conversacion(
     }
 
     /** Una página más vieja, que va arriba. */
-    fun conAnteriores(mensajes: List<MensajeGuardado>, hayMas: Boolean): Conversacion {
+    fun conAnteriores(mensajes: List<MensajeGuardado>, hayMas: Boolean, conPropuestas: List<Propuesta> = emptyList()): Conversacion {
         val nuevas = aBurbujas(mensajes.filter { m -> anterioresDesde == null || m.orden < anterioresDesde })
-        return copy(burbujas = nuevas + burbujas, anterioresDesde = if (hayMas) mensajes.minOfOrNull { it.orden } else null)
+        return copy(propuestas = sumar(conPropuestas, propuestas), burbujas = nuevas + burbujas, anterioresDesde = if (hayMas) mensajes.minOfOrNull { it.orden } else null)
     }
 
     /** La persona manda algo; mientras se contesta no se puede mandar otra cosa. */
     fun enviar(texto: String, idCliente: String): Conversacion {
         val limpio = texto.trim()
         if (!puedeEnviar || limpio.isEmpty() || limpio.length > MAX_TEXTO) return this
-        return copy(burbujas = burbujas + Burbuja(Rol.PERSONA, idCliente, limpio), pendiente = Pendiente(idCliente, limpio), respondiendo = true, actividad = null, falla = null)
+        // un mensaje nuevo descarta lo que esperaba confirmación
+        val descartadas = propuestas.map { if (it.estado == EstadoDePropuesta.PENDIENTE) it.copy(estado = EstadoDePropuesta.DESCARTADA) else it }
+        return copy(burbujas = burbujas + Burbuja(Rol.PERSONA, idCliente, limpio), pendiente = Pendiente(idCliente, limpio), respondiendo = true, actividad = null, falla = null, propuestas = descartadas)
     }
 
     /** Se vuelve a mandar lo que quedó sin respuesta: lo que llegó a medias se descarta porque viene de nuevo entero. */
@@ -151,6 +161,7 @@ data class Conversacion(
                 copy(burbujas = con, actividad = null)
             }
             is EventoDelChat.Herramienta -> copy(actividad = Actividad.de(evento.nombre))
+            is EventoDelChat.Propone -> copy(propuestas = sumar(propuestas, listOf(evento.propuesta)))
             is EventoDelChat.Fin -> copy(respondiendo = false, pendiente = null, actividad = null, falla = null)
             is EventoDelChat.Error -> alFallar(evento.falla)
         }
@@ -162,11 +173,17 @@ data class Conversacion(
     /** Se está probando de nuevo: lo que falló antes ya no se muestra. */
     fun sinFalla(): Conversacion = copy(falla = null)
 
+    fun conDecision(id: String, estado: EstadoDePropuesta): Conversacion = copy(propuestas = propuestas.map { if (it.id == id) it.copy(estado = estado) else it })
+
     /** «Empezar de nuevo». */
     fun vaciada(): Conversacion = Conversacion()
 
     companion object {
         const val MAX_TEXTO = 2000
+
+        /** Las de `nuevas` reemplazan a las del mismo id. */
+        private fun sumar(habia: List<Propuesta>, nuevas: List<Propuesta>): List<Propuesta> =
+            (habia.associateBy { it.id } + nuevas.associateBy { it.id }).values.toList()
 
         /** En orden de tiempo, sin vacíos y juntando los trozos de una misma respuesta (antes y después de una consulta). */
         private fun aBurbujas(mensajes: List<MensajeGuardado>): List<Burbuja> {

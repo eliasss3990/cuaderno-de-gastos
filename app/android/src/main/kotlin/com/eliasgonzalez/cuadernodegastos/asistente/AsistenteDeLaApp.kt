@@ -2,6 +2,7 @@
 package com.eliasgonzalez.cuadernodegastos.asistente
 
 import android.content.SharedPreferences
+import com.eliasgonzalez.cuadernodegastos.dominio.asistente.EstadoDePropuesta
 import com.eliasgonzalez.cuadernodegastos.dominio.asistente.FallaDelChat
 import com.eliasgonzalez.cuadernodegastos.dominio.asistente.SecretoDePersona
 import com.eliasgonzalez.cuadernodegastos.red.AccesoAlAsistente
@@ -23,11 +24,34 @@ class AsistenteDeLaApp(
     companion object {
         const val ARCHIVO = "asistente"
         private const val HABILITADO = "habilitado"
+        private const val DECISIONES = "decisiones"
     }
 
     // lo último que dijo el servidor, para que el botón no aparezca y desaparezca al abrir sin conexión
     private val _disponible = MutableStateFlow(prefs.getBoolean(HABILITADO, false))
     val disponible: StateFlow<Boolean> = _disponible
+
+    // lo confirmado o cancelado que el servidor todavía no sabe: «viaje|propuesta|estado»
+    private fun sinAvisar(): Set<String> = prefs.getStringSet(DECISIONES, emptySet()).orEmpty()
+
+    @Synchronized
+    fun anotarDecision(viaje: String, propuesta: String, estado: EstadoDePropuesta) {
+        prefs.edit().putStringSet(DECISIONES, sinAvisar() + "$viaje|$propuesta|${estado.name}").commit()
+    }
+
+    /** Se quita lo que se pudo avisar, o lo que ya no tiene sentido repetir. */
+    @Synchronized
+    fun informarDecisiones() {
+        for (d in sinAvisar()) {
+            val (viaje, propuesta, estado) = d.split('|').takeIf { it.size == 3 } ?: continue
+            val r = cliente(viaje)?.decidir(propuesta, EstadoDePropuesta.valueOf(estado)) ?: continue
+            if (r is Respuesta.Mal && r.falla.reintentable) continue
+            prefs.edit().putStringSet(DECISIONES, sinAvisar() - d).commit()
+        }
+    }
+
+    fun decididasSinAvisar(): Map<String, EstadoDePropuesta> =
+        sinAvisar().mapNotNull { d -> d.split('|').takeIf { it.size == 3 }?.let { it[1] to EstadoDePropuesta.valueOf(it[2]) } }.toMap()
 
     /** Lo escrito sin mandar en cada viaje, mientras la app siga abierta. */
     val borradores = java.util.concurrent.ConcurrentHashMap<String, String>()

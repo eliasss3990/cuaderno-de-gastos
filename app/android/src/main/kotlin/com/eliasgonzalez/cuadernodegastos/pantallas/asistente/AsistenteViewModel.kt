@@ -2,6 +2,11 @@
 package com.eliasgonzalez.cuadernodegastos.pantallas.asistente
 
 import androidx.lifecycle.ViewModel
+import com.eliasgonzalez.cuadernodegastos.R
+import com.eliasgonzalez.cuadernodegastos.dominio.asistente.EstadoDePropuesta
+import com.eliasgonzalez.cuadernodegastos.dominio.asistente.Propuesta
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import androidx.lifecycle.viewModelScope
 import com.eliasgonzalez.cuadernodegastos.dominio.asistente.Conversacion
 import com.eliasgonzalez.cuadernodegastos.dominio.asistente.FallaDelChat
@@ -36,6 +41,10 @@ data class AsistenteEstado(
     /** Ya se trajo el chat: antes de eso no se manda, o quedaría sin historial a la vista. */
     val abierto: Boolean = false,
     val borrando: Boolean = false,
+    /** La tarjeta de cada propuesta, las que se están guardando y las que no se pudieron. */
+    val tarjetas: Map<String, TarjetaArmada> = emptyMap(),
+    val guardando: Set<String> = emptySet(),
+    val problemas: Map<String, Int> = emptyMap(),
 ) {
     val puedeEnviar: Boolean get() = abierto && !cargando && !borrando && conversacion.puedeEnviar
 }
@@ -51,7 +60,19 @@ class PuertosDelChat(
     val envio: () -> EnvioDelChat?,
     /** Lo que se le cuenta al asistente sobre este momento. */
     val datos: () -> JsonObject,
+    /** La tarjeta de una propuesta, o null si es de un viaje que este celular no tiene. */
+    val armar: (Propuesta) -> TarjetaArmada? = { null },
+    /** Hace el cambio en este celular, como lo harían las pantallas. */
+    val aplicar: (Propuesta) -> ResultadoDeAplicar = { ResultadoDeAplicar.NO_SE_PUDO },
+    /** Anota lo decidido (no se pierde sin conexión) e intenta avisarlo. */
+    val decidir: (Propuesta, EstadoDePropuesta) -> Unit = { _, _ -> },
+    /** Avisa lo que haya quedado sin avisar. */
+    val informar: () -> Unit = {},
+    /** Lo decidido en este celular que el servidor todavía no sabe. */
+    val decididas: () -> Map<String, EstadoDePropuesta> = { emptyMap() },
 )
+
+enum class ResultadoDeAplicar { HECHO, CAMBIO, CERRADO, NO_SE_PUDO }
 
 class AsistenteViewModel(
     private val puertos: PuertosDelChat,
@@ -67,6 +88,48 @@ class AsistenteViewModel(
 
     init {
         cargar()
+        // cada propuesta que aparece se arma fuera del hilo principal (lee la base)
+        viewModelScope.launch {
+            _estado.map { it.conversacion.propuestas }.distinctUntilChanged().collect { propuestas ->
+                val armadas = withContext(hilo) { propuestas.mapNotNull { p -> seguro<TarjetaArmada?>(null) { puertos.armar(p) }?.let { p.id to it } }.toMap() }
+                // una ya decidida conserva lo que mostraba: los avisos comparan contra lo que ya se guardó
+                _estado.update { e -> e.copy(tarjetas = armadas) }
+            }
+        }
+    }
+
+    fun alConfirmar(id: String) {
+        val p = propuestaPendiente(id) ?: return
+        _estado.update { it.copy(guardando = it.guardando + id, problemas = it.problemas - id) }
+        viewModelScope.launch {
+            val r = withContext(hilo) {
+                seguro(ResultadoDeAplicar.NO_SE_PUDO) { puertos.aplicar(p) }.also { if (it == ResultadoDeAplicar.HECHO) seguro(Unit) { puertos.decidir(p, EstadoDePropuesta.CONFIRMADA) } }
+            }
+            _estado.update {
+                val libre = it.copy(guardando = it.guardando - id)
+                when (r) {
+                    ResultadoDeAplicar.HECHO -> libre.copy(conversacion = libre.conversacion.conDecision(id, EstadoDePropuesta.CONFIRMADA))
+                    ResultadoDeAplicar.CAMBIO -> libre.copy(problemas = libre.problemas + (id to R.string.asistente_cambio_entretanto))
+                    ResultadoDeAplicar.CERRADO -> libre.copy(problemas = libre.problemas + (id to R.string.gasto_viaje_cerrado))
+                    ResultadoDeAplicar.NO_SE_PUDO -> libre.copy(problemas = libre.problemas + (id to R.string.gasto_no_se_pudo))
+                }
+            }
+        }
+    }
+
+    fun alCancelar(id: String) {
+        val p = propuestaPendiente(id) ?: return
+        _estado.update { it.copy(conversacion = it.conversacion.conDecision(id, EstadoDePropuesta.CANCELADA), problemas = it.problemas - id) }
+        viewModelScope.launch { withContext(hilo) { seguro(Unit) { puertos.decidir(p, EstadoDePropuesta.CANCELADA) } } }
+    }
+
+    private fun propuestaPendiente(id: String): Propuesta? =
+        _estado.value.conversacion.propuestas.firstOrNull { it.id == id && it.estado == EstadoDePropuesta.PENDIENTE && id !in _estado.value.guardando }
+
+    /** Lo decidido acá manda sobre lo que el servidor todavía no sabe. */
+    private fun conLoDecidido(propuestas: List<Propuesta>): List<Propuesta> {
+        val decididas = seguro(emptyMap<String, EstadoDePropuesta>()) { puertos.decididas() }
+        return propuestas.map { p -> decididas[p.id]?.let { p.copy(estado = it) } ?: p }
     }
 
     /** La primera vez y al reintentar cuando no se pudo abrir el chat. */
@@ -96,7 +159,8 @@ class AsistenteViewModel(
     private suspend fun traerLaUltimaPagina(): FallaDelChat? =
         when (val r = withContext(hilo) { seguro<Respuesta<PaginaDelChat>>(Respuesta.Mal(FallaDelChat.INESPERADA)) { puertos.historial(null) } }) {
             is Respuesta.Bien -> {
-                _estado.update { it.copy(cargando = false, abierto = true, conversacion = it.conversacion.conHistorial(r.valor.mensajes, r.valor.respondiendo, r.valor.hayMas)) }
+                val propuestas = withContext(hilo) { conLoDecidido(r.valor.propuestas) }
+                _estado.update { it.copy(cargando = false, abierto = true, conversacion = it.conversacion.conHistorial(r.valor.mensajes, r.valor.respondiendo, r.valor.hayMas, propuestas)) }
                 null
             }
             is Respuesta.Mal -> r.falla
@@ -117,7 +181,7 @@ class AsistenteViewModel(
             val r = withContext(hilo) { seguro<Respuesta<PaginaDelChat>>(Respuesta.Mal(FallaDelChat.INESPERADA)) { puertos.historial(desde) } }
             _estado.update {
                 // si no se pudo, queda el botón para probar otra vez; si entretanto se borró el chat, la página vieja no vuelve
-                if (r is Respuesta.Bien && it.conversacion.anterioresDesde == desde) it.copy(cargandoAnteriores = false, conversacion = it.conversacion.conAnteriores(r.valor.mensajes, r.valor.hayMas)) else it.copy(cargandoAnteriores = false)
+                if (r is Respuesta.Bien && it.conversacion.anterioresDesde == desde) it.copy(cargandoAnteriores = false, conversacion = it.conversacion.conAnteriores(r.valor.mensajes, r.valor.hayMas, conLoDecidido(r.valor.propuestas))) else it.copy(cargandoAnteriores = false)
             }
         }
     }
@@ -150,6 +214,8 @@ class AsistenteViewModel(
                 val nuevo = seguro<EnvioDelChat?>(null) { puertos.envio() }
                 if (nuevo == null) return@withContext fallar(FallaDelChat.REVOCADO)
                 envio = nuevo
+                // antes que el mensaje: si no, el servidor daría por descartado lo que ya se guardó
+                seguro(Unit) { puertos.informar() }
                 seguro(Unit) {
                     nuevo.mandar(p.idCliente, p.texto, seguro<JsonObject?>(null) { puertos.datos() }) { evento ->
                         _estado.update { it.copy(conversacion = it.conversacion.alRecibir(evento)) }

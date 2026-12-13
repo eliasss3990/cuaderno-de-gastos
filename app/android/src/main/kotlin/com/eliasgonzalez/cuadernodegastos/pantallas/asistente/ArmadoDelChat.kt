@@ -1,6 +1,13 @@
 // Une el chat con la app: de dónde sale cada cosa que necesita.
 package com.eliasgonzalez.cuadernodegastos.pantallas.asistente
 
+import kotlinx.coroutines.launch
+import com.eliasgonzalez.cuadernodegastos.dominio.operaciones.Resultado
+import com.eliasgonzalez.cuadernodegastos.dominio.operaciones.Razon
+import com.eliasgonzalez.cuadernodegastos.dominio.asistente.TipoDePropuesta
+import com.eliasgonzalez.cuadernodegastos.dominio.asistente.Propuesta
+import com.eliasgonzalez.cuadernodegastos.dominio.asistente.AplicarPropuesta
+import com.eliasgonzalez.cuadernodegastos.dominio.asistente.Aplicacion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -48,6 +55,21 @@ fun puertosDelChat(app: CuadernoApp, viaje: String): PuertosDelChat {
         historial = { antes -> cliente()?.historial(antes) ?: Respuesta.Mal(FallaDelChat.REVOCADO) },
         borrar = { cliente()?.borrarElChat() ?: Respuesta.Mal(FallaDelChat.REVOCADO) },
         envio = { cliente()?.envio() },
+        armar = { p ->
+            val s = app.sincronizacion
+            val lector = s.lector(p.viajeId)
+            lector.viaje()?.let {
+                val monedas = lector.monedas()
+                ArmadoDeTarjeta.armar(p, lector.categorias(), monedas.map { m -> m.moneda }, lector.gastos(), monedas.associate { m -> m.moneda.codigo to m.topeMinor }, s.ahora(p.viajeId))
+            }
+        },
+        aplicar = { p -> aplicarPropuesta(app, p) },
+        decidir = { p, estado ->
+            app.asistente.anotarDecision(viaje, p.id, estado)
+            app.asistente.informarDecisiones()
+        },
+        informar = { app.asistente.informarDecisiones() },
+        decididas = { app.asistente.decididasSinAvisar() },
         datos = {
             val lector = app.sincronizacion.lector(viaje)
             val propio = app.sincronizacion.credenciales(viaje)?.integrante
@@ -63,4 +85,25 @@ fun puertosDelChat(app: CuadernoApp, viaje: String): PuertosDelChat {
             )
         },
     )
+}
+
+/** El mismo registro que hacen las pantallas: funciona sin conexión y queda a nombre de la persona. */
+private fun aplicarPropuesta(app: CuadernoApp, p: Propuesta): ResultadoDeAplicar {
+    val s = app.sincronizacion
+    fun calcular(marca: String) = AplicarPropuesta.de(p, s.lector(p.viajeId).gastos(), s.ahora(p.viajeId), marca)
+    return when (calcular("")) {
+        Aplicacion.YaHecho -> ResultadoDeAplicar.HECHO
+        Aplicacion.CambioEntretanto -> ResultadoDeAplicar.CAMBIO
+        is Aplicacion.Registrar -> {
+            val r = s.registrar(p.viajeId) { sinc -> (calcular(sinc.nuevaMarca()) as Aplicacion.Registrar).operacion }
+            when {
+                r is Resultado.Rechazada -> if (r.razon == Razon.VIAJE_CERRADO) ResultadoDeAplicar.CERRADO else ResultadoDeAplicar.NO_SE_PUDO
+                else -> {
+                    // como al guardar desde la pantalla de cargar (respeta el ajuste de ubicación)
+                    if (p.tipo == TipoDePropuesta.CARGAR && !p.sinUbicacion) app.alcance.launch { app.ubicacion.alConfirmar(p.viajeId, p.gastoId) }
+                    ResultadoDeAplicar.HECHO
+                }
+            }
+        }
+    }
 }

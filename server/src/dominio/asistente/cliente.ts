@@ -1,6 +1,8 @@
 // Lo que el servidor necesita del servicio que atiende el chat del asistente, sin saber cómo se le habla. Los códigos de error
 // que ve la app son los de acá, siempre en el vocabulario del asistente: nunca los del servicio de atrás.
 
+import type { PropuestaDelCelular } from "./propuestas.js";
+
 export type CodigoDelAsistente = "asistente_no_disponible" | "asistente_saturado" | "asistente_ocupado" | "contexto_excedido" | "no_reintentable" | "error_interno";
 
 export const ESTADO_DE_CODIGO: Readonly<Record<CodigoDelAsistente, number>> = {
@@ -69,6 +71,7 @@ export type EventoDeRespuesta =
   | { readonly tipo: "herramienta"; readonly nombre: string }
   | { readonly tipo: "fin"; readonly orden: number }
   | { readonly tipo: "error"; readonly codigo: CodigoDelAsistente }
+  | { readonly tipo: "propuesta"; readonly propuesta: PropuestaDelCelular }
   /** Una señal de vida del servicio, para que nadie corte la conexión durante un silencio. */
   | { readonly tipo: "latido" };
 

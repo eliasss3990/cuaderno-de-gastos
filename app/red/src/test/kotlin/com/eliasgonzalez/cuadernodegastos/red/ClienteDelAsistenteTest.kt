@@ -142,6 +142,23 @@ class ClienteDelAsistenteTest {
     }
 
     @Test
+    fun leeLasPropuestasYAvisaLaDecision() {
+        val p = """{"id":"p1","tipo":"editar","estado":"pendiente","id_cliente":"m1","viaje_id":"v","gasto_id":"g","datos":{"monto_minor":5},"antes":{"monto_minor":4},"sin_ubicacion":true}"""
+        guion = { o -> escribir(o, "event: propuesta\ndata: $p\n\nevent: propuesta\ndata: {\"id\":\"x\",\"tipo\":\"nuevo\"}\n\nevent: fin\ndata: {\"orden\":1}\n\n") }
+        val eventos = mandar()
+        assertEquals(2, eventos.size)
+        val propuesta = (eventos.first() as EventoDelChat.Propone).propuesta
+        assertEquals(true, propuesta.sinUbicacion)
+        guion = null
+        respuesta = """{"respondiendo":false,"mensajes":[],"propuestas":[$p]}"""
+        assertEquals(listOf(propuesta), (cliente.historial() as Respuesta.Bien).valor.propuestas)
+        estado = 204
+        assertEquals(Respuesta.Bien(Unit), cliente.decidir("p1", com.eliasgonzalez.cuadernodegastos.dominio.asistente.EstadoDePropuesta.CANCELADA))
+        assertEquals("POST /v1/asistente/propuestas/p1", "${recibido!!.metodo} ${recibido!!.ruta}")
+        assertEquals("""{"estado":"cancelada"}""", recibido!!.cuerpo)
+    }
+
+    @Test
     fun siSeCortaSinTerminarAvisaQueSeCorto() {
         guion = { o -> escribir(o, "event: texto\ndata: {\"parte\":\"Son\"}\n\n") }
         assertEquals(listOf(EventoDelChat.Texto("Son"), EventoDelChat.Error(FallaDelChat.CORTADA)), mandar())
