@@ -36,7 +36,7 @@ function montar(activo = true) {
           interruptor,
           ahora: () => Date.parse("2027-02-18T15:00:00-03:00"),
           // el viaje de cada pedido, con el nombre que se le puso al crearlo
-          lector: { vista: (id) => (nombres.has(id) ? vista({ id, nombre: nombres.get(id)! }) : null) },
+          lector: { vista: (id) => (nombres.has(id) ? vista({ id, nombre: nombres.get(id)! }) : null), detalle: () => null, operacionesDelGasto: () => [] },
         },
       };
     },

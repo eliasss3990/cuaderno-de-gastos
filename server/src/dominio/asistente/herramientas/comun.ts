@@ -9,7 +9,7 @@ export const PARAMETRO_VIAJE: Esquema = {
   type: "string",
   minLength: 1,
   maxLength: 100,
-  description: "Id del viaje (el que devuelve listar_viajes). Es obligatorio: si no sabés de qué viaje habla la persona, preguntale.",
+  description: "Id del viaje (de listar_viajes). Obligatorio.",
 };
 
 const NO_ES_DE_ELLA = "No hay un viaje con ese id entre los de esta persona. Usá listar_viajes para ver los que tiene.";

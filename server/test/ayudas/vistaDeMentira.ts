@@ -1,5 +1,5 @@
 import type { ContextoDeHerramienta } from "../../src/dominio/asistente/herramientas/tipos.js";
-import type { VistaDelViaje } from "../../src/dominio/asistente/vista.js";
+import type { DetalleDelViaje, VistaDelViaje } from "../../src/dominio/asistente/vista.js";
 
 /** Un viaje de ejemplo: Brasil 2027, del 15 al 28 de febrero (14 días), con tope en reales y en guaraníes. */
 export const vista = (parcial: Partial<VistaDelViaje> = {}): VistaDelViaje => ({
@@ -23,6 +23,6 @@ export const vista = (parcial: Partial<VistaDelViaje> = {}): VistaDelViaje => ({
 export const alMediodiaDe = (dia: string): number => Date.parse(`${dia}T15:00:00-03:00`);
 
 /** El contexto de una persona que ve esos viajes (por defecto, todos los que se le pasan). */
-export function contexto(vistas: readonly VistaDelViaje[], ahora: number, suyos: readonly string[] = vistas.map((v) => v.id)): ContextoDeHerramienta {
-  return { ahora, viajes: suyos, vista: (id) => vistas.find((v) => v.id === id) ?? null };
+export function contexto(vistas: readonly VistaDelViaje[], ahora: number, suyos: readonly string[] = vistas.map((v) => v.id), detalles: readonly DetalleDelViaje[] = []): ContextoDeHerramienta {
+  return { ahora, viajes: suyos, vista: (id) => vistas.find((v) => v.id === id) ?? null, detalle: (id) => detalles.find((d) => d.viaje.id === id) ?? null, operacionesDelGasto: () => [] };
 }
