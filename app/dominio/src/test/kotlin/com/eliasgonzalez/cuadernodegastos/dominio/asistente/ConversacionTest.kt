@@ -130,6 +130,18 @@ class ConversacionTest {
     }
 
     @Test
+    fun laPropuestaLlegaSeDecideYUnMensajeNuevoDescartaLaQueEsperaba() {
+        val p = Propuesta("p1", TipoDePropuesta.CARGAR, EstadoDePropuesta.PENDIENTE, "a", "v", "g", kotlinx.serialization.json.JsonObject(emptyMap()), kotlinx.serialization.json.JsonObject(emptyMap()), false)
+        val con = enviada.alRecibir(EventoDelChat.Propone(p)).alRecibir(EventoDelChat.Fin(2))
+        assertEquals(listOf(p), con.propuestas)
+        assertEquals(EstadoDePropuesta.DESCARTADA, con.enviar("era en efectivo", "b").propuestas.single().estado)
+        val confirmada = con.conDecision("p1", EstadoDePropuesta.CONFIRMADA)
+        assertEquals(EstadoDePropuesta.CONFIRMADA, confirmada.enviar("otra", "b").propuestas.single().estado)
+        // lo que diga el servidor reemplaza, sin repetir
+        assertEquals(1, con.conHistorial(listOf(m(1, "a", Rol.PERSONA, "x")), false, false, listOf(p.copy(estado = EstadoDePropuesta.CANCELADA))).propuestas.size)
+    }
+
+    @Test
     fun cadaConsultaPublicadaTieneQueDecirMientrasCorre() {
         var carpeta: File? = File("").absoluteFile
         while (carpeta != null && !File(carpeta, "conformance").isDirectory) carpeta = carpeta.parentFile

@@ -6,7 +6,11 @@ import com.eliasgonzalez.cuadernodegastos.dominio.asistente.EventoDelChat
 import com.eliasgonzalez.cuadernodegastos.dominio.asistente.FallaDelChat
 import com.eliasgonzalez.cuadernodegastos.dominio.asistente.MensajeGuardado
 import com.eliasgonzalez.cuadernodegastos.dominio.asistente.Rol
+import com.eliasgonzalez.cuadernodegastos.dominio.asistente.EstadoDePropuesta
+import com.eliasgonzalez.cuadernodegastos.dominio.asistente.Propuesta
+import com.eliasgonzalez.cuadernodegastos.dominio.asistente.TipoDePropuesta
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -28,7 +32,7 @@ sealed interface Respuesta<out T> {
 data class EstadoDelAsistente(val habilitado: Boolean, val personaLigada: Boolean)
 
 /** `hayMas`: vino una página entera, así que puede haber anteriores. */
-data class PaginaDelChat(val respondiendo: Boolean, val mensajes: List<MensajeGuardado>, val hayMas: Boolean)
+data class PaginaDelChat(val respondiendo: Boolean, val mensajes: List<MensajeGuardado>, val hayMas: Boolean, val propuestas: List<Propuesta> = emptyList())
 
 /** Con quién se habla y de parte de quién: cada viaje tiene su token. */
 class AccesoAlAsistente(
@@ -52,6 +56,10 @@ class ClienteDelAsistente(private val acceso: AccesoAlAsistente) {
 
     fun borrarElChat(): Respuesta<Unit> = pedir("DELETE", "/v1/asistente/chat") {}
 
+    /** Avisa qué decidió la persona sobre un cambio propuesto. Repetirlo no es un error. */
+    fun decidir(id: String, estado: EstadoDePropuesta): Respuesta<Unit> =
+        pedir("POST", "/v1/asistente/propuestas/$id", "{\"estado\":\"${if (estado == EstadoDePropuesta.CONFIRMADA) "confirmada" else "cancelada"}\"}") {}
+
     /** De lo más nuevo a lo más viejo; `antes` es el orden desde el que se quiere seguir hacia atrás. */
     fun historial(antes: Long? = null, limite: Int = POR_PAGINA): Respuesta<PaginaDelChat> =
         pedir("GET", "/v1/asistente/mensajes?limite=$limite" + (antes?.let { "&antes=$it" } ?: "")) { texto ->
@@ -67,13 +75,14 @@ class ClienteDelAsistente(private val acceso: AccesoAlAsistente) {
                     fallido = cadena(m, "estado") == "fallido",
                 )
             }
-            PaginaDelChat(booleano(o, "respondiendo"), mensajes, crudos.size >= limite)
+            val propuestas = (o["propuestas"] as? JsonArray)?.mapNotNull { propuestaDe(it as? JsonObject) }.orEmpty()
+            PaginaDelChat(booleano(o, "respondiendo"), mensajes, crudos.size >= limite, propuestas)
         }
 
     /** Cada envío es de un solo uso, para poder cortarlo. */
     fun envio(): EnvioAlAsistente = EnvioAlAsistente(acceso)
 
-    private fun <T> pedir(metodo: String, ruta: String, leer: (String) -> T): Respuesta<T> {
+    private fun <T> pedir(metodo: String, ruta: String, cuerpo: String = "{}", leer: (String) -> T): Respuesta<T> {
         val c = try {
             abrir(acceso, metodo, ruta)
         } catch (_: IOException) {
@@ -85,7 +94,7 @@ class ClienteDelAsistente(private val acceso: AccesoAlAsistente) {
             if (metodo != "GET") {
                 c.doOutput = true
                 c.setRequestProperty("Content-Type", "application/json")
-                c.outputStream.use { it.write("{}".toByteArray(Charsets.UTF_8)) }
+                c.outputStream.use { it.write(cuerpo.toByteArray(Charsets.UTF_8)) }
             }
             val estado = c.responseCode
             if (estado in 200..299) {
@@ -189,9 +198,26 @@ class EnvioAlAsistente internal constructor(private val acceso: AccesoAlAsistent
             "herramienta" -> cadena(o, "nombre")?.let { EventoDelChat.Herramienta(it) }
             "fin" -> (o["orden"] as? JsonPrimitive)?.longOrNull?.let { EventoDelChat.Fin(it) }
             "error" -> EventoDelChat.Error(FallaDelChat.deCodigo(cadena(o, "codigo")))
+            "propuesta" -> propuestaDe(o)?.let { EventoDelChat.Propone(it) }
             else -> null
         }
     }
+}
+
+/** Null si no se entiende (una versión más nueva del servidor): no se muestra una tarjeta a medias. */
+private fun propuestaDe(o: JsonObject?): Propuesta? {
+    if (o == null) return null
+    return Propuesta(
+        id = cadena(o, "id") ?: return null,
+        tipo = TipoDePropuesta.entries.firstOrNull { it.name.lowercase() == cadena(o, "tipo") } ?: return null,
+        estado = EstadoDePropuesta.entries.firstOrNull { it.name.lowercase() == cadena(o, "estado") } ?: return null,
+        idCliente = cadena(o, "id_cliente") ?: return null,
+        viajeId = cadena(o, "viaje_id") ?: return null,
+        gastoId = cadena(o, "gasto_id") ?: return null,
+        datos = o["datos"] as? JsonObject ?: return null,
+        antes = o["antes"] as? JsonObject ?: JsonObject(emptyMap()),
+        sinUbicacion = booleano(o, "sin_ubicacion"),
+    )
 }
 
 private fun abrir(acceso: AccesoAlAsistente, metodo: String, ruta: String): HttpURLConnection {
