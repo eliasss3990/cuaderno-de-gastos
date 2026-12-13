@@ -7,6 +7,7 @@ import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
 import androidx.compose.runtime.getValue
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.HojaDeApp
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -146,6 +147,9 @@ fun ViajePantalla(estado: ViajeEstado, acciones: AccionesDeViaje, sacado: Sacado
                 Tarjeta(titulo = stringResource(R.string.viaje_familia)) {
                     Column(Modifier.fillMaxWidth()) {
                         estado.integrantes.forEachIndexed { n, i ->
+                            if (!soloLectura && i.sinCelular && estado.integrantes.getOrNull(n - 1)?.sinCelular != true) {
+                                Text(stringResource(R.string.viaje_ya_no_estan), style = Tema.texto.etiqueta, color = Tema.colores.apagado, modifier = Modifier.padding(top = Tema.espacios.m).semantics { heading() })
+                            }
                             // en la copia de un viaje del que ya no se es parte no se dice nada de los celulares
                             FilaDeIntegrante(if (soloLectura) i.copy(celular = null, sinCelular = false) else i, if (soloLectura) SinFamilia.NADA else estado.sinFamilia, if (soloLectura) null else ({ preguntar = false; abierto = i.id }))
                             if (n < estado.integrantes.lastIndex) HorizontalDivider(color = Tema.colores.linea)
@@ -199,7 +203,7 @@ fun ViajePantalla(estado: ViajeEstado, acciones: AccionesDeViaje, sacado: Sacado
                     }
                     if (c != null) {
                         BotonDePeligro(stringResource(R.string.viaje_sacar, elegido.apodo), { if (sacado != Sacado.SACANDO) preguntar = true }, Modifier.fillMaxWidth())
-                        Text(stringResource(R.string.viaje_sacar_explica), style = Tema.texto.chico, color = Tema.colores.apagado, textAlign = TextAlign.Center)
+                        Text(explicacionDeSacar(elegido), style = Tema.texto.chico, color = Tema.colores.apagado, textAlign = TextAlign.Center)
                     }
                 } else if (!estado.soyOrganizador) {
                     Text(stringResource(R.string.viaje_solo_organizador), style = Tema.texto.chico, color = Tema.colores.apagado, textAlign = TextAlign.Center)
@@ -210,7 +214,7 @@ fun ViajePantalla(estado: ViajeEstado, acciones: AccionesDeViaje, sacado: Sacado
             DialogoDeConfirmar(
                 stringResource(R.string.viaje_sacar_titulo, elegido.apodo),
                 listOfNotNull(
-                    stringResource(R.string.viaje_sacar_explica),
+                    explicacionDeSacar(elegido),
                     elegido.celular.pendientes.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.viaje_sacar_pierde, it, it) },
                 ).joinToString(" "),
                 stringResource(R.string.cancelar), stringResource(R.string.viaje_sacar_si),
@@ -219,6 +223,19 @@ fun ViajePantalla(estado: ViajeEstado, acciones: AccionesDeViaje, sacado: Sacado
             )
         }
     }
+}
+
+/** Qué pasa al sacarlo y cómo se lo suma de nuevo, que depende de si sigue a la vista. */
+@Composable
+private fun explicacionDeSacar(i: IntegranteEnPantalla): String {
+    val base = stringResource(R.string.viaje_sacar_explica)
+    // con cambios sin enviar no se puede afirmar que no haya cargado gastos
+    val despues = when {
+        i.conGastos -> R.string.viaje_sacar_vuelve
+        (i.celular?.pendientes ?: 0) > 0 -> return base
+        else -> R.string.viaje_sacar_se_va
+    }
+    return base + " " + stringResource(despues)
 }
 
 @Composable
@@ -240,8 +257,6 @@ private fun FilaDeIntegrante(i: IntegranteEnPantalla, sin: SinFamilia, alTocar: 
             if (c != null) {
                 Text(detalle(c), style = Tema.texto.chico, color = Tema.colores.apagado)
                 Text(c.estado, style = Tema.texto.etiqueta, color = colorDelTono(c.tono))
-            } else if (i.sinCelular) {
-                Text(stringResource(R.string.viaje_sin_celular), style = Tema.texto.etiqueta, color = Tema.colores.aviso)
             } else if (sin == SinFamilia.SIN_CONEXION || sin == SinFamilia.FALLO) {
                 Text(stringResource(R.string.viaje_no_se_sabe), style = Tema.texto.chico, color = Tema.colores.apagado)
             }
