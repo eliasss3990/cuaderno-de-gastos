@@ -13,6 +13,7 @@ import type { Registro } from "./observabilidad/registro.js";
 import { exigirVersion } from "./http/autenticacion.js";
 import { crearManejadorDeErrores, manejarNoEncontrado } from "./http/errores.js";
 import { crearRegistroDePedidos, instalarPedidos } from "./http/pedidos.js";
+import { rutasDelAsistente, type DependenciasDelAsistente } from "./http/asistente/rutas.js";
 import { rutasDeAdjuntos } from "./http/rutasAdjuntos.js";
 import { rutasDeIdentidad } from "./http/rutasIdentidad.js";
 import type { EnlacesDeApp } from "./configuracion.js";
@@ -47,6 +48,8 @@ export interface DependenciasApi {
   readonly reloj?: () => number;
   /** Los datos de la app para la página de invitación y la verificación de enlaces de Android; sin ellos esas rutas no existen (404). */
   readonly enlacesDeApp?: EnlacesDeApp;
+  /** El asistente; sin él, solo existe la consulta de estado (dice que no hay asistente). */
+  readonly asistente?: DependenciasDelAsistente;
 }
 
 export function construirApi(dep: DependenciasApi): FastifyInstance {
@@ -77,7 +80,9 @@ export function construirApi(dep: DependenciasApi): FastifyInstance {
     hecho(null, carga);
   });
   app.addHook("onResponse", (request, reply, hecho) => {
-    if (request.method !== "GET" && request.method !== "HEAD" && reply.statusCode < 400) dep.alEscribir?.();
+    // ligar una persona o consultar datos para el asistente no cambia lo que ocupa el servidor: no vale una medición del disco
+    const delAsistente = request.url.startsWith("/interno/") || request.url.startsWith("/v1/asistente/");
+    if (request.method !== "GET" && request.method !== "HEAD" && reply.statusCode < 400 && !delAsistente) dep.alEscribir?.();
     hecho();
   });
   app.setErrorHandler(manejarError);
@@ -95,6 +100,7 @@ export function construirApi(dep: DependenciasApi): FastifyInstance {
       : { limite: dep.limiteDeSubidas }
     ),
   });
+  rutasDelAsistente(app, dep.servicio, dep.asistente);
   // al apagar, los canales abiertos se cierran antes de esperar a que terminen los pedidos (si no, el cierre aguardaría el plazo entero)
   app.addHook("preClose", () => {
     dep.canal.cerrarTodo();

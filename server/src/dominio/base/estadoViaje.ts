@@ -73,3 +73,31 @@ export function estadoDelViaje(plan: PlanDelViaje, ahoraMs: number): EstadoViaje
   if (plan.fechaInicio !== null && ahoraMs >= inicioDelDia(plan.fechaInicio, plan.zonaHoraria)) return "EN_CURSO";
   return "PLANIFICADO";
 }
+
+/** El día (`AAAA-MM-DD`) que marca el reloj de la zona en `ms`. */
+export function diaEnLaZona(ms: number, zona: string): string {
+  return new Date(relojLocalComoUtc(ms, zona)).toISOString().slice(0, 10);
+}
+
+/** Cuántos días hay de `desde` a `hasta` contando los dos; negativo o cero si `hasta` es anterior (igual que la app). */
+export function diasContandoAmbos(desde: string, hasta: string): number {
+  const a = FECHA.exec(desde);
+  const b = FECHA.exec(hasta);
+  if (a === null || b === null) throw new RangeError(`fecha inválida: ${a === null ? desde : hasta}`);
+  const dia = (m: RegExpExecArray): number => Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return Math.round((dia(b) - dia(a)) / DIA_MS) + 1;
+}
+
+const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"] as const;
+
+/** El día de la semana (en español) de una fecha `AAAA-MM-DD`. */
+export function diaDeLaSemana(fecha: string): string {
+  const m = FECHA.exec(fecha);
+  if (m === null) throw new RangeError(`fecha inválida: ${fecha}`);
+  return DIAS[new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).getUTCDay()] as string;
+}
+
+/** La hora (`HH:MM`) que marca el reloj de la zona en `ms`. */
+export function horaEnLaZona(ms: number, zona: string): string {
+  return new Date(relojLocalComoUtc(ms, zona)).toISOString().slice(11, 16);
+}

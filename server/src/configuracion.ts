@@ -21,6 +21,20 @@ export interface Configuracion {
   readonly dirRespaldos?: string;
   /** Los datos de la app para la página de invitación y la verificación de enlaces de Android; sin ellos esas rutas no existen. */
   readonly enlacesDeApp?: EnlacesDeApp;
+  /** El asistente: dónde está el servicio que lo atiende y con qué secretos; sin estos datos no hay asistente. */
+  readonly asistente?: ConfiguracionDelAsistente;
+}
+
+/** Lo que el servidor necesita para hablar con el servicio del asistente y para que este le pida datos. Los secretos son archivos, nunca valores. */
+export interface ConfiguracionDelAsistente {
+  /** Dirección del servicio, sin barra final. */
+  readonly url: string;
+  readonly archivoCredencial: string;
+  readonly archivoSecretoDeHerramientas: string;
+  /** La dirección con la que el servicio llama de vuelta a este servidor para consultar datos. */
+  readonly urlDeHerramientas: string;
+  /** El perfil con el que el servicio atiende al asistente (qué tan a fondo contesta). */
+  readonly perfil: string;
 }
 
 /** Los datos de la app para la página de invitación (/unirse) y la verificación de enlaces de Android (/.well-known/assetlinks.json). */
@@ -73,6 +87,7 @@ export function leerConfiguracion(env: Readonly<Record<string, string | undefine
   if (pepperNuevo !== "" && pepperNuevo !== "1") errores.push(`ACEPTAR_PEPPER_NUEVO solo puede ser 1 o vacío (llegó "${pepperNuevo}")`);
 
   const enlacesDeApp = leerEnlacesDeApp(valor, errores);
+  const asistente = leerAsistente(valor, errores);
 
   if (errores.length > 0) throw new ErrorDeConfiguracion(`configuración inválida: ${errores.join("; ")}`);
   const dirRespaldos = valor("BACKUP_DIR");
@@ -86,6 +101,7 @@ export function leerConfiguracion(env: Readonly<Record<string, string | undefine
     ...(versionMinima === "" ? {} : { versionMinima }),
     ...(dirRespaldos === "" ? {} : { dirRespaldos }),
     ...(enlacesDeApp === undefined ? {} : { enlacesDeApp }),
+    ...(asistente === undefined ? {} : { asistente }),
   };
 }
 
@@ -133,4 +149,45 @@ function leerEnlacesDeApp(valor: (nombre: string) => string, errores: string[]):
   }
   if (errores.length > antes) return undefined;
   return { paquete, huellas, esquema, ...(descarga === "" ? {} : { descarga }) };
+}
+
+const PERFIL = /^[A-Za-z0-9._-]{1,100}$/;
+
+/** Una dirección http o https sin usuario ni clave. */
+function direccionValida(texto: string): URL | null {
+  try {
+    const url = new URL(texto);
+    return (url.protocol === "http:" || url.protocol === "https:") && url.hostname !== "" && url.username === "" && url.password === "" ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Los datos del asistente (`ASISTENTE_URL`, `ASISTENTE_CREDENCIAL_FILE`, `ASISTENTE_SECRETO_HERRAMIENTAS_FILE`,
+ * `ASISTENTE_URL_HERRAMIENTAS` y `ASISTENTE_PERFIL`): todo o nada. Sin `ASISTENTE_URL` no hay asistente; con ella, falta alguno o es un error.
+ */
+function leerAsistente(valor: (nombre: string) => string, errores: string[]): ConfiguracionDelAsistente | undefined {
+  const otros = ["ASISTENTE_CREDENCIAL_FILE", "ASISTENTE_SECRETO_HERRAMIENTAS_FILE", "ASISTENTE_URL_HERRAMIENTAS", "ASISTENTE_PERFIL"];
+  const url = valor("ASISTENTE_URL");
+  if (url === "") {
+    for (const nombre of otros) if (valor(nombre) !== "") errores.push(`${nombre} sin ASISTENTE_URL (los datos del asistente van juntos)`);
+    return undefined;
+  }
+  const antes = errores.length;
+  for (const nombre of otros) if (valor(nombre) === "") errores.push(`falta ${nombre} (los datos del asistente van juntos)`);
+  // las direcciones pueden traer una clave: no se repite lo que llegó
+  if (direccionValida(url) === null) errores.push("ASISTENTE_URL debe ser una dirección http o https sin usuario ni clave");
+  const urlDeHerramientas = valor("ASISTENTE_URL_HERRAMIENTAS");
+  if (urlDeHerramientas !== "" && direccionValida(urlDeHerramientas) === null) errores.push("ASISTENTE_URL_HERRAMIENTAS debe ser una dirección http o https sin usuario ni clave");
+  const perfil = valor("ASISTENTE_PERFIL");
+  if (perfil !== "" && !PERFIL.test(perfil)) errores.push("ASISTENTE_PERFIL no es un nombre de perfil (letras, números, punto, guion y guion bajo)");
+  if (errores.length > antes) return undefined;
+  return {
+    url: url.replace(/\/+$/, ""),
+    archivoCredencial: valor("ASISTENTE_CREDENCIAL_FILE"),
+    archivoSecretoDeHerramientas: valor("ASISTENTE_SECRETO_HERRAMIENTAS_FILE"),
+    urlDeHerramientas,
+    perfil,
+  };
 }

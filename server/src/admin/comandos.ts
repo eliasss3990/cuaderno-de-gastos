@@ -10,6 +10,7 @@ import { hacerRespaldo, MOTIVOS_DE_BACKUP } from "./respaldos.js";
 import { ErrorDeServicio } from "../dominio/identidad/servicioIdentidad.js";
 import { cargarEjemplo } from "./cargarEjemplo.js";
 import { FalloDeHumo, humo } from "./humo.js";
+import { InterruptorSqlite, PersonasSqlite } from "../almacen/asistente/asistenteSqlite.js";
 import { verificarBase, verificarRespaldo } from "./verificar.js";
 import type { ServicioDeIdentidad } from "../dominio/identidad/servicioIdentidad.js";
 
@@ -45,6 +46,8 @@ export const AYUDA = [
   "  borrar-viaje --id <id>                            borra un viaje humo- o ejemplo- (se niega con cualquier otro)",
   "  backup [--motivo diario|semanal|predeploy]        copia la base a BACKUP_DIR, la verifica y rota las de su motivo",
   "  restaurar --desde <archivo>                       reemplaza la base por un respaldo (con el servidor DETENIDO)",
+  "  asistente activar|desactivar|estado               enciende o apaga el asistente para todos; el estado cuenta las personas ligadas",
+  "  asistente desligar --dispositivo <id>             suelta un dispositivo de su persona (por ejemplo, tras reinstalar la app)",
   "  ayuda                                             muestra esta ayuda",
 ];
 
@@ -61,10 +64,23 @@ const OPCIONES: Readonly<Record<string, readonly string[]>> = {
   "borrar-viaje": ["id"],
   backup: ["motivo"],
   restaurar: ["desde"],
+  "asistente-activar": [],
+  "asistente-desactivar": [],
+  "asistente-estado": [],
+  "asistente-desligar": ["dispositivo"],
 };
 
+const ACCIONES_DEL_ASISTENTE = ["activar", "desactivar", "estado", "desligar"];
+
 /** Separa el comando de sus opciones `--nombre valor`; rechaza opciones desconocidas, repetidas o sin valor. */
-export function leerArgumentos(argv: readonly string[]): { readonly comando: string; readonly opciones: ReadonlyMap<string, string> } {
+export function leerArgumentos(entrada: readonly string[]): { readonly comando: string; readonly opciones: ReadonlyMap<string, string> } {
+  // `asistente activar` se escribe como dos palabras y se lee como un solo comando
+  let argv = entrada;
+  if (entrada[0] === "asistente") {
+    const accion = entrada[1] ?? "";
+    if (!ACCIONES_DEL_ASISTENTE.includes(accion)) throw new ErrorDeUso(`uso: asistente ${ACCIONES_DEL_ASISTENTE.join("|")}`);
+    argv = [`asistente-${accion}`, ...entrada.slice(2)];
+  }
   const [comando, ...resto] = argv;
   if (comando === undefined || comando === "") throw new ErrorDeUso("falta el comando");
 
@@ -165,6 +181,20 @@ export async function ejecutar(argv: readonly string[], entorno: EntornoDeAdmini
       const r = hacerRespaldo(entorno.db, entorno.dirRespaldos, motivo, entorno.ahora());
       if (r.problemas.length > 0) throw new ResultadoConProblemas([`el respaldo ${r.archivo} no verifica:`, ...r.problemas]);
       return [`respaldo: ${r.archivo}`, "verificar: ok", ...r.borrados.map((b) => `rotado: ${b}`)];
+    }
+    case "asistente-activar":
+    case "asistente-desactivar": {
+      const encender = comando === "asistente-activar";
+      new InterruptorSqlite(entorno.db).fijar(encender);
+      return [`asistente: ${encender ? "activado" : "apagado"}`];
+    }
+    case "asistente-estado": {
+      const { personas, dispositivos } = new PersonasSqlite(entorno.db).contar();
+      return [`asistente: ${new InterruptorSqlite(entorno.db).activo() ? "activado" : "apagado"}`, `personas ligadas: ${personas} (dispositivos: ${dispositivos})`];
+    }
+    case "asistente-desligar": {
+      const id = obligatoria(opciones, "dispositivo");
+      return [new PersonasSqlite(entorno.db).desligar(id) ? `dispositivo desligado: ${id}` : `ese dispositivo no estaba ligado: ${id}`];
     }
     default:
       throw new ErrorDeUso(`comando desconocido: ${comando}`);

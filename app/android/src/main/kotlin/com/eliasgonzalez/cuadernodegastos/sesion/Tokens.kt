@@ -59,6 +59,8 @@ class Tokens(private val prefs: SharedPreferences, private val cifrador: Cifrado
     companion object {
         /** El archivo de preferencias de los tokens (excluido de respaldos y de la transferencia entre celulares). */
         const val ARCHIVO = "tokens"
+
+        private val creandoLaPersona = Any()
     }
 
     private fun clave(viaje: String) = "token.$viaje"
@@ -66,12 +68,17 @@ class Tokens(private val prefs: SharedPreferences, private val cifrador: Cifrado
     fun guardar(viaje: String, token: String) {
         val cifrado = Base64.encodeToString(cifrador.cifrar(token.toByteArray(Charsets.UTF_8)), Base64.NO_WRAP)
         // commit y no apply: el token tiene que estar escrito antes de seguir (si la app muere, se perdería el vínculo)
-        check(prefs.edit().putString(clave(viaje), cifrado).commit()) { "no se pudo guardar el token" }
+        val editor = prefs.edit().putString(clave(viaje), cifrado)
+        // cifrar anduvo: si la identidad guardada no se lee, es de una clave que ya no está
+        if (prefs.contains("persona") && leerCifrado("persona") == null) editor.remove("persona")
+        check(editor.commit()) { "no se pudo guardar el token" }
     }
 
     /** El token del viaje, o null si no hay o no se puede leer (entonces hay que volver a vincular). */
-    fun leer(viaje: String): String? {
-        val guardado = prefs.getString(clave(viaje), null) ?: return null
+    fun leer(viaje: String): String? = leerCifrado(clave(viaje))
+
+    private fun leerCifrado(nombre: String): String? {
+        val guardado = prefs.getString(nombre, null) ?: return null
         return try {
             cifrador.descifrar(Base64.decode(guardado, Base64.NO_WRAP)).toString(Charsets.UTF_8)
         } catch (_: GeneralSecurityException) {
@@ -80,6 +87,19 @@ class Tokens(private val prefs: SharedPreferences, private val cifrador: Cifrado
             null // algunos fabricantes la tiran desde el Keystore en vez de una GeneralSecurityException
         } catch (_: IllegalArgumentException) {
             null
+        }
+    }
+
+    /**
+     * La identidad de la persona ante el asistente, guardada igual que los tokens para que corran la misma suerte. Se crea
+     * la primera vez. Si está guardada pero no se puede leer (una falla pasajera del almacén de claves) no se pisa: el
+     * servidor ya la conoce. Se descarta recién al vincular un viaje de nuevo, cuando se ve que se perdió de verdad.
+     */
+    fun persona(nueva: () -> String): String = synchronized(creandoLaPersona) {
+        leerCifrado("persona") ?: nueva().also { secreto ->
+            check(!prefs.contains("persona")) { "no se pudo leer la identidad guardada" }
+            val cifrado = Base64.encodeToString(cifrador.cifrar(secreto.toByteArray(Charsets.UTF_8)), Base64.NO_WRAP)
+            check(prefs.edit().putString("persona", cifrado).commit()) { "no se pudo guardar la identidad" }
         }
     }
 
