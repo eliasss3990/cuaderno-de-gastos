@@ -15,8 +15,10 @@ data class IntegranteEnPantalla(
     val soyYo: Boolean,
     /** null: no se sabe todavía, o no tiene (ver [sinCelular]). El propio siempre tiene algo para decir. */
     val celular: CelularEnPantalla?,
-    /** El servidor contestó y no tiene ningún celular activo. */
+    /** El servidor contestó que le sacaron el celular y no tiene otro activo. */
     val sinCelular: Boolean = false,
+    /** Cargó al menos un gasto (cuenta los de la papelera): sacado, sigue a la vista. */
+    val conGastos: Boolean = false,
 )
 
 /** Por qué no se ve cómo están los celulares. */

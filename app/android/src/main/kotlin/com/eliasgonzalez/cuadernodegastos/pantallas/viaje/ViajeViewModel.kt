@@ -65,7 +65,7 @@ class ViajeViewModel(
         val (texto, tono) = ArmadoDeHoy.indicador(e, pendientes())
         ViajeEstado(
             cargando = false, nombre = v.nombre, situacion = ArmadoDeViaje.situacion(v, ahoraMs()), fechas = ArmadoDeViaje.fechas(v, ahoraMs()),
-            integrantes = ArmadoDeViaje.integrantes(integrantes, f, mio, pendientes()),
+            integrantes = ArmadoDeViaje.integrantes(integrantes, f, mio, pendientes(), l.gastos().mapNotNull { it.autor }.toSet()),
             lleno = (f?.celulares?.count { !it.revocado } ?: 0) >= MAXIMO_DE_CELULARES,
             soyOrganizador = integrantes.any { it.id == mio && it.esOrganizador },
             sinFamilia = sin, sincronizacion = texto, tono = tono,

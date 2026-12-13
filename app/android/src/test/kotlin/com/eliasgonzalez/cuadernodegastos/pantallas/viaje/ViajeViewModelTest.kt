@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -64,11 +65,19 @@ class ViajeViewModelTest {
         assertEquals(Sacado.NADA, v.sacado.value)
     }
 
-    private fun conViaje(pedir: () -> Resultado<Familia>, revocar: () -> Resultado<Unit>): ViajeViewModel {
+    private fun conViaje(pedir: () -> Resultado<Familia>, revocar: () -> Resultado<Unit>, conGasto: Boolean = false): ViajeViewModel {
         val almacen = AlmacenMemoria()
         val ej = com.eliasgonzalez.cuadernodegastos.dominio.operaciones.Ingesta(almacen) { 1_802_000_000_000 }
         ej.procesar(operacion("018f3a6e-9000-7000-8000-000000000001", "trip.create", "trip", "018f3a6e-1000-7000-8000-000000000001", """{"nombre":"V","zona_horaria":"America/Asuncion","monedas":[{"codigo":"PYG","decimales":0,"simbolo":"x"}]}"""))
         ej.procesar(operacion("018f3a6e-9000-7000-8000-000000000002", "member.join", "member", "018f3a6e-0b00-7000-8000-000000000002", """{"apodo":"Ana","color":"#FFE2B8","emoji":"A","es_organizador":0}"""))
+        if (conGasto) {
+            ej.procesar(operacion("018f3a6e-9000-7000-8000-000000000004", "category.create", "category", "018f3a6e-0c00-7000-8000-000000000004", """{"nombre":"Comida","color":"#FDE3D3","emoji":"C"}"""))
+            val op = "018f3a6e-9000-7000-8000-000000000003"
+            almacen.guardarViajeLocal(com.eliasgonzalez.cuadernodegastos.dominio.sincronizacion.ViajeLocal("018f3a6e-0000-7000-8000-00000000000a", "018f3a6e-0b00-7000-8000-000000000002"))
+            val r = com.eliasgonzalez.cuadernodegastos.dominio.sincronizacion.Sincronizador(almacen) { 1_802_000_000_000 }.registrar(operacion(op, "expense.create", "expense", "018f3a6e-0e00-7000-8000-000000000001", """{"monto_minor":80000,"moneda":"PYG","categoria_id":"018f3a6e-0c00-7000-8000-000000000004","cuando_ocurrio":1801775700000,"dia_imputado":"2027-02-04","concepto":"Pan","metodo_pago":"DEBITO"}"""))
+            assertTrue("$r", r is com.eliasgonzalez.cuadernodegastos.dominio.operaciones.Resultado.Aceptada)
+            almacen.fijarAutor(op, "018f3a6e-0b00-7000-8000-000000000002")
+        }
         return ViajeViewModel({ LectorDelViaje(almacen) }, { "otro" }, { 0 }, MutableStateFlow(0L), MutableStateFlow(null), pedir, { revocar() }, { 1_802_000_000_000 }, hilo)
     }
 
@@ -90,11 +99,20 @@ class ViajeViewModelTest {
         respuestaDeFamilia = Resultado.SinConexion
         v.alSacar("d")
         advanceUntilIdle()
-        assertEquals(null, v.estado.value.integrantes.single().celular)
+        assertEquals(emptyList<String>(), v.estado.value.integrantes.map { it.apodo })
         respuestaDeFamilia = conAna
         v.actualizar()
         advanceUntilIdle()
-        assertEquals(null, v.estado.value.integrantes.single().celular)
+        assertEquals(emptyList<String>(), v.estado.value.integrantes.map { it.apodo })
+    }
+
+    @Test
+    fun elSacadoQueHabiaCargadoUnGastoSigueALaVista() = runTest(hilo) {
+        val v = conViaje({ conAna }, { Resultado.Ok(Unit) }, conGasto = true)
+        advanceUntilIdle()
+        v.alSacar("d")
+        advanceUntilIdle()
+        assertEquals(listOf("Ana" to true), v.estado.value.integrantes.map { it.apodo to it.sinCelular })
     }
 
     @Test

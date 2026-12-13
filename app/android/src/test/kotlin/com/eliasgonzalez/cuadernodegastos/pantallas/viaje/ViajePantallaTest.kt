@@ -28,7 +28,7 @@ class ViajePantallaTest {
         integrantes = listOf(
             IntegranteEnPantalla("p", "Papá", "🦁", "#FFE2B8", true, true, CelularEnPantalla("d1", "Poco X7", "este celular", "Al día", Tono.BIEN)),
             IntegranteEnPantalla("m", "Mamá", "🦊", "#FFD6CC", false, false, CelularEnPantalla("d2", "Samsung A25", "hace 2 min", "Al día", Tono.BIEN)),
-            IntegranteEnPantalla("n", "Nico", "🐢", "#D6F0D6", false, false, CelularEnPantalla("d3", "Galaxy Tab A7", "hace 3 h", "4 sin enviar", Tono.PENDIENTE)),
+            IntegranteEnPantalla("n", "Nico", "🐢", "#D6F0D6", false, false, CelularEnPantalla("d3", "Galaxy Tab A7", "hace 3 h", "4 sin enviar", Tono.PENDIENTE, pendientes = 4)),
         ),
     )
     private val hechas = mutableListOf<String>()
@@ -106,16 +106,41 @@ class ViajePantallaTest {
         compose.onNodeWithText("puede que ya se haya sacado", substring = true).assertExists()
     }
 
-    private val conAnaSinCelular = familia.copy(integrantes = familia.integrantes + IntegranteEnPantalla("a", "Ana", "🐼", "#E8E8E8", false, false, null, sinCelular = true))
+    private val conAnaSinCelular = familia.copy(integrantes = familia.integrantes + IntegranteEnPantalla("a", "Ana", "🐼", "#E8E8E8", false, false, null, sinCelular = true, conGastos = true))
 
     @Test
     fun quienNoTieneCelularSeDiceYSeLoPuedeInvitar() {
         compose.setContent { TemaCuaderno { ViajePantalla(conAnaSinCelular, acciones) } }
-        compose.onNodeWithText("Sin celular en el viaje").assertExists()
+        compose.onNodeWithText("Ya no están").assertExists()
         compose.onNodeWithText("Ana").performScrollTo().performClick()
         compose.onNodeWithText("Sacar el celular", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Volver a invitar").performClick()
         assertEquals(listOf("volver a"), hechas)
+    }
+
+    @Test
+    fun alSacarDiceSiVaASeguirALaVista() {
+        val nicoConGastos = familia.copy(integrantes = familia.integrantes.map { if (it.id == "n") it.copy(conGastos = true) else it })
+        compose.setContent { TemaCuaderno { ViajePantalla(nicoConGastos, acciones) } }
+        compose.onNodeWithText("Ya no están").assertDoesNotExist()
+        compose.onNodeWithText("Nico").performScrollTo().performClick()
+        compose.onNodeWithText("lo podés volver a invitar", substring = true).assertExists()
+    }
+
+    @Test
+    fun sinGastosAvisaQueDejaDeAparecer() {
+        compose.setContent { TemaCuaderno { ViajePantalla(familia, acciones) } }
+        compose.onNodeWithText("Mamá").performClick()
+        compose.onNodeWithText("deja de aparecer", substring = true).assertExists()
+    }
+
+    @Test
+    fun conCambiosSinEnviarNoSeAfirmaQueNoTengaGastos() {
+        compose.setContent { TemaCuaderno { ViajePantalla(familia, acciones) } }
+        compose.onNodeWithText("Nico").performScrollTo().performClick()
+        compose.onNodeWithText("Sacar el celular de Nico").performClick()
+        compose.onNodeWithText("Tiene 4 cambios sin enviar", substring = true).assertExists()
+        compose.onNodeWithText("deja de aparecer", substring = true).assertDoesNotExist()
     }
 
     @Test
