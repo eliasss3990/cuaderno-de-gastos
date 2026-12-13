@@ -80,7 +80,7 @@ describe("el asistente al arrancar el servidor", () => {
     expect([publicacion.ruta, publicacion.autorizacion]).toEqual(["/v1/config", `Bearer ${CREDENCIAL}`]);
     const cuerpo = JSON.parse(publicacion.cuerpo) as Record<string, unknown>;
     expect(cuerpo).toMatchObject({ url_herramientas: m.config.asistente!.urlDeHerramientas, modelo: "estandar" });
-    expect((cuerpo["herramientas"] as { nombre: string }[]).map((h) => h.nombre)).toEqual(["listar_viajes", "plan_del_viaje"]);
+    expect((cuerpo["herramientas"] as { nombre: string }[]).map((h) => h.nombre)).toEqual(["listar_viajes", "plan_del_viaje", "buscar_gastos", "total_gastado", "gastos_agrupados", "gasto_por_dia", "detalle_gasto", "historial_gasto", "gastos_en_papelera", "leer_gastos", "integrantes", "categorias"]);
     expect(String(cuerpo["instrucciones"])).toContain("Asistente de Cuaderno de Gastos");
     expect(String(cuerpo["version"])).toMatch(/^[0-9a-f]{16}$/);
     // el secreto de las herramientas es para verificar las llamadas de vuelta: no se publica

@@ -61,7 +61,7 @@ export function rutaInterna(app: FastifyInstance, dep: DependenciasInternas): vo
       if (!PERSONA.test(usuario)) return { error: "No se pudo identificar a la persona." };
       const viajes = [...new Set(dep.personas.dispositivosActivosDe(usuario).map((d) => d.tripId))];
       const inicio = dep.ahora();
-      const respuesta = dep.herramientas.ejecutar(herramienta, valor, { ahora: inicio, viajes, vista: (id) => dep.lector.vista(id) });
+      const respuesta = dep.herramientas.ejecutar(herramienta, valor, { ahora: inicio, viajes, vista: (id) => dep.lector.vista(id), detalle: (id) => dep.lector.detalle(id), operacionesDelGasto: (viaje, gasto) => dep.lector.operacionesDelGasto(viaje, gasto) });
       // solo el nombre de la herramienta y cómo salió: nunca los parámetros ni lo que devolvió
       request.registro.info("asistente_herramienta", { herramienta: dep.herramientas.nombres().includes(herramienta) ? herramienta : "desconocida", resultado: "error" in respuesta ? "error" : "ok", ms: dep.ahora() - inicio });
       return respuesta;

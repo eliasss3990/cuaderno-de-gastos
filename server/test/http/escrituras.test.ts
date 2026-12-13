@@ -30,7 +30,7 @@ describe("aviso de escrituras (para medir el disco solo cuando algo cambió)", (
         const interruptor = new InterruptorSqlite(db);
         interruptor.fijar(true);
         const personas = new PersonasSqlite(db);
-        return { personas, interruptor, cliente: new ClienteDeMentira(), publicar: async () => true, ahora: () => 1, interno: { secreto: "secreto-0123456789-0123456789", herramientas: new RegistroDeHerramientas(HERRAMIENTAS_DE_VIAJES), lector: { vista: () => null }, personas, interruptor, ahora: () => 1 } };
+        return { personas, interruptor, cliente: new ClienteDeMentira(), publicar: async () => true, ahora: () => 1, interno: { secreto: "secreto-0123456789-0123456789", herramientas: new RegistroDeHerramientas(HERRAMIENTAS_DE_VIAJES), lector: { vista: () => null, detalle: () => null, operacionesDelGasto: () => [] }, personas, interruptor, ahora: () => 1 } };
       },
     });
     const { token } = await e.crearViaje();
