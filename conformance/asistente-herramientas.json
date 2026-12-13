@@ -1,0 +1,30 @@
+{
+  "descripcion": "Las consultas que publica el asistente: el servidor comprueba que sean estas y la app, que cada una tenga qué decir mientras corre.",
+  "herramientas": [
+    "listar_viajes",
+    "plan_del_viaje",
+    "buscar_gastos",
+    "total_gastado",
+    "gastos_agrupados",
+    "gasto_por_dia",
+    "detalle_gasto",
+    "historial_gasto",
+    "gastos_en_papelera",
+    "leer_gastos",
+    "integrantes",
+    "categorias",
+    "uso_del_tope",
+    "promedio_diario_sugerido",
+    "ritmo_de_gasto",
+    "hoy_contra_lo_previsto",
+    "gastos_fijos",
+    "saldo_de_efectivo",
+    "movimientos_de_efectivo",
+    "cotizaciones_de_cambios",
+    "dias_de_efectivo_restantes",
+    "recorrido_del_dia",
+    "gastos_alrededor_de",
+    "gastos_sin_completar",
+    "posibles_duplicados"
+  ]
+}
