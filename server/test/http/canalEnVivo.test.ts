@@ -98,6 +98,19 @@ describe("GET /v1/trips/:trip/events", () => {
     await e.app.close();
   });
 
+  it("manda qué códigos se usaron: en el momento y también al reconectar", async () => {
+    const { e, base, a } = await servidor();
+    const c = await conectar(base, a.trip_id, a.token);
+    await c.hasta("event: novedades");
+    expect(c.texto()).not.toContain("codigos_usados");
+    const { cuerpo } = await e.invitar(a.token, a.trip_id);
+    await e.unirse(cuerpo.codigo, NUEVO);
+    const usado = `data: {"usados":[{"vence_en":${cuerpo.vence_en},"apodo":"Ana"}]}`;
+    await c.hasta(usado);
+    c.cerrar();
+    await (await conectar(base, a.trip_id, a.token)).hasta(usado);
+  });
+
   it("cuando se une un integrante nuevo, los conectados reciben el aviso con la nueva cabeza", async () => {
     const { e, base, a } = await servidor();
     const c = await conectar(base, a.trip_id, a.token);

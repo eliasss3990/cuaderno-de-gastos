@@ -8,6 +8,11 @@ import com.eliasgonzalez.cuadernodegastos.red.Rechazo
 import com.eliasgonzalez.cuadernodegastos.red.Resultado
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -27,6 +32,8 @@ data class InvitarEstado(
     /** "el domingo 6 a las 14:06", para compartir. */
     val hasta: String = "",
     val esReemplazo: Boolean = false,
+    /** Alguien entró con el código que se está mostrando: su apodo. */
+    val usadoPor: String? = null,
     val fallo: FalloAlInvitar? = null,
 )
 
@@ -56,6 +63,8 @@ class InvitarViewModel(
     private val hilo: CoroutineDispatcher = Dispatchers.IO,
     /** Se sabe desde el principio: el título y la advertencia no esperan a la red. */
     esReemplazo: Boolean = false,
+    /** Los códigos ya usados de este viaje: vencimiento y apodo. */
+    usados: Flow<Map<Long, String>> = emptyFlow(),
 ) : ViewModel() {
     private val _estado = MutableStateFlow(InvitarEstado(esReemplazo = esReemplazo))
     val estado: StateFlow<InvitarEstado> = _estado
@@ -65,6 +74,11 @@ class InvitarViewModel(
 
     init {
         pedir(false)
+        viewModelScope.launch {
+            combine(_estado, usados) { e, u -> if (e.codigo == null) null else u[vence] }
+                .filterNotNull()
+                .collect { apodo -> _estado.update { it.copy(usadoPor = apodo) } }
+        }
     }
 
     /** [nuevo]: otro código aunque haya uno vigente (los anteriores siguen sirviendo hasta que vencen). */

@@ -172,6 +172,21 @@ export class IdentidadSqlite implements RepositorioDeIdentidad {
     this.q("INSERT INTO invitation (invitation_id, trip_id, codigo_hash, reemplaza_member_id, creada_en, vence_en, por_administrador) VALUES (?, ?, ?, ?, ?, ?, ?)").run(i.invitationId, i.tripId, i.codigoHash, i.reemplazaMemberId, i.creadaEn, i.venceEn, i.porAdministrador ? 1 : 0);
   }
 
+  invitacionesUsadas(tripId: string, ahoraMs: number): { venceEn: number; memberId: string }[] {
+    texto(tripId, "el viaje");
+    entero(ahoraMs, "la hora");
+    const filas = this.q(
+      "SELECT i.vence_en, d.member_id FROM invitation i JOIN device d ON d.device_id = i.usada_por_device_id WHERE i.trip_id = ? AND i.vence_en > ? ORDER BY i.usada_en",
+    ).all(tripId, ahoraMs) as { vence_en: number; member_id: string }[];
+    return filas.map((f) => ({ venceEn: f.vence_en, memberId: f.member_id }));
+  }
+
+  anularInvitacionesDe(tripId: string, memberId: string): void {
+    texto(tripId, "el viaje");
+    texto(memberId, "el integrante");
+    this.q("DELETE FROM invitation WHERE trip_id = ? AND reemplaza_member_id = ? AND usada_en IS NULL AND por_administrador = 0").run(tripId, memberId);
+  }
+
   invitacionPorCodigo(codigoHash: string): Invitacion | null {
     texto(codigoHash, "la huella del código");
     const f = this.q(CONSULTAS_IDENTIDAD.invitacionPorCodigo).get(codigoHash) as FilaInvitacion | undefined;

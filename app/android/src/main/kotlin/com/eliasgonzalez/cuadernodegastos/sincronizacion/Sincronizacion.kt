@@ -72,6 +72,11 @@ class Sincronizacion(
     /** Sube cada vez que algo pudo cambiar lo que se ve (un ciclo, un registro): las pantallas vuelven a leer. */
     val cambios: StateFlow<Long> = _cambios
 
+    private val _codigosUsados = MutableStateFlow<Map<String, Map<Long, String>>>(emptyMap())
+
+    /** Por viaje, los códigos de invitación ya usados (vencimiento y apodo de quien entró), según el canal en vivo. */
+    val codigosUsados: StateFlow<Map<String, Map<Long, String>>> = _codigosUsados
+
     private fun avisar(viaje: String, e: EstadoDeSincronizacion) {
         _estados.update { it + (viaje to e) }
         _cambios.update { it + 1 }
@@ -86,6 +91,9 @@ class Sincronizacion(
 
     /** Los viajes vinculados en este celular. */
     fun viajes(): List<String> = base.consultar("SELECT trip_id FROM trip_local ORDER BY trip_id").map { it[0] as String }
+
+    /** Los tokens de los viajes que este celular tiene (también los revocados: el servidor los distingue). Bloquea. */
+    fun tokensGuardados(): List<String> = viajes().mapNotNull { tokens.leer(it) }
 
     /** Cómo quedó un viaje al que este celular ya no tiene acceso. */
     data class Revocacion(
@@ -105,16 +113,17 @@ class Sincronizacion(
     }
 
     /**
-     * Guarda las credenciales de un viaje nuevo (recién creado o recién unido). Si el celular había quedado revocado en ese
-     * viaje, la copia vieja se borra (lo que nunca subió se pierde: la pantalla lo avisa antes) y se baja de cero.
+     * Guarda las credenciales de un viaje nuevo (recién creado o recién unido). Si el celular ya lo tenía con otro acceso
+     * (revocado, aunque todavía no se haya enterado), la copia vieja se borra (lo que nunca subió se pierde: la pantalla lo avisa antes) y se baja de cero.
      * Bloquea: llamar fuera del hilo principal.
      */
     fun vincular(c: Credenciales) {
         val almacen = AlmacenSqlite(base, c.viaje)
         // con el candado: ningún otro hilo arma el viaje a medio cambiar
         synchronized(porViaje) {
-            val revocado = revocacion(c.viaje) != null
-            check(revocado || almacen.viajeLocal() == null) { "el viaje ya está vinculado en este celular" }
+            val anterior = almacen.viajeLocal()
+            val revocado = revocacion(c.viaje) != null || (anterior != null && anterior.dispositivo != c.dispositivo)
+            check(revocado || anterior == null) { "el viaje ya está vinculado en este celular" }
             // primero el token: si no se puede guardar, no se borró nada
             tokens.guardar(c.viaje, c.token)
             porViaje.remove(c.viaje)?.let { it.planificador.close(); it.aparte.close() }
@@ -180,7 +189,9 @@ class Sincronizacion(
         }
         val coordinador = Coordinador(
             ciclo = completo,
-            canal = CanalEnHilo { CanalEnVivo(servidor, viaje, { token }, versionDeLaApp) },
+            canal = CanalEnHilo(
+                { usados -> _codigosUsados.update { it + (viaje to it[viaje].orEmpty() + usados.associate { u -> u.venceEn to u.apodo }) } },
+            ) { CanalEnVivo(servidor, viaje, { token }, versionDeLaApp) },
             planificador = planificador,
             ultimoSeq = { almacen.viajeLocal()?.ultimoSeq ?: 0 },
             alCambiarEstado = { avisar(viaje, it) },
@@ -386,6 +397,8 @@ class Sincronizacion(
         delViaje(viaje)?.let { d -> d.planificador.despues(0) { if (enPantalla) d.coordinador.alPrimerPlano() else d.coordinador.sincronizarAhora() } }
         releer()
     }
+
+    fun dispositivo(viaje: String): String? = AlmacenSqlite(base, viaje).viajeLocal()?.dispositivo
 
     /** El integrante que usa este celular en el viaje. Bloquea. */
     fun integrante(viaje: String): String? = AlmacenSqlite(base, viaje).viajeLocal()?.integrante

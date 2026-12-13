@@ -63,13 +63,15 @@ object ArmadoDeViaje {
         if (pendientes > 0) "$pendientes sin enviar" else "Sin cambios por enviar", if (pendientes > 0) Tono.PENDIENTE else Tono.BIEN, pendientes,
     )
 
-    fun integrantes(todos: List<Integrante>, familia: Familia?, yo: String?, misPendientes: Int = 0): List<IntegranteEnPantalla> =
+    /** Los que ya no tienen celular van al final; los que además no cargaron nada no se muestran. */
+    fun integrantes(todos: List<Integrante>, familia: Familia?, yo: String?, misPendientes: Int = 0, autores: Set<String> = emptySet()): List<IntegranteEnPantalla> =
         todos.sortedWith(compareByDescending<Integrante> { it.esOrganizador }.thenBy { it.apodo.lowercase() }).map { i ->
             val suyo = familia?.celulares?.firstOrNull { it.integrante == i.id && !it.revocado }
             val soyYo = i.id == yo
             val celular = suyo?.let { celular(it, familia, soyYo, misPendientes) }
                 // sin el servidor, de este celular igual se sabe
                 ?: if (soyYo) propio(misPendientes) else null
-            IntegranteEnPantalla(i.id, i.apodo, i.emoji, i.color, i.esOrganizador, soyYo, celular, sinCelular = familia != null && suyo == null && !soyYo)
-        }
+            IntegranteEnPantalla(i.id, i.apodo, i.emoji, i.color, i.esOrganizador, soyYo, celular, // hace falta ver que lo sacaron: uno recién sumado todavía no está en la familia que se pidió antes
+                sinCelular = suyo == null && !soyYo && familia?.celulares?.any { it.integrante == i.id && it.revocado } == true, conGastos = i.id in autores)
+        }.filterNot { it.sinCelular && !it.conGastos && !it.organizador }.sortedBy { it.sinCelular }
 }

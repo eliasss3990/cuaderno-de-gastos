@@ -46,13 +46,23 @@ class ArmadoDeViajeTest {
     @Test
     fun organizaPrimeroYSoloCuentaElCelularActivo() {
         val integrantes = listOf(Integrante("n", "Nico", "#FFE2B8", "🐢", false), Integrante("p", "Papá", "#FFE2B8", "🦁", true), Integrante("l", "Lu", "#FFE2B8", "🦜", false))
-        val f = Familia(listOf(celular("n", ahora, revocado = true), celular("n", ahora), celular("p", ahora)), 10, ahora)
-        val r = ArmadoDeViaje.integrantes(integrantes, f, "p")
-        assertEquals(listOf("Papá", "Lu", "Nico"), r.map { it.apodo })
-        assertEquals("d-n-false", r[2].celular!!.dispositivo)
-        assertNull(r[1].celular)
+        val f = Familia(listOf(celular("n", ahora, revocado = true), celular("n", ahora), celular("p", ahora), celular("l", ahora, revocado = true)), 10, ahora)
+        val r = ArmadoDeViaje.integrantes(integrantes, f, "p", autores = setOf("l"))
+        // sin celular pero con gastos: al final
+        assertEquals(listOf("Papá", "Nico", "Lu"), r.map { it.apodo })
+        assertEquals("d-n-false", r[1].celular!!.dispositivo)
+        assertNull(r[2].celular)
         assertEquals(true, r[0].soyYo)
-        assertEquals(listOf(false, true, false), r.map { it.sinCelular })
+        assertEquals(listOf(false, false, true), r.map { it.sinCelular })
+        // sin celular y sin gastos: no se muestra
+        assertEquals(listOf("Papá", "Nico"), ArmadoDeViaje.integrantes(integrantes, f, "p").map { it.apodo })
+        // quien organiza se muestra siempre
+        val sinOrganizador = Familia(listOf(celular("n", ahora), celular("p", ahora, revocado = true)), 10, ahora)
+        assertEquals(listOf("Lu", "Nico", "Papá"), ArmadoDeViaje.integrantes(integrantes, sinOrganizador, "n").map { it.apodo }.sorted())
+        // quien se sumó después de pedir la familia no está en ella: se muestra y no se dice que no tenga celular
+        val vieja = ArmadoDeViaje.integrantes(integrantes, Familia(listOf(celular("p", ahora)), 10, ahora), "p")
+        assertEquals(listOf("Papá", "Lu", "Nico"), vieja.map { it.apodo })
+        assertEquals(listOf(false, false, false), vieja.map { it.sinCelular })
         // sin el servidor: del propio igual se sabe; de los demás nada, y no se afirma que no tengan
         val sin = ArmadoDeViaje.integrantes(integrantes, null, "p", 3)
         assertEquals(listOf("Este celular", "3 sin enviar"), listOf(sin[0].celular!!.nombre, sin[0].celular!!.estado))

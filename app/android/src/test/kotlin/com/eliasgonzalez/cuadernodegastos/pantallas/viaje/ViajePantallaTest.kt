@@ -28,31 +28,32 @@ class ViajePantallaTest {
         integrantes = listOf(
             IntegranteEnPantalla("p", "Papá", "🦁", "#FFE2B8", true, true, CelularEnPantalla("d1", "Poco X7", "este celular", "Al día", Tono.BIEN)),
             IntegranteEnPantalla("m", "Mamá", "🦊", "#FFD6CC", false, false, CelularEnPantalla("d2", "Samsung A25", "hace 2 min", "Al día", Tono.BIEN)),
-            IntegranteEnPantalla("n", "Nico", "🐢", "#D6F0D6", false, false, CelularEnPantalla("d3", "Galaxy Tab A7", "hace 3 h", "4 sin enviar", Tono.PENDIENTE)),
+            IntegranteEnPantalla("n", "Nico", "🐢", "#D6F0D6", false, false, CelularEnPantalla("d3", "Galaxy Tab A7", "hace 3 h", "4 sin enviar", Tono.PENDIENTE, pendientes = 4)),
         ),
     )
     private val hechas = mutableListOf<String>()
-    private val acciones = AccionesDeViaje(alInvitar = { hechas += "invitar" }, alReemplazar = { hechas += "reemplazar $it" }, alSacar = { hechas += "sacar $it" }, alActualizar = { hechas += "actualizar" })
+    private val acciones = AccionesDeViaje(alInvitar = { hechas += "invitar" }, alVolverAInvitar = { hechas += "volver $it" }, alSacar = { hechas += "sacar $it" }, alActualizar = { hechas += "actualizar" })
 
     @Test
-    fun quienOrganizaInvitaReemplazaYSacaConConfirmacion() {
+    fun quienOrganizaInvitaYSacaConConfirmacion() {
         compose.setContent { TemaCuaderno { ViajePantalla(familia, acciones) } }
         compose.onRoot().captureRoboImage("build/capturas/viaje.png")
         compose.onNodeWithText("Invitar").performScrollTo().performClick()
         compose.onNodeWithText("Mamá").performClick()
-        compose.onNodeWithText("Reemplazar celular").performClick()
-        compose.onNodeWithText("Mamá").performClick()
+        // con celular solo se puede sacar
+        compose.onNodeWithText("Reemplazar celular").assertDoesNotExist()
+        compose.onNodeWithText("Volver a invitar").assertDoesNotExist()
         compose.onNodeWithText("Sacar el celular de Mamá").performClick()
         compose.onNodeWithText("¿Sacar el celular de Mamá?").assertExists()
         compose.onNodeWithText("Sacar").performClick()
-        assertEquals(listOf("invitar", "reemplazar m", "sacar d2"), hechas)
+        assertEquals(listOf("invitar", "sacar d2"), hechas)
     }
 
     @Test
     fun conElPropioCelularNoSeOfreceSacarlo() {
         compose.setContent { TemaCuaderno { ViajePantalla(familia, acciones) } }
         compose.onNodeWithText("Papá · organiza").performClick()
-        compose.onNodeWithText("Reemplazar celular").assertDoesNotExist()
+        compose.onNodeWithText("Volver a invitar").assertDoesNotExist()
         compose.onNodeWithText("Sacar el celular", substring = true).assertDoesNotExist()
     }
 
@@ -105,23 +106,54 @@ class ViajePantallaTest {
         compose.onNodeWithText("puede que ya se haya sacado", substring = true).assertExists()
     }
 
-    private val conAnaSinCelular = familia.copy(integrantes = familia.integrantes + IntegranteEnPantalla("a", "Ana", "🐼", "#E8E8E8", false, false, null, sinCelular = true))
+    private val conAnaSinCelular = familia.copy(integrantes = familia.integrantes + IntegranteEnPantalla("a", "Ana", "🐼", "#E8E8E8", false, false, null, sinCelular = true, conGastos = true))
 
     @Test
     fun quienNoTieneCelularSeDiceYSeLoPuedeInvitar() {
         compose.setContent { TemaCuaderno { ViajePantalla(conAnaSinCelular, acciones) } }
-        compose.onNodeWithText("Sin celular en el viaje").assertExists()
+        compose.onNodeWithText("Ya no están").assertExists()
         compose.onNodeWithText("Ana").performScrollTo().performClick()
         compose.onNodeWithText("Sacar el celular", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("Invitar su celular nuevo").performClick()
-        assertEquals(listOf("reemplazar a"), hechas)
+        compose.onNodeWithText("Volver a invitar").performClick()
+        assertEquals(listOf("volver a"), hechas)
+    }
+
+    @Test
+    fun alSacarDiceSiVaASeguirALaVista() {
+        val nicoConGastos = familia.copy(integrantes = familia.integrantes.map { if (it.id == "n") it.copy(conGastos = true) else it })
+        compose.setContent { TemaCuaderno { ViajePantalla(nicoConGastos, acciones) } }
+        compose.onNodeWithText("Ya no están").assertDoesNotExist()
+        compose.onNodeWithText("Nico").performScrollTo().performClick()
+        compose.onNodeWithText("lo podés volver a invitar", substring = true).assertExists()
+    }
+
+    @Test
+    fun sinGastosAvisaQueDejaDeAparecer() {
+        compose.setContent { TemaCuaderno { ViajePantalla(familia, acciones) } }
+        compose.onNodeWithText("Mamá").performClick()
+        compose.onNodeWithText("deja de aparecer", substring = true).assertExists()
+    }
+
+    @Test
+    fun conCambiosSinEnviarNoSeAfirmaQueNoTengaGastos() {
+        compose.setContent { TemaCuaderno { ViajePantalla(familia, acciones) } }
+        compose.onNodeWithText("Nico").performScrollTo().performClick()
+        compose.onNodeWithText("Sacar el celular de Nico").performClick()
+        compose.onNodeWithText("Tiene 4 cambios sin enviar", substring = true).assertExists()
+        compose.onNodeWithText("deja de aparecer", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun avisaQuienEntroConElCodigo() {
+        compose.setContent { TemaCuaderno { ViajePantalla(familia, acciones, seSumo = "Ana") } }
+        compose.onNodeWithText("Ana ya entró con el código.").assertExists()
     }
 
     @Test
     fun conElViajeLlenoNoSeOfreceUnCodigoQueNoServiria() {
         compose.setContent { TemaCuaderno { ViajePantalla(conAnaSinCelular.copy(lleno = true), acciones) } }
         compose.onNodeWithText("Ana").performScrollTo().performClick()
-        compose.onNodeWithText("Invitar su celular nuevo").assertDoesNotExist()
+        compose.onNodeWithText("Volver a invitar").assertDoesNotExist()
         compose.onNodeWithText("Para que Ana vuelva, primero sacá otro", substring = true).assertExists()
     }
 

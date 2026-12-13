@@ -31,11 +31,21 @@ const CREAR_VIAJE = {
 } as const;
 
 // `codigo` acepta cualquier tipo a propósito: lo que no sea un código válido lo juzga el servicio y cuenta como intento fallido.
+/** Viajes que un celular puede decir que ya tiene al unirse a otro. */
+const MAX_TOKENS_PROPIOS = 50;
+
 const UNIRSE = {
   type: "object",
   additionalProperties: false,
   required: ["codigo", "nombre_dispositivo"],
-  properties: { codigo: {}, nombre_dispositivo: texto, apodo: texto, color: texto, emoji: texto },
+  properties: {
+    codigo: {},
+    nombre_dispositivo: texto,
+    apodo: texto,
+    color: texto,
+    emoji: texto,
+    mis_tokens: { type: "array", maxItems: MAX_TOKENS_PROPIOS, items: { type: "string", maxLength: 200 } },
+  },
 } as const;
 
 /** La cabecera `Idempotency-Key`, si vino; el servicio juzga su forma. */
@@ -60,6 +70,7 @@ interface CuerpoUnirse {
   apodo?: string;
   color?: string;
   emoji?: string;
+  mis_tokens?: string[];
 }
 
 /**
@@ -92,6 +103,7 @@ export function rutasDeIdentidad(app: FastifyInstance, servicio: ServicioDeIdent
       ...(b.apodo === undefined ? {} : { apodo: b.apodo }),
       ...(b.color === undefined ? {} : { color: b.color }),
       ...(b.emoji === undefined ? {} : { emoji: b.emoji }),
+      ...(b.mis_tokens === undefined ? {} : { misTokens: b.mis_tokens }),
       ...claveDeAlta(request.headers),
     });
     // un dispositivo reemplazado deja de recibir avisos, y los demás se enteran del integrante nuevo sin esperar a su próxima consulta;
@@ -99,6 +111,7 @@ export function rutasDeIdentidad(app: FastifyInstance, servicio: ServicioDeIdent
     try {
       for (const revocado of alta.revocados ?? []) canal?.expulsar(alta.tripId, revocado);
       avisarNovedades?.(alta.tripId);
+      canal?.avisarCodigosUsados(alta.tripId, servicio.codigosUsados(alta.tripId));
     } catch (err) {
       request.registro.warn("aviso_de_alta_fallo", { err });
     }

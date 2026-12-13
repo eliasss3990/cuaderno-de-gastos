@@ -4,7 +4,7 @@
 // viajes comparten su conexión), así que cada operación queda toda o ninguna.
 
 import { aleatorioDelSistema, esClaveDeAlta, generarCodigo, generarToken, huellaDeClaveDeAlta, huellaDeCodigo, huellaDeCuerpoDeAlta, huellaDeIp, huellaDeToken, normalizarCodigo, tokenDeAlta, uuidV7, type Aleatorio } from "./credenciales.js";
-import { ViajeCompletoError, type Dispositivo, type RepositorioDeIdentidad, type RutaDeAlta } from "./identidad.js";
+import { ViajeCompletoError, type Dispositivo, type RepositorioDeIdentidad, type RutaDeAlta, type Invitacion } from "./identidad.js";
 import { MotorOperaciones, type Almacen, type Campos, type Json, type Operacion } from "../operaciones/operaciones.js";
 import { formatearHlc } from "../base/reloj.js";
 import { validarOperacion, validarTextoDeUnaLinea, VERSION_DE_FORMATO } from "../operaciones/validacion.js";
@@ -19,7 +19,8 @@ export type CodigoDeError =
   | "viaje_completo"
   | "demasiadas_invitaciones"
   | "demasiados_intentos"
-  | "clave_reutilizada";
+  | "clave_reutilizada"
+  | "ya_estas_en_el_viaje";
 
 /** Un error esperado del servicio, con el código que la API convierte en su respuesta. */
 export class ErrorDeServicio extends Error {
@@ -68,6 +69,8 @@ export interface DatosCrearViaje {
 
 /** Lo que llega al unirse con un código. Apodo, color y emoji van los tres juntos (un integrante nuevo) o ninguno (un reemplazo). */
 export interface DatosUnirse {
+  /** Los tokens que el celular ya tiene guardados, para saber si ya está en el viaje. */
+  readonly misTokens?: readonly string[];
   /** Lo que escribió la persona: se normaliza (mayúsculas, sin espacios ni guiones). */
   readonly codigo: unknown;
   /** IP de quien llama, para limitar los intentos; si no se puede leer cuenta en un grupo aparte. */
@@ -321,6 +324,7 @@ export class ServicioDeIdentidad {
         const invitacion = this.dep.identidad.invitacionPorCodigo(huellaDeCodigo(codigo, this.dep.pepper));
         if (invitacion === null || invitacion.usadaEn !== null || invitacion.venceEn <= ahora || invitacion.creadaEn > ahora) throw codigoInvalido();
         const esReemplazo = invitacion.reemplazaMemberId !== null;
+        this.exigirCelularNuevo(invitacion, datos.misTokens ?? []);
         // la invitación es buena pero para alguien nuevo: falta con qué crear su integrante (no es un intento fallido)
         if (!esReemplazo && miembro === null) throw new ErrorDeServicio("formato_invalido", "para unirse como integrante nuevo hacen falta apodo, color y emoji");
         const tripId = invitacion.tripId;
@@ -348,6 +352,8 @@ export class ServicioDeIdentidad {
           if (r.estado !== "accepted") throw new Error(`la operación propia ${miembro.tipo} no se aceptó: ${JSON.stringify(r)}`);
         }
         if (!this.dep.identidad.marcarUsada(invitacion.invitationId, ahora, deviceId)) throw codigoInvalido();
+        // los otros códigos para este integrante ya no valen: usarlos le sacaría el acceso al celular que acaba de entrar
+        if (esReemplazo) this.dep.identidad.anularInvitacionesDe(tripId, integrante);
         this.dep.identidad.registrarIntento(huellaDeLaRed, ahora, true);
         if (clave !== null) this.anotarAlta(clave, tripId, deviceId, ahora);
         return { tripId, deviceId, memberId: integrante, token, revocados };
@@ -394,7 +400,20 @@ export class ServicioDeIdentidad {
     this.exigirOrganizador(actor, this.dep.almacenDe(actor.tripId));
     const objetivo = typeof deviceId === "string" && deviceId !== "" ? this.dep.identidad.dispositivo(deviceId) : null;
     if (objetivo === null || objetivo.tripId !== actor.tripId) throw new ErrorDeServicio("no_existe", "el dispositivo no existe");
-    this.dep.identidad.revocar(objetivo.deviceId, this.dep.ahora());
+    this.dep.identidad.transaccion(() => {
+      this.dep.identidad.revocar(objetivo.deviceId, this.dep.ahora());
+      // con un código pendiente volvería a entrar el mismo al que se acaba de sacar
+      this.dep.identidad.anularInvitacionesDe(objetivo.tripId, objetivo.memberId);
+    });
+  }
+
+  /** Qué códigos del viaje ya se usaron (mientras no venzan) y quién entró con cada uno. */
+  codigosUsados(tripId: string): { readonly venceEn: number; readonly apodo: string }[] {
+    const almacen = this.dep.almacenDe(tripId);
+    return this.dep.identidad.invitacionesUsadas(tripId, this.dep.ahora()).map(({ venceEn, memberId }) => {
+      const apodo = almacen.leerCampo("member", memberId, "apodo");
+      return { venceEn, apodo: typeof apodo === "string" ? apodo : "" };
+    });
   }
 
   /** Si el dispositivo sigue activo (no revocado). Lo usa el canal en vivo para cerrar a quien revocaron por otro camino. */
@@ -444,6 +463,16 @@ export class ServicioDeIdentidad {
   mantenimiento(): number {
     this.dep.identidad.limpiarAltas(this.dep.ahora() - VIGENCIA_DEL_ALTA_MS);
     return this.dep.identidad.limpiarIntentos(this.dep.ahora() - VENTANA_DE_INTENTOS_MS);
+  }
+
+  /** Un celular activo en el viaje no entra dos veces: no gasta el código, no crea a nadie ni pierde lo que no subió. */
+  private exigirCelularNuevo(invitacion: Invitacion, tokens: readonly string[]): void {
+    for (const token of tokens) {
+      const d = token === "" ? null : this.dep.identidad.dispositivoPorToken(huellaDeToken(token));
+      if (d !== null && d.tripId === invitacion.tripId && d.revocadoEn === null) {
+        throw new ErrorDeServicio("ya_estas_en_el_viaje", "este celular ya está en ese viaje");
+      }
+    }
   }
 
   private exigirOrganizador(actor: Dispositivo, almacen: Almacen): void {
