@@ -131,7 +131,7 @@ const SIN_UBICACION: Esquema = { type: "boolean", description: "true solo si pid
 export const proponerGasto: HerramientaDelAsistente = {
   definicion: definicion(
     "proponer_gasto",
-    "Propone cargar un gasto nuevo; la persona lo confirma. Usala cuando cuentan un gasto para anotar. Sin monto o sin moneda no la llames: preguntá. No inventes datos.",
+    "Propone cargar un gasto nuevo; la persona lo confirma. Usala cuando cuentan un gasto para anotar. Sin monto o sin moneda no la llames: preguntá. No inventes datos. Elegí la categoría del viaje que mejor vaya con el gasto (mirá «categorias»); «Otro» solo si ninguna va.",
     { ...CAMPOS, sin_ubicacion: SIN_UBICACION },
     ["monto", "moneda"],
   ),
