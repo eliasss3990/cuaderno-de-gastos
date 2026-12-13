@@ -742,11 +742,11 @@
     <string name="asistente_confirmar">Confirmar</string>
     <string name="asistente_cancelar">Cancelar</string>
     <string name="asistente_guardado">✓ Guardado</string>
-    <string name="asistente_cancelado">Cancelado: no se guardó.</string>
+    <string name="asistente_cancelado">Cancelado: no se cambió nada.</string>
     <string name="asistente_descartado">No se guardó.</string>
     <string name="asistente_restaurar">Restaurar gasto</string>
     <string name="asistente_ubicacion">Ubicación</string>
-    <string name="asistente_con_ubicacion">La de este celular</string>
+    <string name="asistente_con_ubicacion">Donde estás ahora</string>
     <string name="asistente_sin_ubicacion">No se guarda</string>
     <string name="asistente_parecido">⚠ Ya hay un gasto igual de hace unos minutos.</string>
     <string name="asistente_cambio_entretanto">Ese gasto cambió mientras tanto: pedile de nuevo el cambio.</string>
