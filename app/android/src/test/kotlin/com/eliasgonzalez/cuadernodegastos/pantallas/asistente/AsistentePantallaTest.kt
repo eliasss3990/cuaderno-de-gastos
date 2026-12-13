@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Dp
 import com.eliasgonzalez.cuadernodegastos.dominio.asistente.Conversacion
 import com.eliasgonzalez.cuadernodegastos.dominio.asistente.EventoDelChat
+import com.eliasgonzalez.cuadernodegastos.dominio.asistente.FallaDelChat
 import com.eliasgonzalez.cuadernodegastos.ui.tema.TemaCuaderno
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -84,5 +86,23 @@ class AsistentePantallaTest {
         sigueEscribiendo(101)
         assertEquals(abajo.value, abajoDeLaRespuesta().value, 1f)
         respuesta().assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h360dp-land-xhdpi")
+    fun enHorizontalElCampoYElBotonEntranLadoALado() {
+        abrir()
+        val campo = compose.onNodeWithText("Tu pregunta").getUnclippedBoundsInRoot()
+        val boton = compose.onNodeWithText("Enviar").assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue("el botón va a la derecha del campo", boton.left > campo.left)
+        assertTrue("el campo conserva lugar", (boton.left - campo.left).value > 300f)
+    }
+
+    @Test
+    fun sinPoderTraerElChatNoSeMuestraComoNuevo() {
+        estado = AsistenteEstado(conversacion = Conversacion().alFallar(FallaDelChat.SIN_RED), cargando = false)
+        abrir()
+        compose.onNodeWithText("No pude traer tu conversación.").assertIsDisplayed()
+        compose.onNodeWithText("Preguntale a tus gastos").assertDoesNotExist()
     }
 }

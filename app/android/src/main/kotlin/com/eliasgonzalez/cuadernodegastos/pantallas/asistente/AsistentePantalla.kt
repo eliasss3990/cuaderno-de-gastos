@@ -1,6 +1,15 @@
 // El chat a pantalla completa: la conversación, lo que está pasando y el campo para preguntar.
 package com.eliasgonzalez.cuadernodegastos.pantallas.asistente
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,26 +67,44 @@ data class AccionesDelAsistente(
     val alReintentar: () -> Unit = {},
     val alCargarAnteriores: () -> Unit = {},
     val alBorrar: () -> Unit = {},
+    /** Lo escrito sin mandar, para que no se pierda al salir. */
+    val alEscribir: (String) -> Unit = {},
 )
 
 @Composable
-fun AsistentePantalla(estado: AsistenteEstado, acciones: AccionesDelAsistente) {
-    var borrador by rememberSaveable { mutableStateOf("") }
+fun AsistentePantalla(estado: AsistenteEstado, acciones: AccionesDelAsistente, borradorInicial: String = "") {
+    var borrador by rememberSaveable { mutableStateOf(borradorInicial) }
     var confirmando by rememberSaveable { mutableStateOf(false) }
     val c = estado.conversacion
-    fun enviar(texto: String) {
-        if (acciones.alEnviar(texto)) borrador = ""
+    fun escribir(texto: String) {
+        borrador = texto
+        acciones.alEscribir(texto)
     }
+    fun enviar(texto: String) {
+        if (acciones.alEnviar(texto)) escribir("")
+    }
+    // en horizontal con el teclado queda muy poco alto: el botón va al lado del campo y sobra el nombre del viaje
+    val bajo = LocalConfiguration.current.screenHeightDp < 480
     Column(Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding().imePadding()) {
         BarraSuperior(stringResource(R.string.asistente_titulo), icono = IconoDeBarra.VOLVER, alTocarIcono = acciones.alVolver) {
-            if (c.burbujas.isNotEmpty() && !c.respondiendo) ChipDeAccion(stringResource(R.string.asistente_empezar_de_nuevo), { confirmando = true })
+            // un ícono y no un texto: con letra grande el texto le sacaba el lugar al título
+            if (c.burbujas.isNotEmpty() && !c.respondiendo) {
+                IconButton(onClick = { confirmando = true }, enabled = !estado.borrando, modifier = Modifier.size(48.dp)) {
+                    Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.asistente_empezar_de_nuevo), tint = Tema.colores.tinta)
+                }
+            }
         }
-        if (estado.viaje.nombre.isNotEmpty()) {
+        if (estado.viaje.nombre.isNotEmpty() && !bajo) {
             Text(estado.viaje.nombre, style = Tema.texto.chico, color = Tema.colores.apagado, modifier = Modifier.padding(horizontal = Tema.espacios.l))
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
                 estado.cargando -> Cargando()
+                // sin haber podido traerlo no se muestra la bienvenida: parecería que se borró
+                !estado.abierto && c.burbujas.isEmpty() && c.falla != null -> Text(
+                    stringResource(R.string.asistente_sin_conversacion), style = Tema.texto.cuerpo, color = Tema.colores.apagado,
+                    textAlign = TextAlign.Center, modifier = Modifier.align(Alignment.Center).padding(horizontal = Tema.espacios.l),
+                )
                 else -> Conversado(estado, acciones, ::enviar)
             }
         }
@@ -93,14 +120,25 @@ fun AsistentePantalla(estado: AsistenteEstado, acciones: AccionesDelAsistente) {
             }
             if (estado.noSeBorro) Text(stringResource(R.string.asistente_no_se_borro), style = Tema.texto.cuerpo, color = Tema.colores.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             if (estado.hayPendientes) Text(stringResource(R.string.asistente_sin_sincronizar), style = Tema.texto.chico, color = Tema.colores.apagado)
-            CampoDeTexto(
-                stringResource(R.string.asistente_campo), borrador, { borrador = it },
-                unaLinea = false, ayuda = stringResource(R.string.asistente_ayuda_del_campo), largoMaximo = Conversacion.MAX_TEXTO,
-            )
-            BotonPrincipal(
-                stringResource(R.string.asistente_enviar), { enviar(borrador) },
-                Modifier.fillMaxWidth(), habilitado = borrador.isNotBlank() && estado.puedeEnviar,
-            )
+            val campo: @Composable (Modifier) -> Unit = { m ->
+                CampoDeTexto(
+                    stringResource(R.string.asistente_campo), borrador, ::escribir, m,
+                    unaLinea = false, ayuda = stringResource(R.string.asistente_ayuda_del_campo), largoMaximo = Conversacion.MAX_TEXTO,
+                )
+            }
+            val boton: @Composable (Modifier) -> Unit = { m ->
+                BotonPrincipal(stringResource(R.string.asistente_enviar), { enviar(borrador) }, m, habilitado = borrador.isNotBlank() && estado.puedeEnviar)
+            }
+            if (bajo) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s), verticalAlignment = Alignment.CenterVertically) {
+                    campo(Modifier.weight(1f))
+                    // el botón común ocupa todo el ancho que le den
+                    boton(Modifier.width(150.dp))
+                }
+            } else {
+                campo(Modifier.fillMaxWidth())
+                boton(Modifier.fillMaxWidth())
+            }
         }
     }
     if (confirmando) {
@@ -133,6 +171,13 @@ private fun Conversado(estado: AsistenteEstado, acciones: AccionesDelAsistente, 
     val cuantos = c.burbujas.size + (if (c.anterioresDesde != null) 1 else 0) + (if (haciendo) 1 else 0)
     // un desplazamiento de más se recorta solo: queda justo al final
     LaunchedEffect(c.burbujas, haciendo, c.actividad, alFinal) { if (alFinal && c.burbujas.isNotEmpty()) lista.scrollToItem(cuantos - 1, Int.MAX_VALUE / 2) }
+    // al abrirse el teclado se achica lo visible: si se estaba al final, se sigue viendo lo último
+    LaunchedEffect(lista) {
+        snapshotFlow { lista.layoutInfo.viewportSize.height }.collect {
+            val total = lista.layoutInfo.totalItemsCount
+            if (alFinal && total > 1) lista.scrollToItem(total - 1, Int.MAX_VALUE / 2)
+        }
+    }
     LazyColumn(
         Modifier.fillMaxSize().wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l),
         state = lista,

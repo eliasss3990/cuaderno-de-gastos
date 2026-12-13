@@ -729,7 +729,7 @@
     <string name="atajo_no_se_guardo">No se pudo guardar el atajo. Probá de nuevo.</string>
     <string name="asistente_titulo">Asistente</string>
     <string name="asistente_vacio_titulo">Preguntale a tus gastos</string>
-    <string name="asistente_vacio_ayuda">Puedo buscar gastos, sumar, comparar con el presupuesto y ver tu efectivo. Veo lo que ya se sincronizó.</string>
+    <string name="asistente_vacio_ayuda">Puedo buscar gastos, sumar, comparar con el presupuesto y ver tu efectivo. Puede que me falten los gastos que todavía no se enviaron.</string>
     <string name="asistente_campo">Tu pregunta</string>
     <string name="asistente_ayuda_del_campo">Escribí tu pregunta</string>
     <string name="asistente_enviar">Enviar</string>
@@ -738,8 +738,9 @@
     <string name="asistente_borrar_titulo">¿Borrar este chat?</string>
     <string name="asistente_borrar_texto">Se borra la conversación. Tus gastos no cambian.</string>
     <string name="asistente_no_se_borro">No se pudo borrar el chat. Probá de nuevo.</string>
+    <string name="asistente_sin_conversacion">No pude traer tu conversación.</string>
     <string name="asistente_anteriores">Ver anteriores</string>
-    <string name="asistente_sin_sincronizar">Lo que veo es lo ya sincronizado.</string>
+    <string name="asistente_sin_sincronizar">Hay gastos sin enviar: todavía no los veo.</string>
     <string name="asistente_pensando">Pensando…</string>
     <string name="asistente_vos">Vos dijiste</string>
     <string name="asistente_el">El asistente dijo</string>
@@ -756,7 +757,7 @@
     <string name="asistente_falla_cortada">La respuesta se cortó.</string>
     <string name="asistente_falla_otra">No pude contestar. Probá de nuevo.</string>
     <string name="asistente_falla_no_reintentable">Ese mensaje ya no se puede reintentar. Escribilo de nuevo.</string>
-    <string name="asistente_falla_persona">Este celular no puede abrir el asistente. Pedile a quien administra el servidor que lo libere.</string>
+    <string name="asistente_falla_persona">Este celular no puede abrir el asistente. Pedile ayuda a quien instaló la app en tu familia.</string>
     <string name="asistente_falla_apagado">El asistente no está disponible.</string>
     <string name="asistente_falla_revocado">Este celular ya no está en el viaje.</string>
     <string name="asistente_falla_version">Actualizá la app para usar el asistente.</string>
@@ -770,5 +771,5 @@
     <string name="asistente_cerrado_4">¿Dónde gastamos más?</string>
     <string name="asistente_planificado_1">¿Cuánto llevo en preparación?</string>
     <string name="asistente_planificado_2">¿Qué gastos fijos faltan pagar?</string>
-    <string name="asistente_planificado_3">¿Cuánto es lo sugerido por día?</string>
+    <string name="asistente_planificado_3">¿Cuánto podemos gastar por día?</string>
 </resources>

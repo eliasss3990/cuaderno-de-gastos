@@ -18,6 +18,7 @@ object Formato {
     private val NUMERO = Regex("^\\s*(\\d{1,3}[.)])\\s+(.*)$")
     private val LINEA = Regex("^\\s*(-{3,}|\\*{3,}|_{3,})\\s*$")
     private val CURSIVA = Regex("(?<![\\p{L}\\p{N}*])\\*(?=[^\\s*])([^*\n]*[^\\s*])\\*(?![\\p{L}\\p{N}*])")
+    private val SUELTA = Regex("^\\s*([-*•]|\\d{1,3}[.)])\\s*$")
     private val TITULO = Regex("^\\s*#{1,6}\\s+(.*)$")
 
     fun bloques(texto: String): List<Bloque> {
@@ -30,6 +31,8 @@ object Formato {
         for (linea in texto.lines()) {
             val vineta = VINETA.matchEntire(linea)
             val numero = NUMERO.matchEntire(linea)
+            // un número o viñeta que todavía no tiene texto (está llegando) no se muestra suelto
+            if (SUELTA.matches(linea)) { cerrar(); continue }
             val titulo = TITULO.matchEntire(linea)
             when {
                 linea.isBlank() -> cerrar()

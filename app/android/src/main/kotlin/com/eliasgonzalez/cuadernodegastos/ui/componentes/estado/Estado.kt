@@ -155,7 +155,7 @@ fun ChipDeAccion(texto: String, alTocar: () -> Unit, modifier: Modifier = Modifi
     val fuente = remember { MutableInteractionSource() }
     Box(modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).clickable(enabled = habilitado, role = Role.Button, interactionSource = fuente, indication = null, onClick = alTocar), contentAlignment = Alignment.Center) {
         Text(
-            texto, style = Tema.texto.cuerpo, color = if (habilitado) Tema.colores.principal else Tema.colores.apagado, maxLines = 1, textAlign = TextAlign.Center,
+            texto, style = Tema.texto.cuerpo, color = if (habilitado) Tema.colores.principal else Tema.colores.apagado, maxLines = 3, textAlign = TextAlign.Center,
             modifier = Modifier.heightIn(min = 40.dp).clip(forma).indication(fuente, ripple()).background(Tema.colores.superficie, forma)
                 .border(BorderStroke(1.dp, Tema.colores.bordeDeCampo), forma).wrapContentHeight(Alignment.CenterVertically).padding(horizontal = 14.dp, vertical = 9.dp),
         )

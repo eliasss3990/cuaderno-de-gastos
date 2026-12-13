@@ -72,6 +72,8 @@ class AsistenteViewModel(
     /** La primera vez y al reintentar cuando no se pudo abrir el chat. */
     fun cargar() {
         if (carga?.isActive == true || envio != null) return
+        // que se note que está probando de nuevo
+        _estado.update { it.copy(cargando = it.conversacion.burbujas.isEmpty(), conversacion = it.conversacion.sinFalla()) }
         carga = viewModelScope.launch {
             val (viaje, pendientes) = withContext(hilo) { seguro(ViajeDelChat() to 0) { puertos.viaje() to puertos.pendientes() } }
             _estado.update { it.copy(viaje = viaje, hayPendientes = pendientes > 0, cargando = it.conversacion.burbujas.isEmpty()) }

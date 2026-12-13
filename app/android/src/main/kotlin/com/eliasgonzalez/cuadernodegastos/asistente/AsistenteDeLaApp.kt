@@ -29,6 +29,9 @@ class AsistenteDeLaApp(
     private val _disponible = MutableStateFlow(prefs.getBoolean(HABILITADO, false))
     val disponible: StateFlow<Boolean> = _disponible
 
+    /** Lo escrito sin mandar en cada viaje, mientras la app siga abierta. */
+    val borradores = java.util.concurrent.ConcurrentHashMap<String, String>()
+
     /** El cliente con la credencial de ese viaje, o null si este celular no está vinculado a él. */
     fun cliente(viaje: String): ClienteDelAsistente? {
         val token = sincronizacion().credenciales(viaje)?.token ?: return null

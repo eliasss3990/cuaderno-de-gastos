@@ -23,7 +23,7 @@ import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 
 /** Lo que cada lista deja libre al final para que los botones no tapen el último gasto. */
 @Composable
-fun espacioBajoLosBotones(): Dp = if (LocalDensity.current.fontScale >= 1.3f) 136.dp else 96.dp
+fun espacioBajoLosBotones(): Dp = if (LocalDensity.current.fontScale >= 1.3f) 200.dp else 96.dp
 
 @Composable
 fun AbajoDeLaLista(
@@ -70,6 +70,16 @@ private fun FilaDeFlotantes(papelera: @Composable () -> Unit, cargar: @Composabl
         val ocupadoADerecha = a?.let { it.width + separacion } ?: 0
         // sin lugar (una medición con ancho cero, al girar) queda en cero, nunca negativo
         val resto = (ancho - p.width - separacion * 2 - ocupadoADerecha).coerceAtLeast(0)
+        // con el asistente y sin lugar para «Cargar gasto» en una línea, los redondos suben y el de cargar usa todo el ancho
+        if (a != null && !centrado && natural > resto && otros.isNotEmpty()) {
+            val grande = otros.first().measure(libre.copy(minWidth = ancho, maxWidth = ancho))
+            val arriba = maxOf(p.height, a.height)
+            return@Layout layout(ancho, arriba + separacion + grande.height) {
+                p.placeRelative(0, 0)
+                a.placeRelative(ancho - a.width, 0)
+                grande.placeRelative(0, arriba + separacion)
+            }
+        }
         val b = otros.firstOrNull()?.measure(if (centrado) libre else libre.copy(minWidth = resto, maxWidth = resto))
         val alto = maxOf(p.height, b?.height ?: 0, a?.height ?: 0)
         layout(ancho, alto) {

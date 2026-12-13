@@ -159,6 +159,9 @@ data class Conversacion(
     /** No se pudo mandar o la respuesta se cortó; lo que llegó queda a la vista. */
     fun alFallar(falla: FallaDelChat): Conversacion = copy(respondiendo = false, actividad = null, falla = falla)
 
+    /** Se está probando de nuevo: lo que falló antes ya no se muestra. */
+    fun sinFalla(): Conversacion = copy(falla = null)
+
     /** «Empezar de nuevo». */
     fun vaciada(): Conversacion = Conversacion()
 
