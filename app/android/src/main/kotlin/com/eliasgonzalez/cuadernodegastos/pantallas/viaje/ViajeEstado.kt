@@ -29,9 +29,9 @@ data class ViajeEstado(
     val situacion: String = "",
     val fechas: String = "",
     val integrantes: List<IntegranteEnPantalla> = emptyList(),
-    /** Solo quien organiza invita, reemplaza y saca. */
+    /** Solo quien organiza invita y saca. */
     val soyOrganizador: Boolean = false,
-    /** Ya están los 4: para sumar otro hay que sacar o reemplazar uno. */
+    /** Ya están los 4: para sumar otro hay que sacar uno. */
     val lleno: Boolean = false,
     val sinFamilia: SinFamilia = SinFamilia.PIDIENDO,
     val sincronizacion: String = "",

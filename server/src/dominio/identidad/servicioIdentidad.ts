@@ -352,6 +352,8 @@ export class ServicioDeIdentidad {
           if (r.estado !== "accepted") throw new Error(`la operación propia ${miembro.tipo} no se aceptó: ${JSON.stringify(r)}`);
         }
         if (!this.dep.identidad.marcarUsada(invitacion.invitationId, ahora, deviceId)) throw codigoInvalido();
+        // los otros códigos para este integrante ya no valen: usarlos le sacaría el acceso al celular que acaba de entrar
+        if (esReemplazo) this.dep.identidad.anularInvitacionesDe(tripId, integrante);
         this.dep.identidad.registrarIntento(huellaDeLaRed, ahora, true);
         if (clave !== null) this.anotarAlta(clave, tripId, deviceId, ahora);
         return { tripId, deviceId, memberId: integrante, token, revocados };
@@ -398,7 +400,11 @@ export class ServicioDeIdentidad {
     this.exigirOrganizador(actor, this.dep.almacenDe(actor.tripId));
     const objetivo = typeof deviceId === "string" && deviceId !== "" ? this.dep.identidad.dispositivo(deviceId) : null;
     if (objetivo === null || objetivo.tripId !== actor.tripId) throw new ErrorDeServicio("no_existe", "el dispositivo no existe");
-    this.dep.identidad.revocar(objetivo.deviceId, this.dep.ahora());
+    this.dep.identidad.transaccion(() => {
+      this.dep.identidad.revocar(objetivo.deviceId, this.dep.ahora());
+      // con un código pendiente volvería a entrar el mismo al que se acaba de sacar
+      this.dep.identidad.anularInvitacionesDe(objetivo.tripId, objetivo.memberId);
+    });
   }
 
   /** Si el dispositivo sigue activo (no revocado). Lo usa el canal en vivo para cerrar a quien revocaron por otro camino. */

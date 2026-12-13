@@ -120,7 +120,7 @@ class InvitarTest {
         compose.setContent { TemaCuaderno { InvitarPantalla(InvitarEstado(pidiendo = false, codigo = "K7M49XQ2", vence = "vencido", vencido = true, esReemplazo = true), AccionesDeInvitar()) } }
         compose.onNodeWithText("K7M4-9XQ2").assertDoesNotExist()
         compose.onNodeWithText("Compartir código").assertDoesNotExist()
-        compose.onNodeWithText("Celular nuevo").assertExists()
+        compose.onNodeWithText("Volver a invitar").assertExists()
         compose.onNodeWithText("Código nuevo").assertExists()
     }
 

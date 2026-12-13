@@ -172,6 +172,12 @@ export class IdentidadSqlite implements RepositorioDeIdentidad {
     this.q("INSERT INTO invitation (invitation_id, trip_id, codigo_hash, reemplaza_member_id, creada_en, vence_en, por_administrador) VALUES (?, ?, ?, ?, ?, ?, ?)").run(i.invitationId, i.tripId, i.codigoHash, i.reemplazaMemberId, i.creadaEn, i.venceEn, i.porAdministrador ? 1 : 0);
   }
 
+  anularInvitacionesDe(tripId: string, memberId: string): void {
+    texto(tripId, "el viaje");
+    texto(memberId, "el integrante");
+    this.q("DELETE FROM invitation WHERE trip_id = ? AND reemplaza_member_id = ? AND usada_en IS NULL AND por_administrador = 0").run(tripId, memberId);
+  }
+
   invitacionPorCodigo(codigoHash: string): Invitacion | null {
     texto(codigoHash, "la huella del código");
     const f = this.q(CONSULTAS_IDENTIDAD.invitacionPorCodigo).get(codigoHash) as FilaInvitacion | undefined;
