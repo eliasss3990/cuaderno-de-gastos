@@ -1,5 +1,5 @@
 // La pestaña Viaje: qué viaje es y la familia, con cómo está el celular de cada uno. Quien organiza invita y,
-// tocando a alguien, le reemplaza o le saca el celular.
+// tocando a alguien, le saca el celular o lo vuelve a invitar.
 package com.eliasgonzalez.cuadernodegastos.pantallas.viaje
 
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.rememberCuerpoListo
@@ -61,7 +61,7 @@ import com.eliasgonzalez.cuadernodegastos.ui.tema.TemaCuaderno
 data class AccionesDeViaje(
     val alIrA: (Int) -> Unit = {},
     val alInvitar: () -> Unit = {},
-    val alReemplazar: (String) -> Unit = {},
+    val alVolverAInvitar: (String) -> Unit = {},
     val alSacar: (String) -> Unit = {},
     val alActualizar: () -> Unit = {},
     val alSalirDeLaCopia: () -> Unit = {},
@@ -187,16 +187,15 @@ fun ViajePantalla(estado: ViajeEstado, acciones: AccionesDeViaje, sacado: Sacado
                     style = Tema.texto.cuerpo, color = Tema.colores.apagado, textAlign = TextAlign.Center,
                 )
                 if (c != null) Text(c.estado, style = Tema.texto.etiqueta, color = colorDelTono(c.tono))
-                // con el propio celular no: sacarlo o reemplazarlo lo dejaría afuera
+                // con el propio celular no: sacarlo lo dejaría afuera
                 if (organiza && !elegido.soyYo) {
-                    // sin celular y con los 4 ocupados, un código no le serviría
-                    if (elegido.sinCelular && estado.lleno) {
-                        Text(stringResource(R.string.viaje_lleno_para, elegido.apodo), style = Tema.texto.cuerpo, color = Tema.colores.etiqueta, textAlign = TextAlign.Center)
-                    } else {
-                        BotonSecundario(
-                            stringResource(if (elegido.sinCelular) R.string.viaje_invitar_su_celular else R.string.viaje_reemplazar),
-                            { abierto = null; acciones.alReemplazar(elegido.id) }, Modifier.fillMaxWidth(),
-                        )
+                    if (elegido.sinCelular) {
+                        // con los 4 ocupados, un código no le serviría
+                        if (estado.lleno) {
+                            Text(stringResource(R.string.viaje_lleno_para, elegido.apodo), style = Tema.texto.cuerpo, color = Tema.colores.etiqueta, textAlign = TextAlign.Center)
+                        } else {
+                            BotonSecundario(stringResource(R.string.viaje_volver_a_invitar), { abierto = null; acciones.alVolverAInvitar(elegido.id) }, Modifier.fillMaxWidth())
+                        }
                     }
                     if (c != null) {
                         BotonDePeligro(stringResource(R.string.viaje_sacar, elegido.apodo), { if (sacado != Sacado.SACANDO) preguntar = true }, Modifier.fillMaxWidth())

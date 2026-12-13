@@ -956,7 +956,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
                     alVerCategorias = { if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.categorias(viaje)) },
                     alVerAtajos = { if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.atajos(viaje)) },
                     alVerAjustes = { if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.ajustes(viaje)) },
-                    alReemplazar = { m -> if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.invitar(viaje, m)) },
+                    alVolverAInvitar = { m -> if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.invitar(viaje, m)) },
                     alSacar = vm::alSacar,
                     alActualizar = vm::actualizar,
                     alSalirDeLaCopia = {

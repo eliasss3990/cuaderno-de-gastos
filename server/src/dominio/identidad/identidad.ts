@@ -107,6 +107,8 @@ export interface RepositorioDeIdentidad {
 
   /** Falla si la huella del código ya existe. */
   crearInvitacion(i: NuevaInvitacion): void;
+  /** Borra las invitaciones sin usar del organizador para ese integrante (las de rescate quedan). */
+  anularInvitacionesDe(tripId: string, memberId: string): void;
   invitacionPorCodigo(codigoHash: string): Invitacion | null;
   /** Invitaciones del organizador en el viaje que todavía se pueden usar (sin usar, ya empezadas y sin vencer); no cuenta las de rescate. */
   invitacionesPendientes(tripId: string, ahoraMs: number): number;
