@@ -55,6 +55,8 @@ import com.eliasgonzalez.cuadernodegastos.ui.tema.TemaCuaderno
 
 data class AccionesDeHoy(
     val alCargarGasto: () -> Unit = {},
+    /** Null: el asistente no está disponible. */
+    val alAbrirAsistente: (() -> Unit)? = null,
     /** Cambiar de viaje; null mientras no haya a cuál (el título no se ofrece como tocable). */
     val alElegirViaje: (() -> Unit)? = null,
     val alIrA: (Int) -> Unit = {},
@@ -153,7 +155,7 @@ fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos
             }
             // sin el viaje leído no hay con qué cargar un gasto
             if (!estado.cargando && listo && !estado.descargando && !estado.noSePudoLeer) {
-                AbajoDeLaLista(aviso, acciones.alDeshacerGasto, estado.enPapelera, acciones.alAbrirPapelera, acciones.alCargarGasto, Modifier.align(Alignment.BottomCenter), soloLectura)
+                AbajoDeLaLista(aviso, acciones.alDeshacerGasto, estado.enPapelera, acciones.alAbrirPapelera, acciones.alCargarGasto, Modifier.align(Alignment.BottomCenter), soloLectura, acciones.alAbrirAsistente)
             }
             }
     }

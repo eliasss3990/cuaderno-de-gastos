@@ -30,6 +30,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import com.eliasgonzalez.cuadernodegastos.asistente.AsistenteDeLaApp
 import com.eliasgonzalez.cuadernodegastos.base.BaseAndroid
 import com.eliasgonzalez.cuadernodegastos.datos.Migraciones
 import com.eliasgonzalez.cuadernodegastos.dominio.sincronizacion.TiemposDelCoordinador
@@ -51,13 +52,23 @@ class CuadernoApp : Application() {
         const val BASE = "cuaderno.db"
     }
 
+    private val tokens: Tokens by lazy { Tokens(getSharedPreferences(Tokens.ARCHIVO, Context.MODE_PRIVATE), CifradorKeystore()) }
+
+    /** El chat del asistente (bloquea: fuera del hilo principal). */
+    val asistente: AsistenteDeLaApp by lazy {
+        AsistenteDeLaApp(
+            getSharedPreferences(AsistenteDeLaApp.ARCHIVO, Context.MODE_PRIVATE), tokens, { sincronizacion },
+            BuildConfig.SERVIDOR, versionParaElServidor(BuildConfig.VERSION_NAME),
+        )
+    }
+
     /** Se arma en el primer uso (abre la base: nunca desde el hilo principal). */
     val sincronizacion: Sincronizacion by lazy {
         val db = SQLiteDatabase.openOrCreateDatabase(getDatabasePath(BASE).apply { parentFile?.mkdirs() }, null)
         val base = BaseAndroid(db).also { Migraciones.aplicar(it) }
         Sincronizacion(
             base,
-            Tokens(getSharedPreferences(Tokens.ARCHIVO, Context.MODE_PRIVATE), CifradorKeystore()),
+            tokens,
             BuildConfig.SERVIDOR,
             versionParaElServidor(BuildConfig.VERSION_NAME),
             alCambiarEstado = { viaje, e ->

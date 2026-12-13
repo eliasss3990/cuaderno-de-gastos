@@ -1,6 +1,18 @@
 // Los botones: de ancho completo, al menos 52 de alto y bordes redondos.
 package com.eliasgonzalez.cuadernodegastos.ui.componentes.botones
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.IndicadorDeEspera
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
@@ -112,5 +124,32 @@ fun BotonFlotante(texto: String, alTocar: () -> Unit, modifier: Modifier = Modif
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 30.dp),
     ) {
         Text("＋  $texto", style = Tema.texto.botonFlotante, textAlign = TextAlign.Center)
+    }
+}
+
+/** Un botón redondo chico, aparte de la acción principal; `insignia` mayor que cero muestra cuántos hay. */
+@Composable
+fun CirculoFlotante(emoji: String, descripcion: String, alTocar: () -> Unit, insignia: Int = 0, modifier: Modifier = Modifier) {
+    Box(modifier.size(60.dp)) {
+        Box(
+            Modifier.align(Alignment.Center).size(52.dp).shadow(4.dp, CircleShape).clip(CircleShape)
+                .background(Tema.colores.superficie).border(1.dp, Tema.colores.bordeDeCampo, CircleShape)
+                .clickable(role = Role.Button, onClick = alTocar).semantics { contentDescription = descripcion },
+            contentAlignment = Alignment.Center,
+        ) {
+            // el emoji no crece con la letra
+            Text(emoji, fontSize = with(LocalDensity.current) { 22.dp.toSp() }, modifier = Modifier.clearAndSetSemantics {})
+        }
+        if (insignia > 0) {
+            Box(
+                Modifier.align(Alignment.TopEnd).heightIn(min = 20.dp).size(if (insignia > 99) 28.dp else 20.dp).background(Tema.colores.principal, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    if (insignia > 99) "99+" else insignia.toString(), color = Tema.colores.superficie,
+                    fontSize = with(LocalDensity.current) { 12.dp.toSp() }, modifier = Modifier.clearAndSetSemantics {},
+                )
+            }
+        }
     }
 }

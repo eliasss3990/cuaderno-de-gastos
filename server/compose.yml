@@ -35,15 +35,25 @@ services:
       # Solo para cambiar el pepper a propósito: poner ACEPTAR_PEPPER_NUEVO=1 en el .env, arrancar UNA vez y volver a sacarlo.
       # Borra las invitaciones sin usar y los intentos de unirse. Si queda en 1, un cambio de pepper por error pasaría sin frenar.
       ACEPTAR_PEPPER_NUEVO: ${ACEPTAR_PEPPER_NUEVO:-}
+      # El asistente: los cinco van juntos en el .env; vacíos, no hay asistente. Los secretos son archivos en
+      # /srv/cuaderno-secrets/asistente (legibles por CUADERNO_UID, chmod 600) y acá solo se dice dónde están.
+      ASISTENTE_URL: ${ASISTENTE_URL:-}
+      ASISTENTE_URL_HERRAMIENTAS: ${ASISTENTE_URL_HERRAMIENTAS:-}
+      ASISTENTE_PERFIL: ${ASISTENTE_PERFIL:-}
+      ASISTENTE_CREDENCIAL_FILE: ${ASISTENTE_CREDENCIAL_FILE:-}
+      ASISTENTE_SECRETO_HERRAMIENTAS_FILE: ${ASISTENTE_SECRETO_HERRAMIENTAS_FILE:-}
     secrets: [pepper]
     volumes:
       - /srv/cuaderno/data:/data
       - /srv/cuaderno/adjuntos:/adjuntos
       # respaldos de la base (admin backup, y uno automático antes de cada migración); los de adjuntos los hace el cron
       - /srv/cuaderno/backups/base:/backups
-    networks: [proxy]
+      - /srv/cuaderno-secrets/asistente:/run/asistente:ro
+    # "ai": la red interna donde está el servicio del chat
+    networks: [proxy, ai]
     logging: { driver: json-file, options: { max-size: 5m, max-file: "3" } }
 secrets:
   pepper: { file: /srv/cuaderno-secrets/pepper.txt }
 networks:
   proxy: { external: true }
+  ai: { external: true, name: "${RED_AI:-ai}" }
