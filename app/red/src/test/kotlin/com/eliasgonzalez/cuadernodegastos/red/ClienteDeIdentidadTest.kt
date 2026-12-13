@@ -160,6 +160,17 @@ class ClienteDeIdentidadTest {
     }
 
     @Test
+    fun alUnirseSeMandanLosTokensPropiosSoloSiHay() {
+        cliente.unirse("X", yo)
+        assertFalse("mis_tokens" in cuerpo.toString())
+        cliente.unirse("X", yo, misTokens = listOf("a", "b"))
+        assertTrue("\"mis_tokens\":[\"a\",\"b\"]" in cuerpo.toString())
+        estado = 409
+        respuesta = """{"error":{"codigo":"ya_estas_en_el_viaje","mensaje":"ya"}}"""
+        assertEquals(Rechazo.YA_ESTAS_EN_EL_VIAJE, (cliente.unirse("X", yo) as Resultado.Rechazado).motivo)
+    }
+
+    @Test
     fun laClaveViajaEnSuCabeceraAlCrearYAlUnirse() {
         cliente.crearViaje(ViajeNuevo("V", "UTC", emptyList()), yo, "c1")
         assertEquals("c1", ultimaClave)

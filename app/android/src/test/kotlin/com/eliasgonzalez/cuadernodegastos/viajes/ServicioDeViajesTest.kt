@@ -59,6 +59,8 @@ private class Puertos : PuertosDeViajes {
 
     override fun vinculado(viaje: String) = viaje in vinculados
 
+    override fun dispositivo(viaje: String) = almacen.viajeLocal()?.dispositivo
+
     override fun bajado(viaje: String) = LectorDelViaje(almacen).viaje() != null
 
     override fun tieneValor(viaje: String, entidad: String, id: String, campo: String) =
@@ -207,6 +209,17 @@ class ServicioDeViajesTest {
         // otra vez el mismo viaje: ya estaba, y no se vincula de nuevo
         assertEquals(AltaDeViaje.YaEstaba(p.viaje), s.unirse("otro-codigo", yo))
         assertEquals(listOf(p.viaje), p.vinculados)
+    }
+
+    @Test
+    fun unAccesoNuevoAUnViajeQueYaSeTeniaSeGuarda() {
+        // lo habían sacado y todavía no se había enterado: las credenciales nuevas no se pueden tirar
+        val p = Puertos()
+        val s = ServicioDeViajes(p)
+        s.unirse("ABCD2345", yo)
+        p.alta = Resultado.Ok(Credenciales(p.viaje, "018f3a6e-0000-7000-8000-00000000000d", "m", "nuevo"))
+        assertEquals(AltaDeViaje.Lista(p.viaje), s.unirse("K7M49XQ2", yo))
+        assertEquals("018f3a6e-0000-7000-8000-00000000000d", p.almacen.viajeLocal()!!.dispositivo)
     }
 
     @Test
