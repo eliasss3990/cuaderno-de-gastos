@@ -17,6 +17,7 @@ object Formato {
     private val VINETA = Regex("^\\s*[-*•]\\s+(.*)$")
     private val NUMERO = Regex("^\\s*(\\d{1,3}[.)])\\s+(.*)$")
     private val LINEA = Regex("^\\s*(-{3,}|\\*{3,}|_{3,})\\s*$")
+    private val CURSIVA = Regex("(?<![\\p{L}\\p{N}*])\\*(?=[^\\s*])([^*\n]*[^\\s*])\\*(?![\\p{L}\\p{N}*])")
     private val TITULO = Regex("^\\s*#{1,6}\\s+(.*)$")
 
     fun bloques(texto: String): List<Bloque> {
@@ -48,6 +49,7 @@ object Formato {
     fun tramos(texto: String): List<Tramo> {
         val partes = texto.split("**")
         val pares = if (partes.size % 2 == 1) partes else partes.dropLast(2) + (partes[partes.size - 2] + "**" + partes.last())
-        return pares.mapIndexed { i, t -> Tramo(t, negrita = i % 2 == 1) }.filter { it.texto.isNotEmpty() }
+        // la cursiva no se muestra: se quitan sus asteriscos (un «3 * 4» queda como está)
+        return pares.mapIndexed { i, t -> Tramo(CURSIVA.replace(t, "$1"), negrita = i % 2 == 1) }.filter { it.texto.isNotEmpty() }
     }
 }

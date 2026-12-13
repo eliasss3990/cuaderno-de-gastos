@@ -29,6 +29,12 @@ class FormatoTest {
     }
 
     @Test
+    fun laCursivaSeMuestraSinAsteriscosYUnaMultiplicacionNo() {
+        assertEquals(listOf(t("En Brasil 2027, "), n("hoy")), Formato.tramos("En *Brasil 2027*, **hoy**"))
+        assertEquals(listOf(t("3 * 4 * 5 y a*b*c")), Formato.tramos("3 * 4 * 5 y a*b*c"))
+    }
+
+    @Test
     fun unNumeroConDecimalesNoEsUnaLista() {
         assertEquals(listOf<Bloque>(Bloque.Parrafo(listOf(t("1.500 guaraníes")))), Formato.bloques("1.500 guaraníes"))
     }
