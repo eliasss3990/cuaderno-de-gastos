@@ -117,6 +117,11 @@ import kotlinx.coroutines.withContext
 import com.eliasgonzalez.cuadernodegastos.pantallas.revocado.haceCuanto
 import com.eliasgonzalez.cuadernodegastos.pantallas.revocado.RevocadoPantalla
 import com.eliasgonzalez.cuadernodegastos.pantallas.revocado.RevocadoEstado
+import com.eliasgonzalez.cuadernodegastos.pantallas.asistente.AccionesDelAsistente
+import com.eliasgonzalez.cuadernodegastos.pantallas.asistente.AsistentePantalla
+import com.eliasgonzalez.cuadernodegastos.pantallas.asistente.AsistenteViewModel
+import com.eliasgonzalez.cuadernodegastos.pantallas.asistente.entradaAlAsistente
+import com.eliasgonzalez.cuadernodegastos.pantallas.asistente.puertosDelChat
 import com.eliasgonzalez.cuadernodegastos.pantallas.papelera.PapeleraViewModel
 import com.eliasgonzalez.cuadernodegastos.pantallas.papelera.PapeleraPantalla
 import com.eliasgonzalez.cuadernodegastos.pantallas.papelera.AccionesDePapelera
@@ -733,6 +738,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
                         }
                     },
                     alAbrirPapelera = { if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.papelera(viaje)) },
+                    alAbrirAsistente = entradaAlAsistente(app, viaje) { if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.asistente(viaje)) },
                     alAbrirGasto = { id -> if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.detalle(viaje, id)) },
                     alActualizar = { if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.ACTUALIZAR) },
                     alSalirDeLaCopia = { viendoCopia = "" },
@@ -837,6 +843,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
                     },
                     alDeshacer = avisos::alDeshacer,
                     alAbrirPapelera = { if (nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.papelera(viaje)) },
+                    alAbrirAsistente = entradaAlAsistente(app, viaje) { if (nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.asistente(viaje)) },
                     alBuscar = { if (nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.buscar(viaje)) },
                     alProbarAhora = { s.sincronizarAhora(viaje) },
                     alSalirDeLaCopia = {
@@ -1014,6 +1021,21 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
         }
         composable(Rutas.ACTUALIZAR) {
             app.actualizador?.let { a -> PantallaDeActualizar(a, obligatoria = false, alSalir = { salirDe(nav, Rutas.ACTUALIZAR) }) }
+        }
+        composable(Rutas.ASISTENTE) { entrada ->
+            val viaje = entrada.arguments?.getString("viaje").orEmpty()
+            val vm = viewModel { AsistenteViewModel(puertosDelChat(app, viaje)) }
+            val e by vm.estado.collectAsState()
+            AsistentePantalla(
+                e,
+                AccionesDelAsistente(
+                    alVolver = { salirDe(nav, Rutas.ASISTENTE) },
+                    alEnviar = vm::alEnviar,
+                    alReintentar = vm::alReintentar,
+                    alCargarAnteriores = vm::alCargarAnteriores,
+                    alBorrar = vm::alBorrar,
+                ),
+            )
         }
         composable(Rutas.PAPELERA) { entrada ->
             val viaje = entrada.arguments?.getString("viaje").orEmpty()

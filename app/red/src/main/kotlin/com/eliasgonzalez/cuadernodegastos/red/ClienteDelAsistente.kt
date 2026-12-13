@@ -101,7 +101,14 @@ class ClienteDelAsistente(private val acceso: AccesoAlAsistente) {
     }
 }
 
-class EnvioAlAsistente internal constructor(private val acceso: AccesoAlAsistente) {
+/** Un mensaje en camino. */
+interface EnvioDelChat {
+    fun mandar(idCliente: String, texto: String, datos: JsonObject?, alEvento: (EventoDelChat) -> Unit)
+
+    fun detener()
+}
+
+class EnvioAlAsistente internal constructor(private val acceso: AccesoAlAsistente) : EnvioDelChat {
     @Volatile
     private var conexion: HttpURLConnection? = null
 
@@ -112,7 +119,7 @@ class EnvioAlAsistente internal constructor(private val acceso: AccesoAlAsistent
      * Manda el mensaje y va avisando lo que llega. Bloquea. Termina siempre con [EventoDelChat.Fin] o
      * [EventoDelChat.Error], salvo que se lo detenga. Repetir con el mismo `idCliente` no duplica el mensaje.
      */
-    fun mandar(idCliente: String, texto: String, datos: JsonObject?, alEvento: (EventoDelChat) -> Unit) {
+    override fun mandar(idCliente: String, texto: String, datos: JsonObject?, alEvento: (EventoDelChat) -> Unit) {
         if (detenido) return
         var terminado = false
         fun avisar(e: EventoDelChat) {
@@ -159,7 +166,7 @@ class EnvioAlAsistente internal constructor(private val acceso: AccesoAlAsistent
     }
 
     /** Se deja de escuchar (la pantalla se cerró). El servidor igual termina y guarda la respuesta. */
-    fun detener() {
+    override fun detener() {
         detenido = true
         conexion?.disconnect()
     }

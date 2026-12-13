@@ -59,6 +59,8 @@ class Tokens(private val prefs: SharedPreferences, private val cifrador: Cifrado
     companion object {
         /** El archivo de preferencias de los tokens (excluido de respaldos y de la transferencia entre celulares). */
         const val ARCHIVO = "tokens"
+
+        private val creandoLaPersona = Any()
     }
 
     private fun clave(viaje: String) = "token.$viaje"
@@ -70,8 +72,10 @@ class Tokens(private val prefs: SharedPreferences, private val cifrador: Cifrado
     }
 
     /** El token del viaje, o null si no hay o no se puede leer (entonces hay que volver a vincular). */
-    fun leer(viaje: String): String? {
-        val guardado = prefs.getString(clave(viaje), null) ?: return null
+    fun leer(viaje: String): String? = leerCifrado(clave(viaje))
+
+    private fun leerCifrado(nombre: String): String? {
+        val guardado = prefs.getString(nombre, null) ?: return null
         return try {
             cifrador.descifrar(Base64.decode(guardado, Base64.NO_WRAP)).toString(Charsets.UTF_8)
         } catch (_: GeneralSecurityException) {
@@ -80,6 +84,17 @@ class Tokens(private val prefs: SharedPreferences, private val cifrador: Cifrado
             null // algunos fabricantes la tiran desde el Keystore en vez de una GeneralSecurityException
         } catch (_: IllegalArgumentException) {
             null
+        }
+    }
+
+    /**
+     * La identidad de la persona ante el asistente, guardada igual que los tokens para que corran la misma suerte. Se crea
+     * la primera vez; si la guardada ya no se puede leer, se pierde junto con ellos y se crea otra.
+     */
+    fun persona(nueva: () -> String): String = synchronized(creandoLaPersona) {
+        leerCifrado("persona") ?: nueva().also { secreto ->
+            val cifrado = Base64.encodeToString(cifrador.cifrar(secreto.toByteArray(Charsets.UTF_8)), Base64.NO_WRAP)
+            check(prefs.edit().putString("persona", cifrado).commit()) { "no se pudo guardar la identidad" }
         }
     }
 

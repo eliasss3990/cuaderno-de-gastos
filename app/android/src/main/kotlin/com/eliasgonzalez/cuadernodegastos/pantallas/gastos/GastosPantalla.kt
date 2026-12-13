@@ -68,6 +68,8 @@ data class AccionesDeGastos(
     val alElegirPestana: (Int) -> Unit = {},
     val alAbrirGasto: (String) -> Unit = {},
     val alCargarGasto: () -> Unit = {},
+    /** Null: el asistente no está disponible. */
+    val alAbrirAsistente: (() -> Unit)? = null,
     val alIrA: (Int) -> Unit = {},
     val alDeshacer: () -> Unit = {},
     val alAbrirPapelera: () -> Unit = {},
@@ -172,7 +174,7 @@ fun GastosPantalla(estado: GastosEstado, pestana: Int, acciones: AccionesDeGasto
             // al desplazar, una línea (encima de todo, también del día fijo) marca dónde la lista pasa por debajo de las pestañas
             if (desplazamiento.canScrollBackward) HorizontalDivider(color = Tema.colores.linea)
             }
-            if (!estado.cargando && listo && !estado.descargando && !estado.noSePudoLeer) AbajoDeLaLista(aviso, acciones.alDeshacer, estado.enPapelera, acciones.alAbrirPapelera, acciones.alCargarGasto, Modifier.align(Alignment.BottomCenter), soloLectura)
+            if (!estado.cargando && listo && !estado.descargando && !estado.noSePudoLeer) AbajoDeLaLista(aviso, acciones.alDeshacer, estado.enPapelera, acciones.alAbrirPapelera, acciones.alCargarGasto, Modifier.align(Alignment.BottomCenter), soloLectura, acciones.alAbrirAsistente)
         }
     }
     ConPestanasDelViaje(1, acciones.alIrA, Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
