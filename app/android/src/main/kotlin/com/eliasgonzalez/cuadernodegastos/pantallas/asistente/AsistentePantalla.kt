@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -98,7 +99,7 @@ fun AsistentePantalla(estado: AsistenteEstado, acciones: AccionesDelAsistente) {
             )
             BotonPrincipal(
                 stringResource(R.string.asistente_enviar), { enviar(borrador) },
-                Modifier.fillMaxWidth(), habilitado = borrador.isNotBlank() && c.puedeEnviar && !estado.cargando,
+                Modifier.fillMaxWidth(), habilitado = borrador.isNotBlank() && estado.puedeEnviar,
             )
         }
     }
@@ -111,20 +112,32 @@ fun AsistentePantalla(estado: AsistenteEstado, acciones: AccionesDelAsistente) {
     }
 }
 
-/** La lista se arma al revés: así queda abajo mientras llega el texto y al subir se ven los anteriores. */
+/**
+ * La lista queda anclada a lo que se está leyendo: la respuesta crece por abajo sin mover la pantalla. Solo la sigue si ya
+ * se estaba al final; al subir a leer se queda ahí, y al volver abajo (o al mandar algo) vuelve a seguirla.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Conversado(estado: AsistenteEstado, acciones: AccionesDelAsistente, enviar: (String) -> Unit) {
     val c = estado.conversacion
     val lista = rememberLazyListState()
-    // algo nuevo propio baja hasta el final, aunque se estuviera leyendo más arriba
-    LaunchedEffect(c.pendiente?.idCliente) { if (c.pendiente != null) lista.scrollToItem(0) }
+    var alFinal by rememberSaveable { mutableStateOf(true) }
+    // lo decide el dedo: mientras se desplaza, y al llegar abajo por cualquier medio
+    LaunchedEffect(lista) {
+        snapshotFlow { lista.isScrollInProgress to lista.canScrollForward }.collect { (moviendose, quedaAbajo) ->
+            if (moviendose) alFinal = !quedaAbajo else if (!quedaAbajo) alFinal = true
+        }
+    }
+    LaunchedEffect(c.pendiente?.idCliente) { if (c.respondiendo) alFinal = true }
+    val haciendo = c.respondiendo && (c.actividad != null || c.burbujas.lastOrNull()?.rol == Rol.PERSONA)
+    val cuantos = c.burbujas.size + (if (c.anterioresDesde != null) 1 else 0) + (if (haciendo) 1 else 0)
+    // un desplazamiento de más se recorta solo: queda justo al final
+    LaunchedEffect(c.burbujas, haciendo, c.actividad, alFinal) { if (alFinal && c.burbujas.isNotEmpty()) lista.scrollToItem(cuantos - 1, Int.MAX_VALUE / 2) }
     LazyColumn(
         Modifier.fillMaxSize().wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l),
         state = lista,
         // la última burbuja no queda pegada al campo
         contentPadding = PaddingValues(vertical = Tema.espacios.m),
-        reverseLayout = c.burbujas.isNotEmpty(),
         verticalArrangement = Arrangement.spacedBy(Tema.espacios.s, if (c.burbujas.isNotEmpty()) Alignment.Bottom else Alignment.Top),
     ) {
         if (c.burbujas.isEmpty()) {
@@ -135,24 +148,23 @@ private fun Conversado(estado: AsistenteEstado, acciones: AccionesDelAsistente, 
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s), verticalArrangement = Arrangement.spacedBy(Tema.espacios.xs)) {
                         for (s in sugerencias(estado.viaje.momento)) {
                             val texto = stringResource(s)
-                            ChipDeAccion(texto, { enviar(texto) }, habilitado = c.puedeEnviar)
+                            ChipDeAccion(texto, { enviar(texto) }, habilitado = estado.puedeEnviar)
                         }
                     }
                 }
             }
         } else {
-            // primero lo de más abajo
-            if (c.respondiendo && (c.actividad != null || c.burbujas.last().rol == Rol.PERSONA)) {
-                item(key = "haciendo") {
-                    Text(stringResource(textoDe(c.actividad)), style = Tema.texto.chico, color = Tema.colores.apagado, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                }
-            }
-            items(c.burbujas.asReversed(), key = { b: Burbuja -> "${b.idCliente}-${b.rol}" }) { BurbujaDelChat(it) }
             if (c.anterioresDesde != null) {
                 item(key = "anteriores") {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         ChipDeAccion(stringResource(R.string.asistente_anteriores), acciones.alCargarAnteriores, habilitado = !estado.cargandoAnteriores)
                     }
+                }
+            }
+            items(c.burbujas, key = { b: Burbuja -> "${b.idCliente}-${b.rol}" }) { BurbujaDelChat(it) }
+            if (haciendo) {
+                item(key = "haciendo") {
+                    Text(stringResource(textoDe(c.actividad)), style = Tema.texto.chico, color = Tema.colores.apagado, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 }
             }
         }

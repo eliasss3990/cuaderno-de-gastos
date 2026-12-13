@@ -33,7 +33,12 @@ data class AsistenteEstado(
     /** Hay gastos en este celular que el asistente todavía no ve. */
     val hayPendientes: Boolean = false,
     val noSeBorro: Boolean = false,
-)
+    /** Ya se trajo el chat: antes de eso no se manda, o quedaría sin historial a la vista. */
+    val abierto: Boolean = false,
+    val borrando: Boolean = false,
+) {
+    val puedeEnviar: Boolean get() = abierto && !cargando && !borrando && conversacion.puedeEnviar
+}
 
 /** Lo que el chat necesita de afuera. Todo bloquea. */
 class PuertosDelChat(
@@ -72,20 +77,32 @@ class AsistenteViewModel(
             _estado.update { it.copy(viaje = viaje, hayPendientes = pendientes > 0, cargando = it.conversacion.burbujas.isEmpty()) }
             val impedimento = withContext(hilo) { seguro(FallaDelChat.INESPERADA) { puertos.ligar() } }
             if (impedimento != null) return@launch fallar(impedimento)
-            traerLaUltimaPagina()
-            // la app se cerró mientras contestaba: se vuelve a preguntar hasta que termine
+            traerLaUltimaPagina()?.let { return@launch fallar(it) }
+            // la app se cerró mientras contestaba: se vuelve a preguntar hasta que termine; un corte suelto no la abandona
+            var seguidas = 0
             while (_estado.value.conversacion.respondiendo && envio == null) {
                 delay(cadaCuantoConsultar)
-                traerLaUltimaPagina()
+                val falla = traerLaUltimaPagina()
+                seguidas = if (falla == null) 0 else seguidas + 1
+                if (falla != null && (!falla.reintentable || seguidas >= INTENTOS)) return@launch fallar(falla)
             }
+            revisarPendientes()
         }
     }
 
-    private suspend fun traerLaUltimaPagina() {
+    /** Devuelve lo que falló, o null si se trajo. */
+    private suspend fun traerLaUltimaPagina(): FallaDelChat? =
         when (val r = withContext(hilo) { seguro<Respuesta<PaginaDelChat>>(Respuesta.Mal(FallaDelChat.INESPERADA)) { puertos.historial(null) } }) {
-            is Respuesta.Bien -> _estado.update { it.copy(cargando = false, conversacion = it.conversacion.conHistorial(r.valor.mensajes, r.valor.respondiendo, r.valor.hayMas)) }
-            is Respuesta.Mal -> fallar(r.falla)
+            is Respuesta.Bien -> {
+                _estado.update { it.copy(cargando = false, abierto = true, conversacion = it.conversacion.conHistorial(r.valor.mensajes, r.valor.respondiendo, r.valor.hayMas)) }
+                null
+            }
+            is Respuesta.Mal -> r.falla
         }
+
+    private suspend fun revisarPendientes() {
+        val pendientes = withContext(hilo) { seguro(0) { puertos.pendientes() } }
+        _estado.update { it.copy(hayPendientes = pendientes > 0) }
     }
 
     private fun fallar(falla: FallaDelChat) = _estado.update { it.copy(cargando = false, conversacion = it.conversacion.alFallar(falla)) }
@@ -97,8 +114,8 @@ class AsistenteViewModel(
         viewModelScope.launch {
             val r = withContext(hilo) { seguro<Respuesta<PaginaDelChat>>(Respuesta.Mal(FallaDelChat.INESPERADA)) { puertos.historial(desde) } }
             _estado.update {
-                // si no se pudo, queda el botón para probar otra vez
-                if (r is Respuesta.Bien) it.copy(cargandoAnteriores = false, conversacion = it.conversacion.conAnteriores(r.valor.mensajes, r.valor.hayMas)) else it.copy(cargandoAnteriores = false)
+                // si no se pudo, queda el botón para probar otra vez; si entretanto se borró el chat, la página vieja no vuelve
+                if (r is Respuesta.Bien && it.conversacion.anterioresDesde == desde) it.copy(cargandoAnteriores = false, conversacion = it.conversacion.conAnteriores(r.valor.mensajes, r.valor.hayMas)) else it.copy(cargandoAnteriores = false)
             }
         }
     }
@@ -106,7 +123,7 @@ class AsistenteViewModel(
     /** Devuelve si se mandó (si no, lo escrito se conserva en el campo). */
     fun alEnviar(texto: String): Boolean {
         val antes = _estado.value
-        if (antes.cargando) return false
+        if (!antes.puedeEnviar) return false
         val despues = antes.conversacion.enviar(texto, nuevoId())
         if (despues === antes.conversacion) return false
         _estado.update { it.copy(conversacion = despues, noSeBorro = false) }
@@ -119,7 +136,7 @@ class AsistenteViewModel(
         // sin pregunta pendiente lo que falló fue abrir el chat
         if (c.pendiente == null) return cargar()
         val otra = c.reintentar()
-        if (otra === c) return
+        if (otra === c || _estado.value.borrando) return
         _estado.update { it.copy(conversacion = otra) }
         mandar()
     }
@@ -140,19 +157,25 @@ class AsistenteViewModel(
             envio = null
             // una falla inesperada no puede dejar el chat esperando para siempre
             if (_estado.value.conversacion.respondiendo) fallar(FallaDelChat.INESPERADA)
+            revisarPendientes()
         }
     }
 
     fun alBorrar() {
-        if (_estado.value.conversacion.respondiendo) return
-        _estado.update { it.copy(noSeBorro = false) }
+        if (_estado.value.conversacion.respondiendo || _estado.value.borrando) return
+        _estado.update { it.copy(noSeBorro = false, borrando = true) }
         viewModelScope.launch {
             when (val r = withContext(hilo) { seguro<Respuesta<Unit>>(Respuesta.Mal(FallaDelChat.INESPERADA)) { puertos.borrar() } }) {
                 is Respuesta.Bien -> _estado.update { it.copy(conversacion = it.conversacion.vaciada()) }
                 // el chat sigue como estaba: se dice que no se borró, sin confundirlo con una respuesta que falló
                 is Respuesta.Mal -> if (r.falla.reintentable) _estado.update { it.copy(noSeBorro = true) } else fallar(r.falla)
             }
+            _estado.update { it.copy(borrando = false) }
         }
+    }
+
+    private companion object {
+        const val INTENTOS = 5
     }
 
     override fun onCleared() {

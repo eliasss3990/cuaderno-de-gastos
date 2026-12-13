@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -83,5 +84,24 @@ class TokensTest {
         } catch (_: GeneralSecurityException) {
         }
         assertNull(prefs.getString("token.v1", null))
+    }
+
+    @Test
+    fun unaFallaAlLeerLaIdentidadNoLaPisa() {
+        Tokens(prefs, CifradorDePrueba()).persona { "primera" }
+        // con el almacén de claves fallando no se inventa otra
+        assertThrows(IllegalStateException::class.java) { Tokens(prefs, CifradorDePrueba(marca = 9)).persona { "segunda" } }
+        assertEquals("primera", Tokens(prefs, CifradorDePrueba()).persona { "tercera" })
+    }
+
+    @Test
+    fun alVincularDeNuevoConOtraClaveLaIdentidadPerdidaSeDescarta() {
+        Tokens(prefs, CifradorDePrueba()).persona { "primera" }
+        val otraClave = Tokens(prefs, CifradorDePrueba(marca = 9))
+        otraClave.guardar("v1", "token")
+        assertEquals("segunda", otraClave.persona { "segunda" })
+        // con la misma clave, guardar otro token no la toca
+        otraClave.guardar("v2", "otro")
+        assertEquals("segunda", otraClave.persona { "tercera" })
     }
 }

@@ -98,9 +98,12 @@ class AsistenteViewModelTest {
         impedimento = FallaDelChat.SIN_RED
         val vm = vm()
         assertEquals(FallaDelChat.SIN_RED, vm.c.falla)
+        // sin el chat a la vista no se manda nada: lo escrito se conserva
+        assertFalse(vm.alEnviar("hola"))
         impedimento = null
         vm.alReintentar()
         assertNull(vm.c.falla)
+        assertTrue(vm.alEnviar("hola"))
     }
 
     @Test

@@ -120,6 +120,16 @@ class ConversacionTest {
     }
 
     @Test
+    fun volverAPedirLaUltimaPaginaNoPierdeLoMasViejoYaTraido() {
+        val con = Conversacion()
+            .conHistorial(listOf(m(3, "b", Rol.PERSONA, "tres")), respondiendo = true, hayMas = true)
+            .conAnteriores(listOf(m(1, "a", Rol.PERSONA, "uno")), hayMas = false)
+            .conHistorial(listOf(m(3, "b", Rol.PERSONA, "tres"), m(4, "b", Rol.ASISTENTE, "va")), respondiendo = false, hayMas = true)
+        assertEquals(listOf("uno", "tres", "va"), con.burbujas.map { it.texto })
+        assertNull(con.anterioresDesde)
+    }
+
+    @Test
     fun cadaConsultaPublicadaTieneQueDecirMientrasCorre() {
         var carpeta: File? = File("").absoluteFile
         while (carpeta != null && !File(carpeta, "conformance").isDirectory) carpeta = carpeta.parentFile

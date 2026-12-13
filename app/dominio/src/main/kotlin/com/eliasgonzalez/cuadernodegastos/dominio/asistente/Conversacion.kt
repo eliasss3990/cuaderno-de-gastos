@@ -104,12 +104,19 @@ data class Conversacion(
         val pendienteDelServidor = ultimo?.takeIf { respondiendo || it.fallido }?.let { u ->
             mensajes.lastOrNull { it.idCliente == u.idCliente && it.rol == Rol.PERSONA }?.let { Pendiente(it.idCliente, it.texto) }
         }
+        // lo más viejo ya traído no se pierde al volver a pedir la última página
+        val desde = mensajes.minOfOrNull { it.orden }
+        val viejas = if (desde == null) emptyList() else burbujas.filter { it.orden != null && it.orden < desde }
         return Conversacion(
-            burbujas = aBurbujas(mensajes),
+            burbujas = viejas + aBurbujas(mensajes),
             pendiente = pendienteDelServidor,
             respondiendo = respondiendo,
             falla = if (!respondiendo && pendienteDelServidor != null) FallaDelChat.CORTADA else null,
-            anterioresDesde = if (hayMas) mensajes.minOfOrNull { it.orden } else null,
+            anterioresDesde = when {
+                viejas.isNotEmpty() -> anterioresDesde
+                hayMas -> desde
+                else -> null
+            },
         )
     }
 
