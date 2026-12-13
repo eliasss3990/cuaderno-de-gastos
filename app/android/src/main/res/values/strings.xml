@@ -392,6 +392,8 @@
     <string name="viaje_sacar_explica">Deja de recibir y mandar cambios, y lo que no haya enviado se pierde. Su copia le queda para consultarla.</string>
     <string name="viaje_sacar_vuelve">Después lo podés volver a invitar (por ejemplo, con otro celular): conserva su nombre y sus gastos.</string>
     <string name="viaje_sacar_se_va">Como no cargó gastos, deja de aparecer; para sumarlo de nuevo, usá «Invitar».</string>
+    <string name="viaje_se_sumo">%1$s ya entró con el código.</string>
+    <string name="viaje_se_sumo_alguien">El código ya se usó.</string>
     <string name="viaje_ya_no_estan">Ya no están</string>
     <string name="viaje_sacar_sin_conexion">Sin conexión: no se sacó el celular.</string>
     <string name="viaje_sacar_fallo">No se pudo sacar el celular. Probá de nuevo.</string>

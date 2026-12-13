@@ -61,6 +61,19 @@ class CanalEnVivoTest {
     }
 
     @Test
+    fun avisaLosCodigosQueYaSeUsaronSinContarlosComoNovedad() {
+        guion = { o ->
+            escribir(o, "event: codigos_usados\ndata: {\"usados\":[{\"vence_en\":5,\"apodo\":\"Ana\"},{\"apodo\":\"sin fecha\"}]}\n\n")
+            escribir(o, "event: codigos_usados\ndata: no es json\n\n")
+        }
+        val usados = mutableListOf<CodigoUsado>()
+        val cabezas = mutableListOf<Long>()
+        assertEquals(FinDelCanal.CORTADO, canal().escuchar({ usados += it }) { cabezas += it })
+        assertEquals(listOf(CodigoUsado(5, "Ana")), usados)
+        assertEquals(emptyList<Long>(), cabezas)
+    }
+
+    @Test
     fun losErroresDeLaConexionDicenQueHacer() {
         for ((e, f) in listOf(401 to FinDelCanal.REVOCADO, 426 to FinDelCanal.APP_DESACTUALIZADA, 503 to FinDelCanal.NO_DISPONIBLE, 500 to FinDelCanal.NO_DISPONIBLE)) {
             estado = e

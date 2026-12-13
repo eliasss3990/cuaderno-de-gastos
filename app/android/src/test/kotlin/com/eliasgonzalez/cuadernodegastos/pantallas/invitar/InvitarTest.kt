@@ -69,6 +69,15 @@ class InvitarTest {
     }
 
     @Test
+    fun seEnteraCuandoUsanElCodigoQueMuestraYNoOtro() {
+        val usados = kotlinx.coroutines.flow.MutableStateFlow(mapOf(1L to "Otro"))
+        val v = InvitarViewModel({ "Brasil" to null }, { Resultado.Ok(Invitacion("K7M49XQ2", 86_400_000)) }, { 0L }, hilo, usados = usados)
+        assertEquals(null, v.estado.value.usadoPor)
+        usados.value = usados.value + (86_400_000L to "Ana")
+        assertEquals("Ana", v.estado.value.usadoPor)
+    }
+
+    @Test
     fun muestraElCodigoEnQrYEnGrande() {
         val compartidos = mutableListOf<String>()
         compose.setContent { TemaCuaderno { InvitarPantalla(InvitarEstado(pidiendo = false, codigo = "K7M49XQ2", vence = "vence en 23 h 58 min"), AccionesDeInvitar(alCompartir = { compartidos += it })) } }

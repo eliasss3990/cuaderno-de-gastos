@@ -938,6 +938,20 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
                 vm.alVerSacado()
                 vm.actualizar()
             }
+            // si alguien entra mientras se mira la familia (volver a entrar no trae ninguna operación)
+            val yaUsados = remember { s.codigosUsados.value[viaje].orEmpty().keys }
+            val usados by remember { s.codigosUsados.map { it[viaje].orEmpty().keys } }.collectAsState(yaUsados)
+            LaunchedEffect(usados) { if (usados != yaUsados) vm.actualizar() }
+            val seSumo by entrada.savedStateHandle.getStateFlow<String?>(SE_SUMO, null).collectAsState()
+            val accesibilidadDelAviso = LocalContext.current.getSystemService(AccessibilityManager::class.java)
+            LaunchedEffect(seSumo) {
+                if (seSumo != null) {
+                    delay(duracionDelAviso(accesibilidadDelAviso))
+                    entrada.savedStateHandle[SE_SUMO] = null
+                }
+            }
+            // si se sale antes de que venza, al volver no tiene que aparecer de nuevo
+            DisposableEffect(Unit) { onDispose { entrada.savedStateHandle[SE_SUMO] = null } }
             var viendoEstado by rememberSaveable { mutableStateOf(false) }
             ViajePantalla(
                 e,
@@ -964,7 +978,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
                         salirDe(nav, Rutas.VIAJE)
                     },
                 ),
-                sacado, soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
+                sacado, soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado, seSumo = seSumo,
             )
             if (viendoEstado) {
                 EstadoEnRuta(
@@ -994,9 +1008,18 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
                         }
                     },
                     esReemplazo = reemplaza != null,
+                    usados = s.codigosUsados.map { it[viaje].orEmpty() },
                 )
             }
             val e by vm.estado.collectAsState()
+            // ya se usó: no tiene sentido seguir mostrándolo; Viaje avisa quién entró
+            LaunchedEffect(e.usadoPor) {
+                val quien = e.usadoPor ?: return@LaunchedEffect
+                if (nav.currentDestination?.route == Rutas.INVITAR) {
+                    nav.previousBackStackEntry?.savedStateHandle?.set(SE_SUMO, quien)
+                    nav.popBackStack()
+                }
+            }
             LaunchedEffect(Unit) {
                 while (true) {
                     delay(60_000)
@@ -1452,6 +1475,9 @@ private fun abrirComprobanteConElVisor(contexto: android.content.Context, uri: a
 
 /** El detalle sabe por acá que volvió de editar con cambios. */
 private const val CAMBIOS_GUARDADOS = "cambios_guardados"
+
+/** El apodo de quien entró con el código, de la pantalla de invitar a la de Viaje. */
+private const val SE_SUMO = "se_sumo"
 
 /** Sale de [ruta] solo si es la de arriba: un segundo toque durante la transición no saca también la de abajo. */
 private fun salirDe(nav: NavHostController, ruta: String) {

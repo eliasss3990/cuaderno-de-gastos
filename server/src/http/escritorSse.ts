@@ -17,6 +17,9 @@ export const LATIDOS_SIN_VACIAR = 3;
 
 export const eventoDeNovedades = (cabeza: number): string => `id: ${cabeza}\nevent: novedades\ndata: {"head_seq":${cabeza}}\n\n`;
 
+export const eventoDeCodigosUsados = (usados: readonly { readonly venceEn: number; readonly apodo: string }[]): string =>
+  `event: codigos_usados\ndata: ${JSON.stringify({ usados: usados.map((u) => ({ vence_en: u.venceEn, apodo: u.apodo })) })}\n\n`;
+
 export class EscritorSse {
   private pendiente: number | null = null;
   private sinVaciar = 0;
@@ -33,6 +36,10 @@ export class EscritorSse {
   novedades(cabeza: number): void {
     if (this.salida.writableNeedDrain) this.pendiente = cabeza;
     else this.escribir(eventoDeNovedades(cabeza));
+  }
+
+  codigosUsados(usados: readonly { readonly venceEn: number; readonly apodo: string }[]): void {
+    if (usados.length > 0) this.escribir(eventoDeCodigosUsados(usados));
   }
 
   /** El socket se vació: se manda el último aviso que quedó esperando. */

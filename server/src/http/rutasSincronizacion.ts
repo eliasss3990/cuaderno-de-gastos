@@ -148,11 +148,17 @@ export function rutasDeSincronizacion(app: FastifyInstance, dep: DependenciasDeR
     raw.on("drain", () => escritor.vaciada());
     try {
       raw.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store, no-transform", "x-accel-buffering": "no", connection: "keep-alive" });
-      baja = canal.suscribir(actor.tripId, actor.deviceId, { novedades: (c) => escritor.novedades(c), cerrar: () => escritor.cerrar() });
+      baja = canal.suscribir(actor.tripId, actor.deviceId, {
+        novedades: (c) => escritor.novedades(c),
+        codigosUsados: (u) => escritor.codigosUsados(u),
+        cerrar: () => escritor.cerrar(),
+      });
       metricas.fijar("sse_conexiones", canal.conexiones());
       metricas.contar("sse_aperturas");
       request.registro.info("canal_abierto");
       escritor.abrir(cabeza);
+      // lo que se usó mientras no estaba conectado
+      escritor.codigosUsados(identidad.codigosUsados(actor.tripId));
     } catch (e) {
       // ya no hay respuesta HTTP posible: se registra y se corta el socket (el `close` hace la limpieza)
       request.registro.error("canal_fallo", { err: e });

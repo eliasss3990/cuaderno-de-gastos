@@ -55,6 +55,7 @@ import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.DialogoDeConfi
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.IconoRedondo
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.IndicadorDeSincronizacion
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Tono
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.AvisoBreve
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.Tarjeta
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 import com.eliasgonzalez.cuadernodegastos.ui.tema.TemaCuaderno
@@ -83,7 +84,7 @@ private fun colorDelTono(t: Tono) = when (t) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ViajePantalla(estado: ViajeEstado, acciones: AccionesDeViaje, sacado: Sacado = Sacado.NADA, soloLectura: Boolean = false) {
+fun ViajePantalla(estado: ViajeEstado, acciones: AccionesDeViaje, sacado: Sacado = Sacado.NADA, soloLectura: Boolean = false, seSumo: String? = null) {
     var abierto by rememberSaveable { mutableStateOf<String?>(null) }
     var preguntar by rememberSaveable { mutableStateOf(false) }
     var sacadoDe by rememberSaveable { mutableStateOf("") }
@@ -173,6 +174,11 @@ fun ViajePantalla(estado: ViajeEstado, acciones: AccionesDeViaje, sacado: Sacado
                         }
                     }
                 }
+            }
+        }
+        seSumo?.let {
+            Box(Modifier.fillMaxWidth().padding(horizontal = Tema.espacios.l, vertical = Tema.espacios.s).semantics { liveRegion = LiveRegionMode.Polite }) {
+                AvisoBreve(if (it.isEmpty()) stringResource(R.string.viaje_se_sumo_alguien) else stringResource(R.string.viaje_se_sumo, it))
             }
         }
     }

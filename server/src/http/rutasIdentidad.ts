@@ -111,6 +111,7 @@ export function rutasDeIdentidad(app: FastifyInstance, servicio: ServicioDeIdent
     try {
       for (const revocado of alta.revocados ?? []) canal?.expulsar(alta.tripId, revocado);
       avisarNovedades?.(alta.tripId);
+      canal?.avisarCodigosUsados(alta.tripId, servicio.codigosUsados(alta.tripId));
     } catch (err) {
       request.registro.warn("aviso_de_alta_fallo", { err });
     }

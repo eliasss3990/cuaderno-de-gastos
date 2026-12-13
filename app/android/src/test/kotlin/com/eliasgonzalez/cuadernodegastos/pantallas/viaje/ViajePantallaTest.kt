@@ -144,6 +144,12 @@ class ViajePantallaTest {
     }
 
     @Test
+    fun avisaQuienEntroConElCodigo() {
+        compose.setContent { TemaCuaderno { ViajePantalla(familia, acciones, seSumo = "Ana") } }
+        compose.onNodeWithText("Ana ya entró con el código.").assertExists()
+    }
+
+    @Test
     fun conElViajeLlenoNoSeOfreceUnCodigoQueNoServiria() {
         compose.setContent { TemaCuaderno { ViajePantalla(conAnaSinCelular.copy(lleno = true), acciones) } }
         compose.onNodeWithText("Ana").performScrollTo().performClick()
