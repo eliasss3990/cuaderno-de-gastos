@@ -25,6 +25,10 @@
     "recorrido_del_dia",
     "gastos_alrededor_de",
     "gastos_sin_completar",
-    "posibles_duplicados"
+    "posibles_duplicados",
+    "proponer_gasto",
+    "proponer_cambio_de_gasto",
+    "proponer_borrar_gasto",
+    "proponer_restaurar_gasto"
   ]
 }

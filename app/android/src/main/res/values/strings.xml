@@ -749,6 +749,7 @@
     <string name="asistente_haciendo_sumar">Sumando…</string>
     <string name="asistente_haciendo_presupuesto">Mirando el presupuesto…</string>
     <string name="asistente_haciendo_efectivo">Calculando tu efectivo…</string>
+    <string name="asistente_haciendo_cambio">Preparando el cambio…</string>
     <string name="asistente_haciendo_mapa">Mirando el mapa…</string>
     <string name="asistente_falla_red">Necesitás conexión para hablar con el asistente.</string>
     <string name="asistente_falla_ocupado_servidor">El asistente está ocupado, probá en un momento.</string>

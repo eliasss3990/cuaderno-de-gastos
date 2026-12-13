@@ -230,6 +230,7 @@ private fun textoDe(actividad: Actividad?): Int = when (actividad) {
     Actividad.MIRANDO_EL_PRESUPUESTO -> R.string.asistente_haciendo_presupuesto
     Actividad.CALCULANDO_EL_EFECTIVO -> R.string.asistente_haciendo_efectivo
     Actividad.MIRANDO_EL_MAPA -> R.string.asistente_haciendo_mapa
+    Actividad.PREPARANDO_EL_CAMBIO -> R.string.asistente_haciendo_cambio
 }
 
 private fun textoDe(falla: FallaDelChat): Int = when (falla) {

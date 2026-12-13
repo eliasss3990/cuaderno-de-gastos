@@ -58,6 +58,7 @@ enum class Actividad {
     MIRANDO_EL_PRESUPUESTO,
     CALCULANDO_EL_EFECTIVO,
     MIRANDO_EL_MAPA,
+    PREPARANDO_EL_CAMBIO,
     ;
 
     companion object {
@@ -71,6 +72,7 @@ enum class Actividad {
             poner(MIRANDO_EL_PRESUPUESTO, "uso_del_tope", "promedio_diario_sugerido", "ritmo_de_gasto", "hoy_contra_lo_previsto", "gastos_fijos")
             poner(CALCULANDO_EL_EFECTIVO, "saldo_de_efectivo", "movimientos_de_efectivo", "cotizaciones_de_cambios", "dias_de_efectivo_restantes")
             poner(MIRANDO_EL_MAPA, "recorrido_del_dia", "gastos_alrededor_de")
+            poner(PREPARANDO_EL_CAMBIO, "proponer_gasto", "proponer_cambio_de_gasto", "proponer_borrar_gasto", "proponer_restaurar_gasto")
         }
     }
 }
