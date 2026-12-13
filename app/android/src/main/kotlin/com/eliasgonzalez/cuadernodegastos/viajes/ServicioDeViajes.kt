@@ -104,6 +104,9 @@ interface PuertosDeViajes {
     /** El viaje ya está vinculado en este celular (uno revocado no cuenta: se puede volver a unir). */
     fun vinculado(viaje: String): Boolean
 
+    /** Con qué dispositivo está guardado el viaje, si está. */
+    fun dispositivo(viaje: String): String?
+
     /** El alta del viaje ya bajó: recién ahí se puede registrar su plan. */
     fun bajado(viaje: String): Boolean
 
@@ -215,8 +218,8 @@ class ServicioDeViajes(
         val c = synchronized(altas) {
             val alta = conClave(pedido, primera) { puertos.unirse(normalizado, quien, it) }
             val c = (alta as? Resultado.Ok)?.valor ?: return AltaDeViaje.Fallo(falla(alta))
-            // el servidor no sabe que este celular ya lo tiene: el ingreso nuevo se ignora (queda como un celular sin usar)
-            if (puertos.vinculado(c.viaje)) {
+            // el mismo alta repetida: ya está guardada. Otro dispositivo en un viaje que ya se tenía es un acceso nuevo
+            if (puertos.vinculado(c.viaje) && puertos.dispositivo(c.viaje) == c.dispositivo) {
                 claves.olvidar(pedido)
                 return AltaDeViaje.YaEstaba(c.viaje)
             }

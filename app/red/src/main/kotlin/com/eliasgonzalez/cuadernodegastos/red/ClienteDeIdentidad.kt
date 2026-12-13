@@ -64,6 +64,9 @@ enum class Rechazo {
     /** La clave de idempotencia ya se usó con otro pedido o venció: hay que usar una nueva. */
     CLAVE_REUTILIZADA,
 
+    /** Este celular ya está activo en el viaje del código. */
+    YA_ESTAS_EN_EL_VIAJE,
+
     /** Cualquier otro error del servidor. */
     OTRO,
 }
@@ -100,6 +103,9 @@ data class CelularDelViaje(
 
 /** Los celulares del viaje; [cabeza] es lo último que tiene el servidor y [ahora] su hora. */
 data class Familia(val celulares: List<CelularDelViaje>, val cabeza: Long, val ahora: Long)
+
+/** Lo que admite el servidor en `mis_tokens`. */
+private const val MAX_TOKENS_PROPIOS = 50
 
 class ClienteDeIdentidad(
     private val base: String,
@@ -172,6 +178,7 @@ class ClienteDeIdentidad(
             "solo_organizador" -> Rechazo.SOLO_ORGANIZADOR
             "formato_invalido" -> Rechazo.DATOS_INVALIDOS
             "clave_reutilizada" -> Rechazo.CLAVE_REUTILIZADA
+            "ya_estas_en_el_viaje" -> Rechazo.YA_ESTAS_EN_EL_VIAJE
             // 401 (no_autorizado, dispositivo_revocado) y 429 sin cuerpo se reconocen por el estado
             else -> if (r.estado == 429) Rechazo.DEMASIADOS_INTENTOS else if (r.estado == 401) Rechazo.REVOCADO else Rechazo.OTRO
         }
@@ -212,9 +219,13 @@ class ClienteDeIdentidad(
         )
     }, leer = ::credenciales)
 
-    /** Se une con un código de invitación como integrante nuevo. */
-    fun unirse(codigo: String, quien: Perfil, clave: String? = null): Resultado<Credenciales> = resultado(false, {
-        pedir("/v1/join", JsonObject(mapOf("codigo" to JsonPrimitive(codigo)) + perfil(quien)), clave = clave)
+    /**
+     * Se une con un código de invitación como integrante nuevo. [misTokens]: los de los viajes que el celular ya tiene, para
+     * que el servidor no lo sume dos veces al mismo.
+     */
+    fun unirse(codigo: String, quien: Perfil, clave: String? = null, misTokens: List<String> = emptyList()): Resultado<Credenciales> = resultado(false, {
+        val propios = if (misTokens.isEmpty()) emptyMap() else mapOf("mis_tokens" to JsonArray(misTokens.takeLast(MAX_TOKENS_PROPIOS).map(::JsonPrimitive)))
+        pedir("/v1/join", JsonObject(mapOf("codigo" to JsonPrimitive(codigo)) + perfil(quien) + propios), clave = clave)
     }, leer = ::credenciales)
 
     /** Se une con una invitación de reemplazo: queda como el integrante de siempre (con su apodo, color y emoji). */

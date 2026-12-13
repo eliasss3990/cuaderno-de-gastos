@@ -127,6 +127,17 @@ class SincronizacionTest {
     }
 
     @Test
+    fun unAccesoNuevoReemplazaAlViejoAunqueNoSeHayaEnteradoDeQueLoSacaron() {
+        vinculado()
+        assertEquals(listOf("tok"), s.tokensGuardados())
+        val nuevo = "018f3a6e-0000-7000-8000-00000000000d"
+        s.vincular(Credenciales(viaje, nuevo, "m", "tok-nuevo"))
+        assertEquals(listOf("tok-nuevo"), s.tokensGuardados())
+        assertEquals(nuevo, s.dispositivo(viaje))
+        assertEquals(null, s.revocacion(viaje))
+    }
+
+    @Test
     fun vincularGuardaElViajeYElTokenUnaSolaVez() {
         vinculado()
         assertEquals(listOf(viaje), s.viajes())

@@ -16,6 +16,7 @@ fun mensajeDeFalla(motivo: Resultado<Nothing>): Int = when (motivo) {
         Rechazo.CODIGO_INVALIDO -> R.string.alta_codigo_invalido
         Rechazo.VIAJE_COMPLETO -> R.string.alta_viaje_completo
         Rechazo.DEMASIADOS_INTENTOS -> R.string.alta_demasiados_intentos
+        Rechazo.YA_ESTAS_EN_EL_VIAJE -> R.string.alta_ya_estas
         else -> R.string.alta_rechazada
     }
     is Resultado.Ok -> R.string.alta_rechazada

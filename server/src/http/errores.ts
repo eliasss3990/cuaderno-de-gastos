@@ -28,6 +28,7 @@ const ESTADO_DE_SERVICIO: Record<CodigoDeError, number> = {
   demasiadas_invitaciones: 409,
   demasiados_intentos: 429,
   clave_reutilizada: 422,
+  ya_estas_en_el_viaje: 409,
 };
 
 const ESTADO_DE_ADJUNTO: Record<CodigoDeErrorDeAdjunto, number> = {

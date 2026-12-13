@@ -17,6 +17,7 @@
     <string name="alta_incierta">No llegó la respuesta del servidor. Cuando tengas señal, tocá de nuevo sin cambiar los datos: así no se repite.</string>
     <string name="alta_app_desactualizada">Esta versión de la app es vieja: actualizala para seguir.</string>
     <string name="alta_codigo_invalido">Ese código no sirve: puede estar mal escrito, ya usado o vencido. Pedí uno nuevo.</string>
+    <string name="alta_ya_estas">Este celular ya está en ese viaje. El código sigue sirviendo para otro celular.</string>
     <string name="alta_viaje_completo">Este viaje ya tiene 4 celulares, que es el máximo. Pedile a quien lo creó que libere un lugar.</string>
     <string name="alta_demasiados_intentos">Demasiados intentos fallidos. Esperá un rato y probá de nuevo.</string>
     <string name="alta_rechazada">No se pudo. Revisá los datos y probá de nuevo.</string>

@@ -15,11 +15,13 @@ import com.eliasgonzalez.cuadernodegastos.sincronizacion.Sincronizacion
 class PuertosDeLaApp(private val identidad: ClienteDeIdentidad, private val sincronizacion: Sincronizacion) : PuertosDeViajes {
     override fun crear(viaje: ViajeNuevo, quien: Perfil, clave: String): Resultado<Credenciales> = identidad.crearViaje(viaje, quien, clave)
 
-    override fun unirse(codigo: String, quien: Perfil, clave: String): Resultado<Credenciales> = identidad.unirse(codigo, quien, clave)
+    override fun unirse(codigo: String, quien: Perfil, clave: String): Resultado<Credenciales> = identidad.unirse(codigo, quien, clave, sincronizacion.tokensGuardados())
 
     override fun vincular(c: Credenciales) = sincronizacion.vincular(c)
 
     override fun vinculado(viaje: String): Boolean = viaje in sincronizacion.viajes() && sincronizacion.revocacion(viaje) == null
+
+    override fun dispositivo(viaje: String): String? = sincronizacion.dispositivo(viaje)
 
     override fun tieneValor(viaje: String, entidad: String, id: String, campo: String) = sincronizacion.tieneValor(viaje, entidad, id, campo)
 
