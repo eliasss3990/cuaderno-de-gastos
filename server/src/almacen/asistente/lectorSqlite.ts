@@ -9,6 +9,8 @@ import type {
   IntegranteVisto, 
   LectorDeViajes, 
   MonedaDelViaje,
+  GastoFijoVisto,
+  MovimientoVisto,
   OperacionDeGasto, 
   VistaDelViaje 
 } from "../../dominio/asistente/vista.js";
@@ -150,9 +152,27 @@ export class LectorSqlite implements LectorDeViajes {
           ...(c.get("eliminado") === 1 ? { borrado: borrados.get(id) ?? { marca: "", por: null } } : {}),
         });
       }
+      const fijos: GastoFijoVisto[] = [];
+      for (const [id, c] of this.campos(tripId, "fixed_cost")) {
+        const nombre = texto(c, "nombre");
+        const moneda = texto(c, "moneda");
+        const unitario = numero(c, "monto_unitario_minor");
+        const cantidad = numero(c, "cantidad");
+        if (nombre === null || moneda === null || unitario === null || cantidad === null) continue;
+        fijos.push({ id, nombre, moneda, montoUnitarioMinor: unitario, cantidad, unidad: texto(c, "unidad"), categoriaId: texto(c, "categoria_id"), metodoPago: texto(c, "metodo_pago"), aliasTarjeta: texto(c, "alias_tarjeta"), lugar: texto(c, "lugar"), nota: texto(c, "nota"), pagadoEn: numero(c, "pagado_en") });
+      }
+      fijos.sort((a, b) => a.nombre.localeCompare(b.nombre) || a.id.localeCompare(b.id));
+      const movimientos: MovimientoVisto[] = [];
+      for (const [id, c] of this.campos(tripId, "cash_movement")) {
+        const tipo = texto(c, "tipo");
+        const cuando = numero(c, "cuando");
+        if ((tipo !== "CAMBIO" && tipo !== "RETIRO" && tipo !== "AJUSTE") || cuando === null) continue;
+        movimientos.push({ id, tipo, cuando, nota: texto(c, "nota"), monedaSale: texto(c, "moneda_sale"), montoSaleMinor: numero(c, "monto_sale_minor"), monedaEntra: texto(c, "moneda_entra"), montoEntraMinor: numero(c, "monto_entra_minor"), monedaAjuste: texto(c, "moneda_ajuste"), saldoAjusteMinor: numero(c, "saldo_ajuste_minor") });
+      }
+      movimientos.sort((a, b) => b.cuando - a.cuando || a.id.localeCompare(b.id));
       // del más reciente al más viejo y, a igualdad, por id: el orden de la app
       gastos.sort((a, b) => b.cuandoOcurrio - a.cuandoOcurrio || a.id.localeCompare(b.id));
-      return { viaje, integrantes, categorias, gastos, cerradoAManoDesde: viaje.estadoManual === "CERRADO" ? (cierre?.desde_ms ?? null) : null };
+      return { viaje, integrantes, categorias, gastos, fijos, movimientos, cerradoAManoDesde: viaje.estadoManual === "CERRADO" ? (cierre?.desde_ms ?? null) : null };
     })();
   }
 
@@ -175,6 +195,7 @@ export class LectorSqlite implements LectorDeViajes {
           habilitada: c.get("habilitada") === 1,
           topeMinor: typeof c.get("tope_minor") === "number" ? (c.get("tope_minor") as number) : null,
           efectivoInicialMinor: typeof c.get("efectivo_inicial_minor") === "number" ? (c.get("efectivo_inicial_minor") as number) : null,
+          efectivoInicialEn: typeof c.get("efectivo_inicial_en") === "number" ? (c.get("efectivo_inicial_en") as number) : null,
         }))
         .sort((a, b) => a.codigo.localeCompare(b.codigo));
       return {

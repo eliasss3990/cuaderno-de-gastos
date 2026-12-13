@@ -55,7 +55,7 @@ export interface OpcionesDeFiltro {
 
 const esTexto = (v: unknown): v is string => typeof v === "string";
 const esNumero = (v: unknown): v is number => typeof v === "number";
-const esFecha = (v: string): boolean => {
+export const esFecha = (v: string): boolean => {
   const ms = Date.parse(`${v}T00:00:00Z`);
   return !Number.isNaN(ms) && new Date(ms).toISOString().startsWith(v);
 };
