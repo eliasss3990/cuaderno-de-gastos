@@ -8,6 +8,8 @@ export interface MonedaDelViaje {
   readonly habilitada: boolean;
   readonly topeMinor: number | null;
   readonly efectivoInicialMinor: number | null;
+  /** Cuándo se fijó el efectivo inicial (ms): vale para el viaje sin fecha de inicio. */
+  readonly efectivoInicialEn?: number | null;
 }
 
 export interface VistaDelViaje {
@@ -65,12 +67,43 @@ export interface GastoVisto {
   readonly borrado?: { readonly marca: string; readonly por: string | null };
 }
 
+export interface GastoFijoVisto {
+  readonly id: string;
+  readonly nombre: string;
+  readonly moneda: string;
+  readonly montoUnitarioMinor: number;
+  readonly cantidad: number;
+  readonly unidad: string | null;
+  readonly categoriaId: string | null;
+  readonly metodoPago: string | null;
+  readonly aliasTarjeta: string | null;
+  readonly lugar: string | null;
+  readonly nota: string | null;
+  /** Cuándo se marcó pagado (ms); null si está pendiente. */
+  readonly pagadoEn: number | null;
+}
+
+export interface MovimientoVisto {
+  readonly id: string;
+  readonly tipo: "CAMBIO" | "RETIRO" | "AJUSTE";
+  readonly cuando: number;
+  readonly nota: string | null;
+  readonly monedaSale: string | null;
+  readonly montoSaleMinor: number | null;
+  readonly monedaEntra: string | null;
+  readonly montoEntraMinor: number | null;
+  readonly monedaAjuste: string | null;
+  readonly saldoAjusteMinor: number | null;
+}
+
 /** Todo lo de un viaje que hace falta para consultar sus gastos. Los gastos van del más reciente al más viejo, como en la app. */
 export interface DetalleDelViaje {
   readonly viaje: VistaDelViaje;
   readonly integrantes: readonly IntegranteVisto[];
   readonly categorias: readonly CategoriaVista[];
   readonly gastos: readonly GastoVisto[];
+  readonly fijos?: readonly GastoFijoVisto[];
+  readonly movimientos?: readonly MovimientoVisto[];
   /** Desde cuándo (ms) está cerrado a mano; los días dejan de sumar ahí, como en la app. */
   readonly cerradoAManoDesde?: number | null;
 }
