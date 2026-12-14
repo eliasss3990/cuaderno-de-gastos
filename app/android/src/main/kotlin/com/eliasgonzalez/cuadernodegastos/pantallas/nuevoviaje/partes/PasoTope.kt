@@ -1,6 +1,7 @@
 // Paso 2 del nuevo viaje: el tope por moneda (con el promedio diario que sugiere), el efectivo inicial y los objetivos.
 package com.eliasgonzalez.cuadernodegastos.pantallas.nuevoviaje.partes
 
+import com.eliasgonzalez.cuadernodegastos.dominio.base.prefijo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
@@ -54,7 +55,7 @@ private fun Montos(monedas: List<MonedaElegible>, valores: Map<String, String>, 
             CampoDeTexto(
                 m.nombre, valores[m.moneda.codigo].orEmpty(), { alCambiar(m.moneda.codigo, it) }, donde,
                 teclado = if (m.moneda.decimales == 0) KeyboardType.Number else KeyboardType.Decimal,
-                prefijo = { Text("${m.moneda.simbolo} ", style = Tema.texto.valorDeCampo, color = Tema.colores.apagado) },
+                prefijo = { Text("${m.moneda.prefijo} ", style = Tema.texto.valorDeCampo, color = Tema.colores.apagado) },
                 accion = ImeAction.Next,
             )
     }

@@ -57,7 +57,7 @@ object Dinero {
     fun formatear(minor: Long, moneda: Moneda): String {
         comprobarMinor(minor)
         val numero = formatearNumero(Math.abs(minor), moneda.decimales)
-        return "${if (minor < 0) "-" else ""}${moneda.simbolo} $numero"
+        return "${if (minor < 0) "-" else ""}${moneda.prefijo} $numero"
     }
 
     private fun valorDe(enteros: String, decimal: String, decimales: Int): BigInteger =

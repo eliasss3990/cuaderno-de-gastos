@@ -1,6 +1,7 @@
 // Cargar o editar un gasto fijo. Se guarda contra lo que se vio al abrir, todo o nada.
 package com.eliasgonzalez.cuadernodegastos.pantallas.fijos
 
+import com.eliasgonzalez.cuadernodegastos.dominio.base.prefijo
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.opcionDeMoneda
 import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.ComprobantesDelDueno
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Categoria
@@ -114,7 +115,7 @@ class FijoViewModel(
         val u = unitario(e)
         val c = cuantos(e)
         val total = if (m != null && u != null && c != null && CargaDeFijos.totalValido(u, c)) Dinero.formatear(u * c, m) else null
-        return e.copy(total = total, decimales = m?.decimales ?: 0, simbolo = m?.simbolo.orEmpty())
+        return e.copy(total = total, decimales = m?.decimales ?: 0, simbolo = m?.prefijo.orEmpty())
     }
 
     private fun cambiar(f: (FijoEstado) -> FijoEstado) {

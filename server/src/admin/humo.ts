@@ -1,6 +1,7 @@
 // Prueba de humo del despliegue contra el servidor que corre: crea un viaje `humo-<fecha>`, sube una operación, la baja
 // y comprueba la salud; al final borra el viaje aunque algo haya fallado. No usa secretos (el token vive solo acá).
 
+import { prefijoDe } from "../dominio/base/dinero.js";
 import type { Database } from "better-sqlite3";
 import { formatearHlc } from "../dominio/base/reloj.js";
 import { uuidV7 } from "../dominio/identidad/credenciales.js";
@@ -55,7 +56,7 @@ export async function humo(dep: DependenciasDeHumo): Promise<string[]> {
     await pedir(`${base}/v1/trips`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ nombre, zona_horaria: "America/Asuncion", monedas: [{ codigo: "PYG", decimales: 0, simbolo: "₲" }], nombre_dispositivo: "humo", apodo: "humo", color: "#E8E4F3", emoji: "🧪" }),
+      body: JSON.stringify({ nombre, zona_horaria: "America/Asuncion", monedas: [{ codigo: "PYG", decimales: 0, simbolo: prefijoDe("PYG") }], nombre_dispositivo: "humo", apodo: "humo", color: "#E8E4F3", emoji: "🧪" }),
     }),
     "crear el viaje",
     201,

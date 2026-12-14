@@ -8,6 +8,14 @@ export interface Moneda {
   readonly simbolo: string;
 }
 
+/** El prefijo de cada moneda, en un solo lugar (con `conformance/monedas.json` y la app). */
+export const PREFIJOS: Readonly<Record<string, string>> = { PYG: "₲", BRL: "R$" };
+
+/** El de la tabla; para una moneda que no está, el guardado en el viaje. */
+export function prefijoDe(codigo: string, respaldo: string = codigo): string {
+  return PREFIJOS[codigo] ?? respaldo;
+}
+
 /** Mayor monto representable en la unidad menor (entero seguro de JavaScript, también cabe en un Long). */
 export const MAX_MONTO_MINOR = Number.MAX_SAFE_INTEGER;
 
@@ -52,7 +60,7 @@ export function formatearNumero(minor: number, decimales: number): string {
 export function formatear(minor: number, moneda: Moneda): string {
   comprobarMinor(minor);
   const numero = formatearNumero(Math.abs(minor), moneda.decimales);
-  return `${minor < 0 ? "-" : ""}${moneda.simbolo} ${numero}`;
+  return `${minor < 0 ? "-" : ""}${prefijoDe(moneda.codigo, moneda.simbolo)} ${numero}`;
 }
 
 const PATRON = /^(0|[1-9][0-9]*|[1-9][0-9]{0,2}(?:\.[0-9]{3})+)(?:,([0-9]+))?$/;

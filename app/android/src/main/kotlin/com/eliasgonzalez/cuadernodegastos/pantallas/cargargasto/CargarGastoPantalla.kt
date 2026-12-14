@@ -2,6 +2,8 @@
 // Las partes viven en `partes/`.
 package com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto
 
+import com.eliasgonzalez.cuadernodegastos.dominio.base.prefijo
+import com.eliasgonzalez.cuadernodegastos.dominio.base.Prefijos
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.rememberCuerpoListo
@@ -210,7 +212,7 @@ fun CargarGastoPantalla(estado: CargarGastoEstado, acciones: AccionesDeCargarGas
             val categoria = estado.categorias.takeIf { it.size > 1 }?.firstOrNull { it.id == estado.categoria }?.nombre
             val pago = METODOS_DE_PAGO.firstOrNull { it.codigo == estado.metodo }?.texto
             Text(
-                listOfNotNull("${moneda?.simbolo.orEmpty()} ${estado.montoTexto}", categoria, pago).joinToString(" · "),
+                listOfNotNull("${moneda?.prefijo.orEmpty()} ${estado.montoTexto}", categoria, pago).joinToString(" · "),
                 style = Tema.texto.fuerte, color = Tema.colores.tinta, maxLines = 1,
                 modifier = Modifier.fillMaxWidth().background(Tema.colores.principalSuave).padding(horizontal = Tema.espacios.l, vertical = Tema.espacios.s),
             )
@@ -313,7 +315,7 @@ fun CargarGastoPantalla(estado: CargarGastoEstado, acciones: AccionesDeCargarGas
 
 @Composable
 private fun Monto(estado: CargarGastoEstado, moneda: Moneda?, activo: Boolean, modifier: Modifier = Modifier, alTocar: () -> Unit) {
-    val simbolo = moneda?.simbolo.orEmpty()
+    val simbolo = moneda?.prefijo.orEmpty()
     val vacio = estado.montoTexto.isEmpty()
     val error = estado.errorDelMonto?.let { stringResource(it) }
     val avisoDelTope = when (estado.avisoDelTope) {
@@ -386,7 +388,7 @@ private fun sinTildes(t: String) = java.text.Normalizer.normalize(t.lowercase(),
 private fun Vista() = TemaCuaderno {
     CargarGastoPantalla(
         CargarGastoEstado(
-            cargando = false, monedas = listOf(Moneda("PYG", 0, "₲"), Moneda("BRL", 2, "R$")), nombresDeMoneda = mapOf("PYG" to "Guaraní", "BRL" to "Real"),
+            cargando = false, monedas = listOf(Moneda("PYG", 0, Prefijos.de("PYG")), Moneda("BRL", 2, Prefijos.de("BRL"))), nombresDeMoneda = mapOf("PYG" to "Guaraní", "BRL" to "Real"),
             moneda = "BRL", montoTexto = "137,50", categorias = listOf(OpcionDeCategoria("c1", "Comida", "🍽️"), OpcionDeCategoria("otro", "Otro", "📦")), categoria = "c1",
             diaImputado = "2027-02-18", hoy = "2027-02-18",
         ),

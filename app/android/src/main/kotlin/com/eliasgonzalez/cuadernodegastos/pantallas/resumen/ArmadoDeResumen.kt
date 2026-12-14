@@ -1,6 +1,7 @@
 // Arma los textos del Resumen a partir de sus cuentas.
 package com.eliasgonzalez.cuadernodegastos.pantallas.resumen
 
+import com.eliasgonzalez.cuadernodegastos.dominio.base.prefijo
 import java.time.ZoneId
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.LugarVisitado
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.FijosDeMoneda
@@ -96,7 +97,7 @@ object ArmadoDeResumen {
         val inicio = r.viaje.fechaInicio
         return DetalleEnPantalla(
             codigo = m.codigo,
-            nombre = "${m.simbolo} $plural",
+            nombre = "${m.prefijo} $plural",
             plural = plural,
             categorias = d.porCategoria.map { fila(it.categoria?.emoji ?: "📦", it.categoria?.nombre ?: "Sin categoría", it.montoMinor) },
             integrantes = d.porIntegrante.map { fila(it.integrante?.emoji ?: "👤", it.integrante?.apodo ?: "No se sabe", it.montoMinor) },
