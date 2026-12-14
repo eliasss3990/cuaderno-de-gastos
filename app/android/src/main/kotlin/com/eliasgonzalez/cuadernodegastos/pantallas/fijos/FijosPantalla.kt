@@ -1,6 +1,7 @@
 // La lista de gastos fijos: el total por moneda (pagado y pendiente) y cada uno con su cuenta.
 package com.eliasgonzalez.cuadernodegastos.pantallas.fijos
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.anchoDeLectura
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.platform.LocalConfiguration
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.FormaDeCategoria
@@ -65,7 +66,7 @@ fun FijosPantalla(estado: FijosEstado, alVolver: () -> Unit, alNuevo: () -> Unit
         }
         AvisoDeFijos(estado, alDeshacer)
         if (!soloLectura && !cerrado && !estado.cargando && !estado.noSePudoLeer) {
-            Column(Modifier.fillMaxWidth().padding(Tema.espacios.l), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.anchoDeLectura().padding(Tema.espacios.l), horizontalAlignment = Alignment.CenterHorizontally) {
                 BotonDeNuevoFijo(alNuevo)
             }
         }

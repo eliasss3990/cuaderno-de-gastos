@@ -1,6 +1,7 @@
 // Unirse con un código: el código que te pasaron, tu apodo y tu emoji.
 package com.eliasgonzalez.cuadernodegastos.pantallas.unirse
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.anchoDeLectura
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.BotonSecundario
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -100,7 +101,7 @@ fun UnirsePantalla(estado: UnirseEstado, acciones: AccionesDeUnirse) {
     ) {
         BarraSuperior(stringResource(R.string.unirse_titulo), icono = IconoDeBarra.VOLVER, alTocarIcono = volver)
         Column(
-            Modifier.fillMaxWidth().weight(1f).verticalScroll(desplazamiento).padding(horizontal = Tema.espacios.l).padding(top = Tema.espacios.xs),
+            Modifier.fillMaxWidth().weight(1f).verticalScroll(desplazamiento).anchoDeLectura().padding(horizontal = Tema.espacios.l).padding(top = Tema.espacios.xs),
             verticalArrangement = Arrangement.spacedBy(separacionDeCampos),
         ) {
             Text(stringResource(R.string.unirse_explicacion), style = Tema.texto.cuerpo.copy(fontSize = 14.sp), color = Tema.colores.etiqueta)
