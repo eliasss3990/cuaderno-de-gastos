@@ -6,17 +6,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import com.eliasgonzalez.cuadernodegastos.R
-import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.AccionDeTexto
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.selectableGroup
 import androidx.compose.ui.semantics.semantics
@@ -47,15 +40,11 @@ fun SelectorDeMoneda(monedas: List<OpcionDeMoneda>, elegida: String, alElegir: (
     }
 }
 
-/** Elegir cómo se pagó; tocar el elegido lo saca. */
+/** Las formas de pago; tocar la elegida la desmarca. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SelectorDePago(elegido: String?, alElegir: (String) -> Unit, plegado: Boolean = false) {
-    var todas by rememberSaveable { mutableStateOf(false) }
-    // plegado: los 4 más comunes a la vista y el resto tras «Otras formas» (el elegido se ve siempre)
-    val ofrecidas = if (!plegado || todas) METODOS_DE_PAGO else METODOS_DE_PAGO.take(4) + METODOS_DE_PAGO.drop(4).filter { it.codigo == elegido }
+fun SelectorDePago(elegido: String?, alElegir: (String) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
-        for (p in ofrecidas) ChipDeOpcion(p.texto, p.codigo == elegido, { alElegir(p.codigo) }, desmarcable = true)
-        if (plegado && !todas) AccionDeTexto(stringResource(R.string.pago_otras_formas), Icons.Filled.KeyboardArrowDown) { todas = true }
+        for (p in METODOS_DE_PAGO) ChipDeOpcion(p.texto, p.codigo == elegido, { alElegir(p.codigo) }, desmarcable = true)
     }
 }
