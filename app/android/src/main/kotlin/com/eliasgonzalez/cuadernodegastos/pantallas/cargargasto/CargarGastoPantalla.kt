@@ -330,16 +330,18 @@ private fun Monto(estado: CargarGastoEstado, moneda: Moneda?, activo: Boolean, a
         activo -> Tema.colores.acento
         else -> Color.Transparent
     }
-    Row(
-        modifier.fillMaxWidth().background(Tema.colores.superficie, Tema.formas.tarjeta).border(2.dp, borde, Tema.formas.tarjeta).padding(Tema.espacios.m),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        MonedaDelMonto(estado, alElegirMoneda)
+    // con letra grande las monedas van arriba: al lado, un monto largo no entra
+    val apilado = LocalDensity.current.fontScale >= LETRA_GRANDE
     Column(
-        Modifier.weight(1f).padding(start = Tema.espacios.m).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClickLabel = stringResource(R.string.gasto_editar_monto), onClick = alTocar)
-            .semantics(mergeDescendants = true) { contentDescription = leido }.padding(horizontal = Tema.espacios.s),
+        modifier.fillMaxWidth().background(Tema.colores.superficie, Tema.formas.tarjeta).border(2.dp, borde, Tema.formas.tarjeta).clip(Tema.formas.tarjeta)
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.gasto_editar_monto), onClick = alTocar)
+            .semantics(mergeDescendants = true) { contentDescription = leido }.padding(Tema.espacios.m),
         horizontalAlignment = Alignment.End,
     ) {
+        if (apilado) Box(Modifier.align(Alignment.Start)) { MonedaDelMonto(estado, alElegirMoneda) }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (!apilado) MonedaDelMonto(estado, alElegirMoneda)
+        Column(Modifier.weight(1f).padding(start = Tema.espacios.m, end = Tema.espacios.s), horizontalAlignment = Alignment.End) {
         Text(stringResource(R.string.gasto_monto), style = Tema.texto.etiqueta, color = Tema.colores.etiqueta)
         // al teclear se anuncia solo el monto; los avisos, cuando cambian
         Box(Modifier.size(0.dp).semantics { contentDescription = soloElMonto; liveRegion = LiveRegionMode.Polite })
@@ -361,9 +363,11 @@ private fun Monto(estado: CargarGastoEstado, moneda: Moneda?, activo: Boolean, a
             // la raya dice dónde escribe el teclado (del ancho del número): se ve mientras está abierto (roja con error)
             Box(Modifier.width(maxOf(anchoDelNumero, 48.dp)).height(3.dp).testTag("raya-del-monto").background(if (error != null) Tema.colores.error else if (activo) Tema.colores.acento else Color.Transparent))
         }
+        }
+        }
         // un solo texto debajo: el error, la ayuda para empezar o cómo volver a editar
         // un renglón de dos líneas reservado para el aviso: que aparezca o se vaya no mueve lo de abajo
-        Box(Modifier.heightIn(min = altoDelAviso), contentAlignment = Alignment.TopEnd) {
+        Box(Modifier.fillMaxWidth().heightIn(min = altoDelAviso), contentAlignment = Alignment.TopEnd) {
         when {
             estado.centavosQuitados != null && error == null -> Text(stringResource(R.string.gasto_centavos_quitados, (estado.nombresDeMoneda[estado.moneda] ?: estado.moneda).lowercase(), "$simbolo ${estado.montoTexto}"), style = Tema.texto.chico.copy(fontSize = 14.sp), color = Tema.colores.etiqueta, textAlign = TextAlign.End, modifier = Modifier.padding(top = Tema.espacios.xs))
             // el aviso del tope (ya pasado o pasa con este gasto): se avisa en rojo mientras se escribe, sin bloquear el guardado
@@ -379,7 +383,6 @@ private fun Monto(estado: CargarGastoEstado, moneda: Moneda?, activo: Boolean, a
         if (!activo && (estado.centavosQuitados != null || avisoDelTope != null || error != null)) {
             Text(stringResource(if (vacio) R.string.gasto_tocar_para_escribir else R.string.gasto_tocar_para_editar), style = Tema.texto.chico.copy(fontSize = 14.sp), color = Tema.colores.apagado)
         }
-    }
     }
 }
 

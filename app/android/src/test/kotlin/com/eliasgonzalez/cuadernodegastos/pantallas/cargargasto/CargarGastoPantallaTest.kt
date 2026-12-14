@@ -150,6 +150,15 @@ class CargarGastoPantallaTest {
     }
 
     @Test
+    fun alCambiarLaElegidaLaQueVuelveALaFilaQuedaALaVista() {
+        val e = androidx.compose.runtime.mutableStateOf(base.copy(metodo = "EFECTIVO"))
+        compose.setContent { TemaCuaderno { CargarGastoPantalla(e.value, AccionesDeCargarGasto()) } }
+        compose.onNodeWithText("Más datos").performScrollTo()
+        e.value = e.value.copy(metodo = null)
+        compose.onNodeWithText("Efectivo").assertIsDisplayed()
+    }
+
+    @Test
     fun laCategoriaYElPagoElegidosQuedanFijosYLosLugaresRecientesSeOfrecenSinEscribir() {
         val e = base.copy(categoria = "c3", metodo = "PIX", lugaresRecientes = listOf("Ruta BR-277"), sugerenciasDeLugar = listOf("Churrascaria Rio"))
         compose.setContent { TemaCuaderno { CargarGastoPantalla(e, AccionesDeCargarGasto()) } }

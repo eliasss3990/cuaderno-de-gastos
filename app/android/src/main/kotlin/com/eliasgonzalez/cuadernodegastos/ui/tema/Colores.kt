@@ -24,7 +24,7 @@ data class Colores(
     val principal: Color = Color(0xFF0E4F5C),
     val principalSuave: Color = Color(0xFFDDEEEC),
     /** El botón de cargar. */
-    val acento: Color = Color(0xFFD9491F),
+    val acento: Color = Color(0xFFC4401A),
     val acentoSuave: Color = Color(0xFFFCE6DA),
     /** Bien, aviso y error, cada uno con su fondo suave. */
     val bien: Color = Color(0xFF15703F),
