@@ -158,7 +158,7 @@ class GastosPantallaTest {
         compose.onNode(androidx.compose.ui.test.isSelected() and androidx.compose.ui.test.hasText("Peaje", substring = true)).assertExists()
         compose.onNode(androidx.compose.ui.test.isSelected() and androidx.compose.ui.test.hasText("Supermercado", substring = true)).assertDoesNotExist()
         // las pestañas laterales siguen a la vista
-        compose.onNodeWithText("Resumen").assertIsDisplayed()
+        compose.onNodeWithText("Plata").assertIsDisplayed()
         // tocar otra fila avisa cuál (la ruta decide qué panel mostrar)
         compose.onNodeWithText("Supermercado", useUnmergedTree = true).performClick()
         assertEquals("3", abierto)

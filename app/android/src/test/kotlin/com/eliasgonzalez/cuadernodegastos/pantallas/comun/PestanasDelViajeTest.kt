@@ -48,7 +48,7 @@ class PestanasDelViajeTest {
     fun lasCuatroPestanasSeVenYSeTocanTambienEnAncho() {
         val tocadas = mutableListOf<Int>()
         mostrar { tocadas += it }
-        for (n in listOf("Hoy", "Gastos", "Resumen", "Viaje")) compose.onNodeWithText(n).performClick()
+        for (n in listOf("Hoy", "Gastos", "Plata", "Viaje")) compose.onNodeWithText(n).performClick()
         assertEquals(listOf(0, 1, 2, 3), tocadas)
     }
 }

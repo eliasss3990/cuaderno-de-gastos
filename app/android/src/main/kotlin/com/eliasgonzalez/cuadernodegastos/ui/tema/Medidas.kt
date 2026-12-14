@@ -28,8 +28,8 @@ data class Medidas(
 
 @Immutable
 data class Formas(
-    val boton: RoundedCornerShape = RoundedCornerShape(26.dp),
-    val tarjeta: RoundedCornerShape = RoundedCornerShape(16.dp),
-    val campo: RoundedCornerShape = RoundedCornerShape(12.dp),
-    val chip: RoundedCornerShape = RoundedCornerShape(16.dp),
+    val boton: RoundedCornerShape = RoundedCornerShape(18.dp),
+    val tarjeta: RoundedCornerShape = RoundedCornerShape(24.dp),
+    val campo: RoundedCornerShape = RoundedCornerShape(16.dp),
+    val chip: RoundedCornerShape = RoundedCornerShape(12.dp),
 )

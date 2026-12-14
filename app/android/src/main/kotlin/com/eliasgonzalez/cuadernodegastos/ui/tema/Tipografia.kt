@@ -23,9 +23,9 @@ data class Tipografia(
     /** La bajada de la bienvenida. */
     val bajada: TextStyle = estilo(16),
     /** El título de una pantalla. */
-    val tituloDeBarra: TextStyle = estilo(20, FontWeight.SemiBold),
+    val tituloDeBarra: TextStyle = estilo(24, FontWeight.Bold),
     /** El título de una tarjeta o sección (en minúscula normal). */
-    val tituloDeTarjeta: TextStyle = estilo(15, FontWeight.SemiBold),
+    val tituloDeTarjeta: TextStyle = estilo(16, FontWeight.Bold),
     /** Una línea de contexto en mayúsculas chicas (la fecha de hoy, el título de una lista). */
     val rotulo: TextStyle = estilo(12, FontWeight.Bold).copy(letterSpacing = 0.05.em),
     /** El texto de los botones. */
@@ -39,13 +39,13 @@ data class Tipografia(
     /** El título de una fila de la lista. */
     val fuerte: TextStyle = estilo(15, FontWeight.Bold),
     /** El monto de una fila. */
-    val monto: TextStyle = estilo(16, FontWeight.Bold),
+    val monto: TextStyle = estilo(17, FontWeight.Bold),
     /** Los chips. */
     val chip: TextStyle = estilo(13),
     /** El indicador de sincronización. */
     val estadoDeSincronizacion: TextStyle = estilo(12, FontWeight.SemiBold),
     /** La barra de abajo. */
-    val navegacion: TextStyle = estilo(12),
+    val navegacion: TextStyle = estilo(13, FontWeight.Medium),
     /** El botón de cargar gasto. */
     val botonFlotante: TextStyle = estilo(19, FontWeight.Bold),
     /** Los avisos. */

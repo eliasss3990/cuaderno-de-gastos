@@ -23,8 +23,8 @@ const val ALTO_PARA_LISTA_Y_DETALLE = 480
 
 @Composable
 private fun pestanas(activa: Int, alIrA: (Int) -> Unit) = listOf(
-    "🏠" to R.string.pestana_hoy, "📒" to R.string.pestana_gastos,
-    "📊" to R.string.pestana_resumen, "🧳" to R.string.pestana_viaje,
+    R.drawable.ic_hoy to R.string.pestana_hoy, R.drawable.ic_gastos to R.string.pestana_gastos,
+    R.drawable.ic_plata to R.string.pestana_resumen, R.drawable.ic_viaje to R.string.pestana_viaje,
 ).mapIndexed { i, (icono, texto) -> Pestana(icono, stringResource(texto), i == activa) { alIrA(i) } }
 
 /**

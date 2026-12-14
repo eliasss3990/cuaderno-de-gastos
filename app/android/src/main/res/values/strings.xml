@@ -66,7 +66,7 @@
     <string name="hoy_cargar">Cargar gasto</string>
     <string name="pestana_hoy">Hoy</string>
     <string name="pestana_gastos">Gastos</string>
-    <string name="pestana_resumen">Resumen</string>
+    <string name="pestana_resumen">Plata</string>
     <string name="pestana_viaje">Viaje</string>
     <string name="nuevo_aviso_falta">El viaje arranca el %1$s. Mientras tanto, ya podés ir anotando lo que gastes para prepararlo (nafta, reservas, compras): queda aparte de los gastos del viaje. Las fechas se pueden cambiar cuando quieras.</string>
     <string name="nuevo_aviso_hoy">El viaje arranca hoy: lo que anotes desde ahora cuenta como gasto del viaje.</string>
@@ -683,7 +683,7 @@
     <string name="antes_sin_preparacion">Lo que gastes antes de salir va a aparecer acá.</string>
     <string name="antes_pasado">⚠ Ya se pasó del tope</string>
     <string name="antes_sin_preparacion_copia">No hay gastos de preparación.</string>
-    <string name="alerta_ver">Ver el resumen</string>
+    <string name="alerta_ver">Ver en Plata</string>
     <string name="comprobante_titulo">Comprobante (opcional)</string>
     <string name="comprobante_foto">Sacar foto</string>
     <string name="comprobante_galeria">Galería</string>

@@ -9,6 +9,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
@@ -118,7 +119,7 @@ fun BotonFlotante(texto: String, alTocar: () -> Unit, modifier: Modifier = Modif
     Button(
         onClick = alTocar,
         modifier = modifier.heightIn(min = 60.dp),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(30.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Tema.colores.acento, contentColor = Tema.colores.superficie),
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 30.dp),

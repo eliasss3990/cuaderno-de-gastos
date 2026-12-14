@@ -35,8 +35,8 @@ fun Tarjeta(
     modifier: Modifier = Modifier,
     titulo: String? = null,
     fondo: Color = Tema.colores.superficie,
-    borde: Color = Tema.colores.linea,
-    relleno: Dp = Tema.espacios.m + Tema.espacios.xs / 2,
+    borde: Color = Color.Transparent,
+    relleno: Dp = Tema.espacios.l,
     colorDelTitulo: Color = Tema.colores.dato,
     contenido: @Composable ColumnScope.() -> Unit,
 ) {
