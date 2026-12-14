@@ -89,6 +89,17 @@ class GastosPantallaTest {
         compose.onNodeWithText("Hotel", useUnmergedTree = true).assertExists()
         compose.onNodeWithText("Marcar como pagado").assertDoesNotExist()
         compose.onNodeWithText("Gasto fijo", substring = true, useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("los gastos fijos se pueden ver", substring = true).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-xxhdpi")
+    fun enHorizontalConLetraGrandeLaListaSigueTeniendoLugar() {
+        org.robolectric.RuntimeEnvironment.setFontScale(2f)
+        compose.setContent { TemaCuaderno { GastosPantalla(lista, 0, AccionesDeGastos()) } }
+        compose.onRoot().captureRoboImage("build/capturas/gastos-horizontal-letra-200.png")
+        compose.onNodeWithText("Cargar gasto", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Del viaje").assertExists()
     }
 
     @Test

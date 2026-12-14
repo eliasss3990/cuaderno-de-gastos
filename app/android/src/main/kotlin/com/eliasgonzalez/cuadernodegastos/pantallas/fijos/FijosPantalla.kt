@@ -1,6 +1,7 @@
 // La lista de gastos fijos: el total por moneda (pagado y pendiente) y cada uno con su cuenta.
 package com.eliasgonzalez.cuadernodegastos.pantallas.fijos
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.BotonPrincipal
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.TarjetaDestacada
 import androidx.compose.ui.semantics.heading
 import androidx.compose.material3.OutlinedButton
@@ -42,7 +43,6 @@ import androidx.compose.ui.unit.dp
 import com.eliasgonzalez.cuadernodegastos.R
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.BarraSuperior
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.IconoDeBarra
-import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.BotonFlotante
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.Aviso
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.Tarjeta
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
@@ -63,7 +63,7 @@ fun FijosPantalla(estado: FijosEstado, alVolver: () -> Unit, alNuevo: () -> Unit
         AvisoDeFijos(estado, alDeshacer)
         if (!soloLectura && !cerrado && !estado.cargando && !estado.noSePudoLeer) {
             Column(Modifier.fillMaxWidth().padding(Tema.espacios.l), horizontalAlignment = Alignment.CenterHorizontally) {
-                BotonFlotante(stringResource(R.string.fijos_nuevo), alNuevo)
+                BotonDeNuevoFijo(alNuevo)
             }
         }
     }
@@ -126,8 +126,12 @@ fun ColumnScope.FijosContenido(estado: FijosEstado, listo: Boolean, alAbrir: (St
 @Composable
 fun AvisoDeFijos(estado: FijosEstado, alDeshacer: () -> Unit) {
     estado.aviso?.let { a ->
-        Box(Modifier.fillMaxWidth().padding(horizontal = Tema.espacios.l)) {
+        Box(Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l, vertical = Tema.espacios.xs)) {
             AvisoBreve(stringResource(a.texto, a.nombre), accion = if (a.seDeshace) stringResource(R.string.hoy_deshacer) else null, alTocarAccion = alDeshacer, salioMal = a.texto == R.string.fijo_no_se_pudo_marcar || a.texto == R.string.fijo_ya_no_esta)
         }
     }
 }
+
+/** El mismo botón en la pantalla de fijos y en Gastos. */
+@Composable
+fun BotonDeNuevoFijo(alTocar: () -> Unit) = BotonPrincipal("＋  " + stringResource(R.string.fijos_nuevo), alTocar)

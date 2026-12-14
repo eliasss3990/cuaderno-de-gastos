@@ -2,7 +2,8 @@
 // cómo empezar). Las partes viven en `partes/`.
 package com.eliasgonzalez.cuadernodegastos.pantallas.hoy
 
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.parteDeTarjeta
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.filasEnTarjeta
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.BarraDeLista
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.ZonaDeAbajo
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.BotonesDeLista
 import androidx.compose.ui.platform.LocalDensity
@@ -39,7 +40,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -53,9 +53,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.eliasgonzalez.cuadernodegastos.R
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.FilaDeGasto
-import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.BarraSuperior
-import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.IndicadorDeSincronizacion
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 import com.eliasgonzalez.cuadernodegastos.ui.tema.TemaCuaderno
 
@@ -86,16 +83,13 @@ private val margenDelVacio = 32.dp
 @Composable
 fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos? = null, soloLectura: Boolean = false, versionNueva: String? = null, hayQueActualizar: Boolean = false, alVerCerrado: (() -> Unit)? = null, alVerResumenFinal: (() -> Unit)? = null, alVerResumenDelDia: (() -> Unit)? = null, atajoEnCurso: Boolean = false) = CompositionLocalProvider(LocalSoloLectura provides soloLectura) {
     ConPestanasDelViaje(0, acciones.alIrA, Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
-            // con letra grande no entran en la misma línea el título, el indicador y los botones
-            val letraGrande = LocalDensity.current.fontScale >= 1.3f
-            BarraSuperior(if (estado.descargando || estado.noSePudoLeer) stringResource(R.string.tu_viaje) else estado.titulo, alTocarTitulo = acciones.alElegirViaje, descripcionDelTitulo = stringResource(R.string.hoy_cambiar_de_viaje)) {
+            BarraDeLista(
+                if (estado.descargando || estado.noSePudoLeer) stringResource(R.string.tu_viaje) else estado.titulo,
                 // en la copia ya lo dice la franja, y el indicador largo le quitaría lugar al nombre
-                if (!soloLectura && !letraGrande && estado.sincronizacion.isNotEmpty()) IndicadorDeSincronizacion(estado.sincronizacion, estado.tono)
-                if (!estado.cargando && !estado.descargando && !estado.noSePudoLeer) {
-                    BotonesDeLista(estado.enPapelera, acciones.alAbrirPapelera, acciones.alAbrirAsistente.takeUnless { soloLectura })
-                }
+                if (soloLectura) "" else estado.sincronizacion, estado.tono, acciones.alElegirViaje, stringResource(R.string.hoy_cambiar_de_viaje),
+            ) {
+                if (!estado.cargando && !estado.descargando && !estado.noSePudoLeer) BotonesDeLista(estado.enPapelera, acciones.alAbrirPapelera, acciones.alAbrirAsistente.takeUnless { soloLectura })
             }
-            if (letraGrande && !soloLectura && estado.sincronizacion.isNotEmpty()) Box(Modifier.padding(horizontal = Tema.espacios.l)) { IndicadorDeSincronizacion(estado.sincronizacion, estado.tono) }
             if (soloLectura) FranjaDeCopia(acciones.alSalirDeLaCopia)
             if (!soloLectura && alVerCerrado != null) FranjaDeCerrado(alVerCerrado)
             if (!soloLectura && alVerCerrado != null && alVerResumenFinal != null) TarjetaDeResumenFinal(alVerResumenFinal)
@@ -163,7 +157,7 @@ fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos
                             TextButton({ acciones.alIrA(1) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.hoy_ver_todos), style = Tema.texto.fuerte, color = Tema.colores.principal) }
                         }
                     }
-                    itemsIndexed(estado.gastos, key = { _, g -> g.id }) { i, g -> Box(Modifier.parteDeTarjeta(i == 0, i == estado.gastos.lastIndex)) { Column { FilaDeGasto(g, ultima = i == estado.gastos.lastIndex) { acciones.alAbrirGasto(g.id) } } } }
+                    filasEnTarjeta(estado.gastos, acciones.alAbrirGasto)
                     // que el último gasto no quede tapado por el botón de cargar
                     item { Spacer(Modifier.height(Tema.espacios.l)) }
                 }
