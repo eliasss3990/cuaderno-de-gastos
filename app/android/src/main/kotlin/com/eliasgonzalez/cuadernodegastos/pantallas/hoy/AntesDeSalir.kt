@@ -1,6 +1,7 @@
 // Hoy mientras falta para salir: cuánto falta, lo que ya está comprometido y los gastos de preparación.
 package com.eliasgonzalez.cuadernodegastos.pantallas.hoy
 
+import androidx.compose.material3.HorizontalDivider
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.filasEnTarjeta
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.Carrusel
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.colorSobreOscuro
@@ -71,7 +72,8 @@ fun LazyListScope.gastosDeAntesDeSalir(a: AntesEnPantalla, soloLectura: Boolean,
 private fun Moneda(p: PlanEnPantalla) {
     val claro = Tema.colores.superficie
     Column(Modifier.fillMaxWidth().padding(top = Tema.espacios.m).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(Tema.espacios.xs)) {
-        for (r in p.renglones) {
+        p.renglones.forEachIndexed { n, r ->
+            if (n > 0) HorizontalDivider(color = claro.copy(alpha = 0.25f))
             // con letra grande, uno debajo del otro (lado a lado se parten las palabras)
             if (LocalDensity.current.fontScale >= 1.3f) {
                 Column {

@@ -91,8 +91,8 @@ fun TarjetaDelTope(topes: List<TopeEnPantalla>) {
                     t.resto?.let { Text(it, style = Tema.texto.fuerte, color = Tema.colores.tinta) }
                 }
                 if (t.partes.isNotEmpty()) Spacer(Modifier.height(Tema.espacios.s))
-                for (p in t.partes) {
-                    if (p != t.partes.first()) Spacer(Modifier.height(if (grande()) Tema.espacios.s else Tema.espacios.xs))
+                t.partes.forEachIndexed { n, p ->
+                    if (n > 0) HorizontalDivider(Modifier.padding(vertical = Tema.espacios.xs), color = Tema.colores.linea)
                     Renglon({ Text(p.nombre, style = Tema.texto.aviso, color = Tema.colores.apagado, modifier = it) }) {
                         Text(p.monto.junto(), style = Tema.texto.aviso, color = Tema.colores.tinta)
                     }
@@ -200,8 +200,8 @@ fun TarjetaDeFijos(fijos: List<FijoEnPantalla>) {
                     f.falta?.let { R.string.resumen_fijos_pagado to f.pagado },
                     f.falta?.let { R.string.resumen_fijos_falta to it },
                 )
-                for ((nombre, monto) in filas) {
-                    Spacer(Modifier.height(Tema.espacios.xs))
+                filas.forEach { (nombre, monto) ->
+                    HorizontalDivider(Modifier.padding(vertical = Tema.espacios.xs), color = Tema.colores.linea)
                     Renglon({ Text(stringResource(nombre), style = Tema.texto.aviso, color = Tema.colores.apagado, modifier = it) }) {
                         Text(monto.junto(), style = Tema.texto.monto, color = Tema.colores.tinta)
                     }
