@@ -165,6 +165,18 @@ class AsistenteViewModelTest {
     }
 
     @Test
+    fun unaCargaCuyoGastoYaEstaSeMuestraGuardadaYSeAvisa() {
+        pagina = Respuesta.Bien(PaginaDelChat(false, emptyList(), false, listOf(propuesta())))
+        val con = PuertosDelChat(
+            puertos.viaje, puertos.pendientes, puertos.ligar, puertos.historial, puertos.borrar, puertos.envio, puertos.datos,
+            decidir = { _, e -> avisadas += e }, yaGuardada = { true },
+        )
+        val vm = AsistenteViewModel(con, hilo, { "id1" })
+        assertEquals(EstadoDePropuesta.CONFIRMADA, vm.c.propuestas.single().estado)
+        assertEquals(listOf(EstadoDePropuesta.CONFIRMADA), avisadas)
+    }
+
+    @Test
     fun siNoSePudoSigueEsperandoYCancelarNoAplica() {
         val vm = conPropuesta(ResultadoDeAplicar.CAMBIO)
         vm.alConfirmar("p1")

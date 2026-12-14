@@ -40,14 +40,19 @@ class AsistenteDeLaApp(
     }
 
     /** Se quita lo que se pudo avisar, o lo que ya no tiene sentido repetir. */
-    @Synchronized
     fun informarDecisiones() {
         for (d in sinAvisar()) {
             val (viaje, propuesta, estado) = d.split('|').takeIf { it.size == 3 } ?: continue
             val r = cliente(viaje)?.decidir(propuesta, EstadoDePropuesta.valueOf(estado)) ?: continue
             if (r is Respuesta.Mal && r.falla.reintentable) continue
-            prefs.edit().putStringSet(DECISIONES, sinAvisar() - d).commit()
+            // el candado solo para la lista: con mala señal, avisar tarda y no puede frenar a quien anota
+            quitar(d)
         }
+    }
+
+    @Synchronized
+    private fun quitar(decision: String) {
+        prefs.edit().putStringSet(DECISIONES, sinAvisar() - decision).commit()
     }
 
     fun decididasSinAvisar(): Map<String, EstadoDePropuesta> =

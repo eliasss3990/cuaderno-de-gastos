@@ -2,6 +2,8 @@
 package com.eliasgonzalez.cuadernodegastos.pantallas.asistente
 
 import kotlinx.coroutines.launch
+import android.content.pm.PackageManager
+import com.eliasgonzalez.cuadernodegastos.ubicacion.PERMISOS_DE_UBICACION
 import com.eliasgonzalez.cuadernodegastos.dominio.operaciones.Resultado
 import com.eliasgonzalez.cuadernodegastos.dominio.operaciones.Razon
 import com.eliasgonzalez.cuadernodegastos.dominio.asistente.TipoDePropuesta
@@ -58,18 +60,23 @@ fun puertosDelChat(app: CuadernoApp, viaje: String): PuertosDelChat {
         armar = { p ->
             val s = app.sincronizacion
             val lector = s.lector(p.viajeId)
-            lector.viaje()?.let {
+            lector.viaje()?.let { v ->
                 val monedas = lector.monedas()
-                ArmadoDeTarjeta.armar(p, lector.categorias(), monedas.map { m -> m.moneda }, lector.gastos(), monedas.associate { m -> m.moneda.codigo to m.topeMinor }, s.ahora(p.viajeId))
+                val gastos = lector.gastos()
+                val autor = gastos.firstOrNull { g -> g.id == p.gastoId }?.autor
+                ArmadoDeTarjeta.armar(
+                    p, lector.categorias(), monedas.map { m -> m.moneda }, gastos, monedas.associate { m -> m.moneda.codigo to m.topeMinor }, s.ahora(p.viajeId),
+                    otroViaje = v.nombre.takeIf { p.viajeId != viaje },
+                    quien = lector.integrantes().firstOrNull { i -> i.id == autor }?.let { i -> "${i.emoji} ${i.apodo}" },
+                    hayUbicacion = app.ajustes.ubicacion.value && PERMISOS_DE_UBICACION.any { permiso -> app.checkSelfPermission(permiso) == PackageManager.PERMISSION_GRANTED },
+                )
             }
         },
         aplicar = { p -> aplicarPropuesta(app, p) },
-        decidir = { p, estado ->
-            app.asistente.anotarDecision(viaje, p.id, estado)
-            app.asistente.informarDecisiones()
-        },
+        decidir = { p, estado -> app.asistente.anotarDecision(viaje, p.id, estado) },
         informar = { app.asistente.informarDecisiones() },
         decididas = { app.asistente.decididasSinAvisar() },
+        yaGuardada = { p -> app.sincronizacion.lector(p.viajeId).gastos().any { it.id == p.gastoId } },
         datos = {
             val lector = app.sincronizacion.lector(viaje)
             val propio = app.sincronizacion.credenciales(viaje)?.integrante
