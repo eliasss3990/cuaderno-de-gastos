@@ -59,6 +59,7 @@
     <string name="nuevo_sin_plan">El viaje quedó creado. El tope y el efectivo se guardan solos cuando haya internet.</string>
     <string name="hoy_vacio_titulo">Todavía no hay gastos de hoy</string>
     <string name="hoy_vacio_texto">Cuando pagues algo, tocá «Cargar gasto». Se guarda al instante, aunque no haya señal.</string>
+    <string name="hoy_ver_todos">Ver todos</string>
     <string name="hoy_ultimos">ÚLTIMOS GASTOS DE HOY</string>
     <string name="marca_no_aceptado">No aceptado</string>
     <string name="hoy_sin_enviar">Sin enviar</string>
@@ -730,7 +731,7 @@
     <string name="atajo_nombre">Nombre</string>
     <string name="atajo_guardar">Guardar atajo</string>
     <string name="atajo_guardado">Atajo guardado. Lo ves en Hoy.</string>
-    <string name="atajo_lleno">Ya hay 6 atajos. Quitá uno para agregar otro.</string>
+    <string name="atajo_lleno">Ya hay 3 atajos. Quitá uno para agregar otro.</string>
     <string name="atajo_no_se_guardo">No se pudo guardar el atajo. Probá de nuevo.</string>
     <string name="asistente_titulo">Asistente</string>
     <string name="asistente_vacio_titulo">Preguntale a tus gastos</string>

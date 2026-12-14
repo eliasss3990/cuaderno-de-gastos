@@ -44,7 +44,22 @@ object ArmadoDeHoy {
         val zona = ZoneId.of(r.viaje.zonaHoraria)
         val monedas = r.totales.associateBy { it.moneda.codigo }
         val (texto, tono) = indicador(sinc, pendientes)
+        val exceso = r.totales.mapNotNull { t -> t.previsto?.takeIf { it.restanteMinor < 0 }?.let { junto(Dinero.formatear(-it.restanteMinor, t.moneda)) } }
+        val ayer = r.totales.filter { it.gastadoAyerMinor > 0 }.joinToString(" · ") { junto(Dinero.formatear(it.gastadoAyerMinor, it.moneda)) }
+        val conTope = r.presupuestos.filter { it.presupuesto.topeMinor != null }
+        val ritmos = conTope.mapNotNull { p -> p.presupuesto.ritmoMinor?.let { it <= p.presupuesto.topeMinor!! } }
         return HoyEstado(
+            cuantosGastos = r.ultimos.size,
+            categoriaPrincipal = r.categoriaPrincipal?.let { "${it.emoji} ${it.nombre}" },
+            ayer = ayer.ifEmpty { null },
+            excesoDeHoy = exceso.takeIf { it.isNotEmpty() }?.let { "${it.joinToString(" y ")} más de lo previsto" },
+            delViaje = conTope.map { (m, p) ->
+                val uso = p.usoDelTope!!
+                QuedaDelViaje(junto(Dinero.formatear(Math.abs(uso.restanteMinor), m)), uso.restanteMinor < 0, "de ${junto(Dinero.formatear(p.topeMinor!!, m))}", uso.porcentaje, uso.nivel)
+            },
+            alcanza = ritmos.takeIf { it.isNotEmpty() }?.all { it },
+            efectivo = r.efectivo.map { SaldoEnPantalla(it.moneda.codigo, junto(Dinero.formatear(it.saldoMinor, it.moneda))) },
+            porPagar = r.porPagar?.let { p -> PorPagarEnPantalla(p.cuantos, p.totales.map { (m, v) -> junto(Dinero.formatear(v, m)) }) },
             cargando = false,
             titulo = r.viaje.nombre,
             fecha = fecha,
@@ -57,6 +72,9 @@ object ArmadoDeHoy {
                     previsto = t.previsto?.let { "Para hoy: ${Dinero.formatear(it.limiteMinor, t.moneda)}" },
                     porcentaje = t.previsto?.porcentaje,
                     nivel = t.previsto?.nivel,
+                    queda = t.previsto?.let { junto(Dinero.formatear(Math.abs(it.restanteMinor), t.moneda)) },
+                    pasado = (t.previsto?.restanteMinor ?: 0) < 0,
+                    deCuanto = t.previsto?.let { "de ${junto(Dinero.formatear(it.limiteMinor, t.moneda))}" },
                 )
             },
             gastos = r.ultimos.map { filaDe(it, monedas.mapValues { m -> m.value.moneda }, zona) },
@@ -111,6 +129,7 @@ object ArmadoDeHoy {
                     nivel = p.usoDelTope?.nivel,
                 )
             },
+            porDia = a.plan.mapNotNull { (m, p) -> p.promedioDiarioMinor?.takeIf { it > 0 }?.let { junto(Dinero.formatear(it, m)) } },
             preparacion = a.preparacion.map { g ->
                 val dia = LocalDate.parse(g.gasto.diaImputado)
                 // acá se mezclan días: va la fecha en lugar de la hora

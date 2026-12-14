@@ -718,6 +718,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
                         }
                     },
                     alDeshacerGasto = avisos::alDeshacer,
+                    alVerFijos = if (revocado != null) null else ({ if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.fijos(viaje)) }),
                     alTocarAtajo = { id ->
                         if (!atajoEnCurso) {
                             atajoEnCurso = true

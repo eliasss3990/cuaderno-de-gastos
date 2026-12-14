@@ -2,6 +2,16 @@
 // cómo empezar). Las partes viven en `partes/`.
 package com.eliasgonzalez.cuadernodegastos.pantallas.hoy
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Arrangement
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.BotonFlotante
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.BotonDeBarra
+import com.eliasgonzalez.cuadernodegastos.pantallas.hoy.partes.Fichas
+import com.eliasgonzalez.cuadernodegastos.pantallas.hoy.partes.TarjetasDeHoy
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.AvisoDeAbajo
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.itemCargando
@@ -17,12 +27,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.CompositionLocalProvider
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.ConPestanasDelViaje
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.espacioBajoLosBotones
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.AbajoDeLaLista
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.AvisoDeGastos
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,7 +56,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.eliasgonzalez.cuadernodegastos.R
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.FilaDeGasto
-import com.eliasgonzalez.cuadernodegastos.pantallas.hoy.partes.TarjetaDelDia
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.BarraSuperior
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.IndicadorDeSincronizacion
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
@@ -70,6 +78,8 @@ data class AccionesDeHoy(
     val alActualizar: () -> Unit = {},
     /** Un toque en un atajo: registra el gasto. */
     val alTocarAtajo: (String) -> Unit = {},
+    /** Null en la copia: la ficha de lo que falta pagar no se toca. */
+    val alVerFijos: (() -> Unit)? = null,
 )
 
 private val margenDelVacio = 32.dp
@@ -81,15 +91,21 @@ fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos
             BarraSuperior(if (estado.descargando || estado.noSePudoLeer) stringResource(R.string.tu_viaje) else estado.titulo, alTocarTitulo = acciones.alElegirViaje, descripcionDelTitulo = stringResource(R.string.hoy_cambiar_de_viaje)) {
                 // en la copia ya lo dice la franja, y el indicador largo le quitaría lugar al nombre
                 if (!soloLectura && estado.sincronizacion.isNotEmpty()) IndicadorDeSincronizacion(estado.sincronizacion, estado.tono)
+                if (!estado.cargando && !estado.descargando && !estado.noSePudoLeer) {
+                    val enPapelera = estado.enPapelera
+                    BotonDeBarra(R.drawable.ic_papelera, if (enPapelera > 0) pluralStringResource(R.plurals.papelera_con_gastos, enPapelera, enPapelera) else stringResource(R.string.papelera_titulo), acciones.alAbrirPapelera, enPapelera)
+                    val asistente = acciones.alAbrirAsistente
+                    if (!soloLectura && asistente != null) BotonDeBarra(R.drawable.ic_asistente, stringResource(R.string.asistente_titulo), asistente)
+                }
             }
             if (soloLectura) FranjaDeCopia(acciones.alSalirDeLaCopia)
             if (!soloLectura && alVerCerrado != null) FranjaDeCerrado(alVerCerrado)
             if (!soloLectura && alVerCerrado != null && alVerResumenFinal != null) TarjetaDeResumenFinal(alVerResumenFinal)
-            // el botón de cargar flota sobre la lista, justo encima de las pestañas (crezcan o no con la letra)
             val listo = rememberCuerpoListo()
             // el scroll se guarda aparte: mientras la lista no se compone (un cuadro) no se pierde la posición
             val desplazamiento = rememberLazyListState()
             Box(Modifier.weight(1f).fillMaxWidth()) {
+            val compacto = LocalConfiguration.current.screenHeightDp < 640 || LocalDensity.current.fontScale >= 1.3f
             if (estado.cargando || !listo) Cargando() else LazyColumn(Modifier.fillMaxSize().wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l), state = desplazamiento) {
                 // la tarjeta del día va siempre: a primera hora es cuando más sirve ver cuánto hay para hoy
                 item { Spacer(Modifier.height(Tema.espacios.xs)) }
@@ -124,14 +140,15 @@ fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos
                 }
                 val antes = estado.antes
                 if (antes != null) {
-                    antesDeSalir(antes, soloLectura, acciones.alAbrirGasto)
-                    item { Spacer(Modifier.height(espacioBajoLosBotones())) }
+                    antesDeSalir(antes, estado, soloLectura, acciones.alAbrirGasto, acciones.alVerFijos)
+                    item { Spacer(Modifier.height(Tema.espacios.l)) }
                     return@LazyColumn
                 }
-                item { TarjetaDelDia(estado, alVerResumenDelDia) }
+                item { TarjetasDeHoy(estado, alVerResumenDelDia) }
                 items(estado.alertas) { a -> TarjetaDeAlerta(a) { acciones.alIrA(2) } }
-                // un toque registra el gasto; en una copia solo se mira (no hay con qué registrar)
-                if (!soloLectura && estado.atajos.isNotEmpty()) item { FilaDeAtajos(estado.atajos, !atajoEnCurso, acciones.alTocarAtajo) }
+                item { Fichas(estado.efectivo, estado.porPagar, paraSalir = false, acciones.alVerFijos) }
+                // con poco alto o letra grande los atajos van en la lista, para no comerse la pantalla
+                if (compacto && !soloLectura && estado.atajos.isNotEmpty()) item { Box(Modifier.padding(top = Tema.espacios.m)) { FilaDeAtajos(estado.atajos, !atajoEnCurso, acciones.alTocarAtajo) } }
                 if (estado.gastos.isEmpty()) {
                     item {
                         Column(Modifier.fillMaxWidth().padding(top = margenDelVacio, start = 20.dp, end = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -140,24 +157,41 @@ fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos
                             Text(stringResource(if (soloLectura) R.string.copia_hoy_vacio else R.string.hoy_vacio_texto), style = Tema.texto.cuerpo, color = Tema.colores.apagado, textAlign = TextAlign.Center, modifier = Modifier.padding(top = if (soloLectura) Tema.espacios.m else 0.dp))
                         }
                     }
-                    item { Spacer(Modifier.height(espacioBajoLosBotones())) }
+                    item { Spacer(Modifier.height(Tema.espacios.l)) }
                 } else {
                     item {
-                        Text(
-                            stringResource(R.string.hoy_ultimos), style = Tema.texto.rotulo.copy(fontSize = 13.sp), color = Tema.colores.apagado,
-                            modifier = Modifier.padding(top = Tema.espacios.m, bottom = Tema.espacios.xs).semantics { heading() },
-                        )
+                        Row(Modifier.fillMaxWidth().padding(top = Tema.espacios.m), verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.hoy_ultimos), style = Tema.texto.tituloDeTarjeta, color = Tema.colores.tinta, modifier = Modifier.weight(1f).semantics { heading() })
+                            TextButton({ acciones.alIrA(1) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.hoy_ver_todos), style = Tema.texto.fuerte, color = Tema.colores.principal) }
+                        }
                     }
                     itemsIndexed(estado.gastos, key = { _, g -> g.id }) { i, g -> FilaDeGasto(g, ultima = i == estado.gastos.lastIndex) { acciones.alAbrirGasto(g.id) } }
                     // que el último gasto no quede tapado por el botón de cargar
-                    item { Spacer(Modifier.height(espacioBajoLosBotones())) }
+                    item { Spacer(Modifier.height(Tema.espacios.l)) }
                 }
+            }
             }
             // sin el viaje leído no hay con qué cargar un gasto
             if (!estado.cargando && listo && !estado.descargando && !estado.noSePudoLeer) {
-                AbajoDeLaLista(aviso, acciones.alDeshacerGasto, estado.enPapelera, acciones.alAbrirPapelera, acciones.alCargarGasto, Modifier.align(Alignment.BottomCenter), soloLectura, acciones.alAbrirAsistente)
+                val conAtajos = estado.antes == null && estado.atajos.isNotEmpty()
+                ZonaDeAbajo(aviso, acciones, soloLectura) { if (conAtajos) FilaDeAtajos(estado.atajos, !atajoEnCurso, acciones.alTocarAtajo) }
             }
-            }
+    }
+}
+
+/** El aviso y, sobre las pestañas, los atajos y el botón de cargar (en una copia solo se mira). */
+@Composable
+private fun ZonaDeAbajo(aviso: AvisoDeGastos?, acciones: AccionesDeHoy, soloLectura: Boolean, atajos: @Composable () -> Unit) {
+    val ancho = Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = 600.dp)
+    AvisoDeAbajo(aviso, acciones.alDeshacerGasto, ancho.padding(horizontal = Tema.espacios.l, vertical = Tema.espacios.xs))
+    if (soloLectura) return
+    val alto = LocalConfiguration.current.screenHeightDp
+    Column(
+        Modifier.fillMaxWidth().background(Tema.colores.superficie, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).then(ancho).padding(horizontal = Tema.espacios.l, vertical = Tema.espacios.m),
+        verticalArrangement = Arrangement.spacedBy(Tema.espacios.s),
+    ) {
+        if (alto >= 640 && LocalDensity.current.fontScale < 1.3f) atajos()
+        BotonFlotante(stringResource(R.string.hoy_cargar), acciones.alCargarGasto, Modifier.fillMaxWidth())
     }
 }
 

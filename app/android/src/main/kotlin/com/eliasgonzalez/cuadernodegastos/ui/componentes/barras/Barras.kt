@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -158,8 +159,26 @@ fun BarraLateral(pestanas: List<Pestana>) {
 
 /** Una barra de progreso de 8 de alto; `fraccion` entre 0 y 1. */
 @Composable
-fun BarraDeProgreso(fraccion: Float, color: Color, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(Tema.colores.pista)) {
+fun BarraDeProgreso(fraccion: Float, color: Color, modifier: Modifier = Modifier, pista: Color = Tema.colores.pista) {
+    Box(modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(pista)) {
         Box(Modifier.fillMaxWidth(fraccion.coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(color))
+    }
+}
+
+/** Un botón redondo de 48 en la barra de arriba; `insignia` mayor que cero muestra cuántos hay. */
+@Composable
+fun BotonDeBarra(@DrawableRes icono: Int, descripcion: String, alTocar: () -> Unit, insignia: Int = 0) {
+    Box(Modifier.size(48.dp)) {
+        IconButton(onClick = alTocar, modifier = Modifier.size(48.dp).background(Tema.colores.superficie, RoundedCornerShape(24.dp))) {
+            Icon(painterResource(icono), contentDescription = descripcion, tint = Tema.colores.tinta)
+        }
+        if (insignia > 0) {
+            Box(Modifier.align(Alignment.TopEnd).heightIn(min = 18.dp).widthIn(min = 18.dp).background(Tema.colores.principal, RoundedCornerShape(9.dp)).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
+                Text(
+                    if (insignia > 99) "99+" else insignia.toString(), color = Tema.colores.superficie,
+                    fontSize = with(LocalDensity.current) { 11.dp.toSp() }, modifier = Modifier.clearAndSetSemantics {},
+                )
+            }
+        }
     }
 }
