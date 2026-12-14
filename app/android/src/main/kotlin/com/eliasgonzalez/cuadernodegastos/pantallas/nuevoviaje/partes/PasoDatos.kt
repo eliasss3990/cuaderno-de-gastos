@@ -131,7 +131,7 @@ fun PasoDatos(estado: NuevoViajeEstado, acciones: AccionesDeNuevoViaje, alEnfoca
     }
     // se informa (todavía no se cambia): como texto, no como un campo que parece tocable
     Text(stringResource(if (estado.editando) R.string.plan_horario else R.string.nuevo_horario, estado.ciudad), style = Tema.texto.cuerpo.copy(fontSize = 14.sp), color = Tema.colores.apagado)
-    Tarjeta(titulo = stringResource(R.string.nuevo_monedas), borde = if (error("monedas") != null) Tema.colores.error else Tema.colores.linea) {
+    Tarjeta(titulo = stringResource(R.string.nuevo_monedas), borde = if (error("monedas") != null) Tema.colores.error else androidx.compose.ui.graphics.Color.Transparent) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s), verticalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
             for (m in estado.monedas) {
                 ChipParaElegir("${m.moneda.simbolo} ${m.nombre}", m.elegida) { acciones.alCambiarMoneda(m.moneda.codigo) }

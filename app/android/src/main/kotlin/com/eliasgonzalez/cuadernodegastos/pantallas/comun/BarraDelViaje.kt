@@ -28,7 +28,7 @@ private fun pestanas(activa: Int, alIrA: (Int) -> Unit) = listOf(
 ).mapIndexed { i, (icono, texto) -> Pestana(icono, stringResource(texto), i == activa) { alIrA(i) } }
 
 /**
- * La pantalla de una pestaña con sus pestañas: [activa] y lo que recibe [alIrA] son la posición (0 Hoy, 1 Gastos, 2 Resumen, 3 Viaje).
+ * La pantalla de una pestaña con sus pestañas: [activa] y lo que recibe [alIrA] son la posición (0 Hoy, 1 Gastos, 2 Plata, 3 Viaje).
  * El [contenido] va igual en los dos casos; en angosto las pestañas quedan debajo y en ancho a la izquierda.
  */
 @Composable

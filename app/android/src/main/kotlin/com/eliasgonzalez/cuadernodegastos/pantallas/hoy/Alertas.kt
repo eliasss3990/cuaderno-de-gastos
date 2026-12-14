@@ -1,4 +1,4 @@
-// La tarjeta de aviso del tope en Hoy; tocarla abre el Resumen.
+// La tarjeta de aviso del tope en Hoy; tocarla abre Plata.
 package com.eliasgonzalez.cuadernodegastos.pantallas.hoy
 
 import androidx.compose.foundation.background

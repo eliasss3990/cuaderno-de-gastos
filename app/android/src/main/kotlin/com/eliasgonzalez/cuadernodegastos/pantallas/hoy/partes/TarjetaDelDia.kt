@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Nivel
@@ -30,7 +31,7 @@ import com.eliasgonzalez.cuadernodegastos.ui.tema.colorDeLaEscala
 fun TarjetaDelDia(estado: HoyEstado, alTocar: (() -> Unit)? = null) {
     val descripcion = stringResource(R.string.resumen_dia_ver)
     // tocar el total abre el resumen del día (no hay notificaciones: se abre a mano)
-    val abrir = if (alTocar == null) Modifier else Modifier.clickable(onClickLabel = descripcion, role = Role.Button, onClick = alTocar)
+    val abrir = if (alTocar == null) Modifier else Modifier.clip(Tema.formas.tarjeta).clickable(onClickLabel = descripcion, role = Role.Button, onClick = alTocar)
     Tarjeta(abrir, relleno = Tema.espacios.l) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(estado.fecha, style = Tema.texto.rotulo, color = Tema.colores.apagado, modifier = Modifier.weight(1f))
