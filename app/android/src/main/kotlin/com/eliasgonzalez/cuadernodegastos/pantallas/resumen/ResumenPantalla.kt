@@ -116,7 +116,7 @@ fun ResumenPantalla(estado: ResumenEstado, moneda: String?, acciones: AccionesDe
                     item(key = "tope") { TarjetaDelTope(estado.topes) }
                     if (estado.fijos.isNotEmpty()) item(key = "fijos") { TarjetaDeFijos(estado.fijos) }
                 } else {
-                    if (detalle != null) {
+                    if (detalle != null && vista != 1) {
                         item(key = "moneda") {
                             Column {
                                 Text(stringResource(R.string.resumen_dia_a_dia), style = Tema.texto.fuerte, color = Tema.colores.tinta, modifier = Modifier.semantics { heading() })
@@ -132,11 +132,7 @@ fun ResumenPantalla(estado: ResumenEstado, moneda: String?, acciones: AccionesDe
                                 }
                             }
                         }
-                        if (detalle.vacio != null) {
-                            item(key = "vacio") { Tarjeta { Text(detalle.vacio, style = Tema.texto.cuerpo, color = Tema.colores.apagado) } }
-                        } else {
-                            item(key = "dias-${detalle.codigo}") { TarjetaPorDia(detalle) }
-                        }
+                        if (detalle.vacio == null) item(key = "dias-${detalle.codigo}") { TarjetaPorDia(detalle) }
                     }
                     item(key = "vistas") { ChipsDeVista(vista, acciones.alElegirVista) }
                     when (vista) {
@@ -152,14 +148,14 @@ fun ResumenPantalla(estado: ResumenEstado, moneda: String?, acciones: AccionesDe
                             }
                         }
                         // todas las monedas a la vez: el selector de moneda no las filtra
-                        3 -> if (estado.pagos.isNotEmpty()) item(key = "pagos") { TarjetaDePagos(estado.pagos) }
-                        else -> if (detalle != null && detalle.vacio == null) {
-                            item(key = "filas-$vista") {
-                                if (vista == 2) {
-                                    TarjetaDeFilas(stringResource(R.string.resumen_por_integrante, detalle.plural), detalle.integrantes)
-                                } else {
-                                    TarjetaDeFilas(stringResource(R.string.resumen_por_categoria, detalle.plural), detalle.categorias)
-                                }
+                        3 -> item(key = "pagos") {
+                            if (estado.pagos.isNotEmpty()) TarjetaDePagos(estado.pagos) else SinDatos(stringResource(R.string.resumen_sin_pagos))
+                        }
+                        else -> item(key = "filas-$vista") {
+                            when {
+                                detalle == null || detalle.vacio != null -> SinDatos(detalle?.vacio ?: stringResource(R.string.resumen_sin_pagos))
+                                vista == 2 -> TarjetaDeFilas(stringResource(R.string.resumen_por_integrante, detalle.plural), detalle.integrantes)
+                                else -> TarjetaDeFilas(stringResource(R.string.resumen_por_categoria, detalle.plural), detalle.categorias)
                             }
                         }
                     }
@@ -181,3 +177,6 @@ private fun ChipsDeVista(vista: Int, alElegir: (Int) -> Unit) {
         nombres.forEachIndexed { i, n -> ChipDeOpcion(stringResource(n), vista == i, { alElegir(i) }) }
     }
 }
+
+@Composable
+private fun SinDatos(texto: String) = Tarjeta { Text(texto, style = Tema.texto.cuerpo, color = Tema.colores.apagado) }

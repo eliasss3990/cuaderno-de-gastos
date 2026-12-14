@@ -472,6 +472,7 @@
     <string name="resumen_fijos_pagados">Todo pagado</string>
     <string name="resumen_por_categoria">Por categoría · %s</string>
     <string name="resumen_por_integrante">Quién lo anotó · %s</string>
+    <string name="resumen_sin_pagos">Todavía no hay gastos para mostrar acá.</string>
     <string name="resumen_por_pago">Cómo pagaron durante el viaje</string>
     <string name="resumen_previsto">Previsto por día: %s</string>
     <string name="resumen_fijos">Gastos fijos</string>

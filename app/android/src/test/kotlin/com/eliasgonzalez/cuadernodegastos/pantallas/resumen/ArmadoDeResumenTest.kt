@@ -87,7 +87,7 @@ class ArmadoDeResumenTest {
     fun sinGastosDelViajeSeDiceUnaSolaCosa() {
         assertEquals("El viaje empieza el 1 de marzo.", ArmadoDeResumen.armar(resumen(null, 0, inicio = "2027-03-01")).detalles.single().vacio)
         val conAntes = resumen(null, 0, inicio = "2027-03-01").let { r -> r.copy(topes = r.topes.map { it.copy(cuentas = it.cuentas.copy(preparacionMinor = 5)) }) }
-        assertEquals("El viaje empieza el 1 de marzo. Lo gastado antes está sumado arriba.", ArmadoDeResumen.armar(conAntes).detalles.single().vacio)
+        assertEquals("El viaje empieza el 1 de marzo. Lo gastado antes está sumado en Presupuesto.", ArmadoDeResumen.armar(conAntes).detalles.single().vacio)
     }
 
     @Test

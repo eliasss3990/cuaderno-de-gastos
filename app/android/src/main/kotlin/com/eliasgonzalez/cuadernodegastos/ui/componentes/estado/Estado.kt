@@ -121,7 +121,7 @@ fun ChipDeOpcion(
                 .let { if (llenar) it.fillMaxWidth() else it }
                 .heightIn(min = 40.dp)
                 .clip(forma)
-                .indication(fuente, ripple())
+                .indication(fuente, ripple(color = if (elegido) Tema.colores.superficie else Color.Unspecified))
                 .background(if (elegido) Tema.colores.tinta else Tema.colores.superficie, forma)
                 .border(BorderStroke(1.dp, if (elegido) Tema.colores.tinta else Tema.colores.bordeDeCampo), forma)
                 // con dos renglones el texto no toca el borde

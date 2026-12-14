@@ -125,4 +125,13 @@ class ResumenPantallaTest {
         compose.onNodeWithText("Todavía no hay gastos en reales durante el viaje.").assertExists()
         compose.onNodeWithText("Lugar").assertExists()
     }
+
+    @Test
+    fun laVistaDePagoSinPagosNoQuedaEnBlancoYLaDeLugarNoHablaSoloDelViaje() {
+        var vista by mutableStateOf(3)
+        compose.setContent { TemaCuaderno { ResumenPantalla(estado.copy(pagos = emptyList()), null, AccionesDeResumen(), pestana = 1, vista = vista) } }
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Todavía no hay gastos para mostrar acá."))
+        vista = 1
+        compose.onNodeWithText("Durante el viaje").assertDoesNotExist()
+    }
 }
