@@ -1,6 +1,8 @@
 // La lista de atajos del viaje y la hoja para editar uno.
 package com.eliasgonzalez.cuadernodegastos.pantallas.atajos
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.FormaDeCategoria
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.EstadoVacio
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.rememberCuerpoListo
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.DialogoDeBorrar
@@ -91,7 +93,7 @@ fun AtajosPantalla(estado: AtajosEstado, acciones: AccionesDeAtajos, soloLectura
             if (estado.cargando || !listo) Cargando()
             if (!estado.cargando && listo && !estado.noSePudoLeer) {
                 if (estado.atajos.isEmpty()) {
-                    Text(stringResource(R.string.atajos_vacio), style = Tema.texto.cuerpo, color = Tema.colores.apagado)
+                    EstadoVacio("⚡", stringResource(R.string.atajos_vacio))
                 } else {
                     Tarjeta {
                         estado.atajos.forEachIndexed { i, a ->
@@ -138,7 +140,7 @@ private fun FilaDeAtajo(a: AtajoEnLista, alTocar: (() -> Unit)?) {
             .semantics(mergeDescendants = alTocar != null) {}.padding(Tema.espacios.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconoRedondo(a.emoji, colorDe(a.color))
+        IconoRedondo(a.emoji, colorDe(a.color), forma = FormaDeCategoria)
         Column(Modifier.weight(1f).padding(start = Tema.espacios.m)) {
             Text(a.nombre, style = Tema.texto.fuerte, color = Tema.colores.tinta)
             if (a.detalle.isNotEmpty()) Text(a.detalle, style = Tema.texto.aviso, color = Tema.colores.apagado)

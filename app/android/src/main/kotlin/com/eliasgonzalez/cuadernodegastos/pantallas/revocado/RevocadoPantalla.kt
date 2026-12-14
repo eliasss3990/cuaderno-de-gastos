@@ -1,6 +1,7 @@
 // Este celular ya no tiene acceso al viaje: se explica, y se puede mirar la copia o unirse con un código nuevo.
 package com.eliasgonzalez.cuadernodegastos.pantallas.revocado
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Insignia
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -100,7 +101,7 @@ fun RevocadoPantalla(estado: RevocadoEstado, alVerCopia: () -> Unit, alUnirse: (
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).wrapContentWidth().widthIn(max = 600.dp).padding(Tema.espacios.l),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Tema.espacios.m),
         ) {
-            Text("🔒", fontSize = 56.sp, modifier = Modifier.padding(top = if (bajo) 0.dp else 48.dp).clearAndSetSemantics {})
+            Insignia("🔒", Modifier.padding(top = if (bajo) 0.dp else 48.dp))
             Text(stringResource(if (estado.porElServidor) R.string.revocado_titulo else R.string.revocado_titulo_sin_token), style = Tema.texto.grande.copy(fontSize = 24.sp), color = Tema.colores.tinta, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
             Text(stringResource(
                     when {

@@ -1,6 +1,7 @@
 // Una fila de la lista de gastos: ícono de la categoría, qué fue, dónde y cómo, quién y a qué hora, y el monto.
 package com.eliasgonzalez.cuadernodegastos.pantallas.comun
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.FormaDeCategoria
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalDensity
@@ -42,7 +43,7 @@ fun FilaDeGasto(g: GastoEnPantalla, ultima: Boolean, elegida: Boolean = false, a
             .semantics(mergeDescendants = true) { if (elegida) selected = true }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tema.espacios.m)) {
         // con letra grande el monto baja debajo del título (lado a lado no entran) y el ícono queda junto al título
         val apilar = LocalDensity.current.fontScale >= 1.3f
-        Box(if (apilar) Modifier.align(Alignment.Top).padding(top = 2.dp) else Modifier) { IconoRedondo(g.emoji, colorDe(g.fondo)) }
+        Box(if (apilar) Modifier.align(Alignment.Top).padding(top = 2.dp) else Modifier) { IconoRedondo(g.emoji, colorDe(g.fondo), forma = FormaDeCategoria) }
         Column(Modifier.weight(1f)) {
             Text(g.titulo, style = Tema.texto.fuerte, color = Tema.colores.tinta, maxLines = 2, overflow = TextOverflow.Ellipsis)
             g.detalle?.let { Text(it, style = Tema.texto.chico.copy(fontSize = 13.sp), color = Tema.colores.apagado, maxLines = 2, overflow = TextOverflow.Ellipsis) }

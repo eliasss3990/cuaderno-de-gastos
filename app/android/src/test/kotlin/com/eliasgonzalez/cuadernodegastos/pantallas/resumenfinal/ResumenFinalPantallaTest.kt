@@ -9,8 +9,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import android.app.Activity
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
 import android.graphics.Bitmap
@@ -83,12 +81,9 @@ class ResumenFinalPantallaTest {
     @Test
     fun elTextoBlancoSeLeeSobreTodosLosFondosYSobreSusTarjetas() {
         fun contraste(fondo: Color) = 1.05f / (fondo.luminance() + 0.05f)
-        for ((arriba, abajo) in FONDOS_DE_LAMINA) for (i in 0..10) {
-            val fondo = lerp(arriba, abajo, i / 10f)
-            assertTrue("fondo $fondo: ${contraste(fondo)}", contraste(fondo) >= 4.5f)
-            val tarjeta = VELO_DE_TARJETA.compositeOver(fondo)
-            assertTrue("tarjeta $tarjeta: ${contraste(tarjeta)}", contraste(tarjeta) >= 4.5f)
-        }
+        // blanco sobre el fondo liso, y el texto oscuro sobre las tarjetas blancas
+        assertTrue("fondo: ${contraste(FONDO_DE_LAMINA)}", contraste(FONDO_DE_LAMINA) >= 4.5f)
+        assertTrue("tarjeta: ${contraste(TINTA_DE_TARJETA)}", contraste(TINTA_DE_TARJETA) >= 4.5f && FONDO_DE_TARJETA == Color.White)
     }
 
     @Test

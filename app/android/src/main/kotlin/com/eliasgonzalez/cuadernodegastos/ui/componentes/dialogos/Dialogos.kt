@@ -58,13 +58,13 @@ fun DialogoDeBorrar(titulo: String, detalle: String?, alConservar: () -> Unit, a
 
 /** Confirmar algo que se pierde (salir sin guardar): seguir a la derecha y la salida en rojo. */
 @Composable
-fun DialogoDeConfirmar(titulo: String, texto: String, seguir: String, salir: String, alSeguir: () -> Unit, alSalir: () -> Unit) {
+fun DialogoDeConfirmar(titulo: String, texto: String, seguir: String, salir: String, alSeguir: () -> Unit, alSalir: () -> Unit, estiloDeSalir: EstiloDeBoton = EstiloDeBoton.PELIGRO) {
     DialogoDeApp(
         alCerrar = alSeguir,
         titulo = { Text(titulo) },
         texto = { Text(texto) },
         botonDeAccion = { BotonDeDialogo(seguir, alSeguir) },
-        botonDeSalida = { BotonDeDialogo(salir, alSalir, EstiloDeBoton.PELIGRO) },
+        botonDeSalida = { BotonDeDialogo(salir, alSalir, estiloDeSalir) },
     )
 }
 
@@ -77,8 +77,11 @@ fun BotonDeDialogo(texto: String, alTocar: () -> Unit, estilo: EstiloDeBoton = E
     val lleno = estilo == EstiloDeBoton.PRINCIPAL
     OutlinedButton(
         onClick = alTocar, enabled = habilitado, modifier = Modifier.heightIn(min = 48.dp),
-        border = BorderStroke(1.5.dp, if (lleno) color else color.copy(alpha = 0.45f)),
-        colors = ButtonDefaults.outlinedButtonColors(containerColor = if (lleno) color else Tema.colores.superficie, contentColor = if (lleno) Tema.colores.superficie else color),
+        border = BorderStroke(1.5.dp, if (!habilitado) Tema.colores.linea else if (lleno) color else color.copy(alpha = 0.45f)),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = if (lleno) color else Tema.colores.superficie, contentColor = if (lleno) Tema.colores.superficie else color,
+            disabledContainerColor = Tema.colores.pista, disabledContentColor = Tema.colores.apagado,
+        ),
     ) {
         Text(texto, style = Tema.texto.fuerte)
     }

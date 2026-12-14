@@ -1,6 +1,8 @@
 // El detalle de un gasto: el monto, qué fue y sus datos; desde acá se edita o se manda a la papelera.
 package com.eliasgonzalez.cuadernodegastos.pantallas.detallegasto
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.TarjetaDestacada
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.rememberCuerpoListo
@@ -217,9 +219,9 @@ fun DetallePantalla(estado: DetalleEstado, acciones: AccionesDeDetalle, accion: 
                     val duplicar: @Composable (Modifier) -> Unit = { m -> BotonSecundario(stringResource(R.string.detalle_duplicar_boton), acciones.alDuplicar, m) }
                     val historial: @Composable (Modifier) -> Unit = { m -> BotonSecundario(stringResource(R.string.historial_ver), acciones.alVerHistorial, m) }
                     if (sePuedeDuplicar && LocalDensity.current.fontScale < 1.3f) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
-                            duplicar(Modifier.weight(1f))
-                            historial(Modifier.weight(1f))
+                        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
+                            duplicar(Modifier.weight(1f).fillMaxHeight())
+                            historial(Modifier.weight(1f).fillMaxHeight())
                         }
                     } else {
                         if (sePuedeDuplicar) duplicar(Modifier.fillMaxWidth())

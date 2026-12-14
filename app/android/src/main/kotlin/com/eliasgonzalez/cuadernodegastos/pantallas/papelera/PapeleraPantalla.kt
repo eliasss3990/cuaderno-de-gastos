@@ -1,6 +1,7 @@
 // La papelera: lo borrado a mano, de todos; cada gasto se restaura o se elimina para siempre, y se puede vaciar.
 package com.eliasgonzalez.cuadernodegastos.pantallas.papelera
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.EstadoVacio
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.Tarjeta
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.EstiloDeBoton
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.BotonDeDialogo
@@ -116,7 +117,7 @@ fun PapeleraPantalla(
                 if (estado.noSePudoLeer) {
                     item { Vacio(stringResource(R.string.no_se_pudo_leer)) }
                 } else if (!estado.cargando && estado.gastos.isEmpty()) {
-                    item { Vacio(stringResource(R.string.papelera_vacia)) }
+                    item { EstadoVacio("🗑️", stringResource(R.string.papelera_vacia)) }
                 } else if (!estado.cargando) {
                     item { Text(stringResource(if (soloLectura) R.string.copia_papelera else R.string.papelera_explica), style = Tema.texto.cuerpo, color = Tema.colores.etiqueta, modifier = Modifier.padding(bottom = Tema.espacios.s)) }
                     items(estado.gastos, key = { it.fila.id }) { g ->
