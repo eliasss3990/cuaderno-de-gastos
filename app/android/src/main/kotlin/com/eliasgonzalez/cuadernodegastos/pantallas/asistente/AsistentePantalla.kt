@@ -217,7 +217,7 @@ private fun Conversado(estado: AsistenteEstado, acciones: AccionesDelAsistente, 
                     if (ultimaDe[burbuja.idCliente] === burbuja) {
                         for (p in c.propuestas.filter { it.idCliente == burbuja.idCliente }) {
                             val tarjeta = estado.tarjetas[p.id] ?: continue
-                            TarjetaDeCambio(tarjeta, p.estado, p.id in estado.guardando, estado.problemas[p.id], { acciones.alConfirmar(p.id) }, { acciones.alCancelar(p.id) })
+                            TarjetaDeCambio(tarjeta, p.estado, p.tipo, p.id in estado.guardando, estado.problemas[p.id], { acciones.alConfirmar(p.id) }, { acciones.alCancelar(p.id) })
                         }
                     }
                 }
