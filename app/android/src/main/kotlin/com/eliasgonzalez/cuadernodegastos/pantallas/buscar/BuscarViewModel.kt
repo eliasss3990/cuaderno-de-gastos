@@ -54,7 +54,7 @@ class BuscarViewModel(
             cargando = false,
             criterios = c,
             categorias = l.categorias().filter { !it.archivada || it.id in c.categorias || todos.any { g -> g.gasto.categoriaId == it.id } }.map { OpcionDeBusqueda(it.id, it.nombre, it.emoji) },
-            integrantes = l.integrantes().map { OpcionDeBusqueda(it.id, it.apodo, it.emoji) },
+            integrantes = l.integrantesALaVista().map { OpcionDeBusqueda(it.id, it.apodo, it.emoji) },
             monedas = monedas.values.map { opcionDeMoneda(it).let { o -> OpcionDeBusqueda(o.codigo, o.texto) } },
             pagos = METODOS_DE_PAGO.map { OpcionDeBusqueda(it.codigo, it.texto) },
             diaLeido = c.dia?.let(ArmadoDeGastos::tituloDelDia),

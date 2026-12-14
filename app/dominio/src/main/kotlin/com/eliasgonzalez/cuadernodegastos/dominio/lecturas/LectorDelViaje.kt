@@ -15,7 +15,7 @@ import com.eliasgonzalez.cuadernodegastos.dominio.sincronizacion.Sincronizador
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 
-class LectorDelViaje(private val cola: Cola) {
+class LectorDelViaje(private val cola: Cola, private val sacados: Set<String> = emptySet()) {
     // por nombre como lo lee una persona (sin distinguir mayúsculas ni acentos) y, a igual nombre, por id. Un Collator
     // por llamada: no se puede compartir entre hilos
     private fun <T> porNombre(nombre: (T) -> String, id: (T) -> String): Comparator<T> {
@@ -111,8 +111,15 @@ class LectorDelViaje(private val cola: Cola) {
     }.sortedBy { it.moneda.codigo }
 
     fun integrantes(): List<Integrante> = cola.entidadesDe("member").mapNotNull { (id, c) ->
-        Integrante(id, texto(c, "apodo") ?: return@mapNotNull null, texto(c, "color") ?: "", texto(c, "emoji") ?: "", si(c, "es_organizador"))
+        val organiza = si(c, "es_organizador")
+        Integrante(id, texto(c, "apodo") ?: return@mapNotNull null, texto(c, "color") ?: "", texto(c, "emoji") ?: "", organiza, yaNoEsta = !organiza && id in sacados)
     }.sortedWith(porNombre({ it.apodo }, { it.id }))
+
+    /** A quiénes se muestra como parte del viaje: los sacados solo si cargaron algún gasto (cuenta la papelera). */
+    fun integrantesALaVista(): List<Integrante> {
+        val autores = cola.autoresDe("expense").values.toSet()
+        return integrantes().filter { !it.yaNoEsta || it.id in autores }
+    }
 
     /**
      * En el orden elegido. Las que nadie ordenó van después, por nombre; si "Otro" quedó último, antes que él (y sin ningún

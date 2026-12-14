@@ -112,6 +112,7 @@ export function rutasDeIdentidad(app: FastifyInstance, servicio: ServicioDeIdent
       for (const revocado of alta.revocados ?? []) canal?.expulsar(alta.tripId, revocado);
       avisarNovedades?.(alta.tripId);
       canal?.avisarCodigosUsados(alta.tripId, servicio.codigosUsados(alta.tripId));
+      canal?.avisarSacados(alta.tripId, servicio.integrantesSacados(alta.tripId));
     } catch (err) {
       request.registro.warn("aviso_de_alta_fallo", { err });
     }
@@ -154,6 +155,7 @@ export function rutasDeIdentidad(app: FastifyInstance, servicio: ServicioDeIdent
       servicio.revocar(actor, request.params.device);
       // un dispositivo revocado no sigue recibiendo avisos del viaje
       canal?.expulsar(actor.tripId, request.params.device);
+      canal?.avisarSacados(actor.tripId, servicio.integrantesSacados(actor.tripId));
       return reply.status(204).send();
     },
   );

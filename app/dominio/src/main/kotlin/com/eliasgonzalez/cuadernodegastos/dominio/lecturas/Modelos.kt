@@ -41,7 +41,15 @@ data class MonedaDelPlan(
     val efectivoInicialEn: Long? = null,
 )
 
-data class Integrante(val id: String, val apodo: String, val color: String, val emoji: String, val esOrganizador: Boolean)
+data class Integrante(
+    val id: String,
+    val apodo: String,
+    val color: String,
+    val emoji: String,
+    val esOrganizador: Boolean,
+    /** Le sacaron el celular y no tiene otro (lo dice el servidor). Quien organiza nunca. */
+    val yaNoEsta: Boolean = false,
+)
 
 data class Categoria(val id: String, val nombre: String, val color: String, val emoji: String, val archivada: Boolean, val orden: Long? = null)
 

@@ -151,6 +151,7 @@ export function rutasDeSincronizacion(app: FastifyInstance, dep: DependenciasDeR
       baja = canal.suscribir(actor.tripId, actor.deviceId, {
         novedades: (c) => escritor.novedades(c),
         codigosUsados: (u) => escritor.codigosUsados(u),
+        integrantesSacados: (ids) => escritor.integrantesSacados(ids),
         cerrar: () => escritor.cerrar(),
       });
       metricas.fijar("sse_conexiones", canal.conexiones());
@@ -159,6 +160,7 @@ export function rutasDeSincronizacion(app: FastifyInstance, dep: DependenciasDeR
       escritor.abrir(cabeza);
       // lo que se usó mientras no estaba conectado
       escritor.codigosUsados(identidad.codigosUsados(actor.tripId));
+      escritor.integrantesSacados(identidad.integrantesSacados(actor.tripId));
     } catch (e) {
       // ya no hay respuesta HTTP posible: se registra y se corta el socket (el `close` hace la limpieza)
       request.registro.error("canal_fallo", { err: e });

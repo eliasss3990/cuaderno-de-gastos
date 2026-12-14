@@ -31,6 +31,8 @@ export interface IntegranteVisto {
   readonly apodo: string;
   readonly emoji: string;
   readonly esOrganizador: boolean;
+  /** Le sacaron el celular y no tiene otro. Sigue acá para poder nombrarlo en lo que hizo. */
+  readonly yaNoEsta?: boolean;
 }
 
 export interface CategoriaVista {

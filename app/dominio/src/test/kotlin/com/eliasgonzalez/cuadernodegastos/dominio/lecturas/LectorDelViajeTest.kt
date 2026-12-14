@@ -47,6 +47,25 @@ class LectorDelViajeTest {
     }
 
     @Test
+    fun losSacadosSeMarcanYSinGastosNoEstanALaVista() {
+        val sinGastos = "018f3a6e-0b00-7000-8000-000000000009"
+        com.eliasgonzalez.cuadernodegastos.dominio.operaciones.Ingesta(ej.almacen) { 1_802_000_000_000 }.procesar(
+            com.eliasgonzalez.cuadernodegastos.dominio.operaciones.Operacion(
+                "018f3a6e-9000-7000-8000-0000000000ff", "member.join", "member", sinGastos,
+                com.eliasgonzalez.cuadernodegastos.dominio.base.Reloj.formatear(com.eliasgonzalez.cuadernodegastos.dominio.base.Hlc(1_801_999_000_000, 1, "018f3a6e-0000-7000-8000-00000000000a")),
+                kotlinx.serialization.json.Json.parseToJsonElement("""{"apodo":"Zoe","color":"#FFE2B8","emoji":"🐼","es_organizador":0}""").jsonObject, 1,
+            ),
+        )
+        val mama = ej.integrantes.getValue("mama")
+        val l = LectorDelViaje(ej.almacen, setOf(mama, sinGastos, ej.integrantes.getValue("papa")))
+        // quien organiza nunca; los demás quedan marcados
+        assertEquals(listOf("Mamá", "Zoe"), l.integrantes().filter { it.yaNoEsta }.map { it.apodo })
+        // con gastos sigue a la vista; sin gastos no
+        assertEquals(listOf("Lu", "Mamá", "Nico", "Papá"), l.integrantesALaVista().map { it.apodo })
+        assertEquals(5, LectorDelViaje(ej.almacen).integrantesALaVista().size)
+    }
+
+    @Test
     fun losGastosDanLosTotalesDeLasPantallasYSabenQuienLosCargo() {
         val gastos = lector.gastos()
         val vivos = gastos.filter { !it.eliminado }

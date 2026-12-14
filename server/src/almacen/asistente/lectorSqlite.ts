@@ -42,8 +42,8 @@ export const CONSULTAS_DEL_LECTOR = {
 } as const;
 
 export class LectorSqlite implements LectorDeViajes {
-  private readonly leidos = new Map<string, { readonly cabeza: number; readonly vista: VistaDelViaje | null }>();
-  private readonly detalles = new Map<string, { readonly cabeza: number; readonly detalle: DetalleDelViaje | null }>();
+  private readonly leidos = new Map<string, { readonly cabeza: string; readonly vista: VistaDelViaje | null }>();
+  private readonly detalles = new Map<string, { readonly cabeza: string; readonly detalle: DetalleDelViaje | null }>();
   private readonly preparadas = new Map<string, Statement>();
 
   constructor(
@@ -94,8 +94,18 @@ export class LectorSqlite implements LectorDeViajes {
     return this.leidos.size;
   }
 
-  private cabeza(tripId: string): number {
-    return (this.sql("SELECT COALESCE(MAX(server_seq), 0) AS cabeza FROM op WHERE trip_id = ?").get(tripId) as { cabeza: number }).cabeza;
+  /** Lo que invalida lo leído: la última operación y los celulares (sacar o volver a entrar no crea ninguna). */
+  private cabeza(tripId: string): string {
+    const ops = this.sql("SELECT COALESCE(MAX(server_seq), 0) AS cabeza FROM op WHERE trip_id = ?").get(tripId) as { cabeza: number };
+    const celulares = this.sql("SELECT COUNT(*) AS todos, COUNT(revocado_en) AS sacados FROM device WHERE trip_id = ?").get(tripId) as { todos: number; sacados: number };
+    return `${ops.cabeza}/${celulares.todos}/${celulares.sacados}`;
+  }
+
+  /** Los integrantes a los que se les sacó el celular y no tienen otro; quien organiza nunca cuenta como sacado. */
+  private sacados(tripId: string): Set<string> {
+    const organiza = this.campos(tripId, "member");
+    const filas = this.sql("SELECT member_id FROM device WHERE trip_id = ? GROUP BY member_id HAVING COUNT(*) = COUNT(revocado_en)").all(tripId) as { member_id: string }[];
+    return new Set(filas.map((f) => f.member_id).filter((id) => organiza.get(id) !== undefined && organiza.get(id)?.get("es_organizador") !== 1));
   }
 
   private leerDetalle(tripId: string): DetalleDelViaje | null {
@@ -105,8 +115,9 @@ export class LectorSqlite implements LectorDeViajes {
     return this.db.transaction((): DetalleDelViaje => {
       const texto = (c: Campos, campo: string): string | null => (typeof c.get(campo) === "string" ? (c.get(campo) as string) : null);
       const numero = (c: Campos, campo: string): number | null => (typeof c.get(campo) === "number" ? (c.get(campo) as number) : null);
+      const sacados = this.sacados(tripId);
       const integrantes: IntegranteVisto[] = [...this.campos(tripId, "member")]
-        .map(([id, c]) => ({ id, apodo: texto(c, "apodo") ?? "", emoji: texto(c, "emoji") ?? "", esOrganizador: c.get("es_organizador") === 1 }))
+        .map(([id, c]) => ({ id, apodo: texto(c, "apodo") ?? "", emoji: texto(c, "emoji") ?? "", esOrganizador: c.get("es_organizador") === 1, yaNoEsta: sacados.has(id) }))
         .sort((a, b) => a.apodo.localeCompare(b.apodo) || a.id.localeCompare(b.id));
       const categorias = enOrdenDeLaApp([...this.campos(tripId, "category")].map(([id, c]) => ({ id, nombre: texto(c, "nombre") ?? "", emoji: texto(c, "emoji") ?? "", archivada: c.get("archivada") === 1, orden: numero(c, "orden") })));
       // quién cargó cada gasto: el integrante de la operación que lo creó
@@ -207,7 +218,7 @@ export class LectorSqlite implements LectorDeViajes {
         estadoManual: manual === "EN_CURSO" || manual === "CERRADO" ? manual : null,
         objetivos: texto("objetivos"),
         monedas,
-        integrantes: this.contar(tripId, "member"),
+        integrantes: this.contar(tripId, "member") - this.sacados(tripId).size,
         cantidadDeGastos: this.gastosActivos(tripId),
       };
     })();

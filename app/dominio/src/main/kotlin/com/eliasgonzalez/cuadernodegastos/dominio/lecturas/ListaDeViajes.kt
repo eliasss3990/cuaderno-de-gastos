@@ -25,7 +25,7 @@ object ListaDeViajes {
         return ViajeEnLista(
             viaje = v,
             estado = EstadoDelViaje.estado(PlanDelViaje(v.estadoManual, v.fechaInicio, v.fechaFin, v.zonaHoraria), ahoraMs),
-            personas = lector.integrantes().size,
+            personas = lector.integrantes().count { !it.yaNoEsta },
             gastos = vivos.size,
             totales = vivos.groupBy { it.moneda }.toSortedMap().mapValues { (_, g) -> g.sumOf { it.montoMinor } },
             monedas = lector.monedas().associate { it.moneda.codigo to it.moneda },
