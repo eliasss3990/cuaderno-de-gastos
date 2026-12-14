@@ -73,7 +73,7 @@ private fun Moneda(p: PlanEnPantalla) {
     val claro = Tema.colores.superficie
     Column(Modifier.fillMaxWidth().padding(top = Tema.espacios.m).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(Tema.espacios.xs)) {
         p.renglones.forEachIndexed { n, r ->
-            if (n > 0) HorizontalDivider(color = claro.copy(alpha = 0.25f))
+            HorizontalDivider(color = claro.copy(alpha = 0.25f))
             // con letra grande, uno debajo del otro (lado a lado se parten las palabras)
             if (LocalDensity.current.fontScale >= 1.3f) {
                 Column {
@@ -87,6 +87,7 @@ private fun Moneda(p: PlanEnPantalla) {
                 }
             }
         }
+        if (p.renglones.isNotEmpty()) HorizontalDivider(color = claro.copy(alpha = 0.25f))
         val porcentaje = p.porcentaje
         Text(if (porcentaje == null) p.comprometido else "${p.comprometido} · $porcentaje\u00a0%", style = Tema.texto.aviso, color = claro)
         if (porcentaje != null) {
