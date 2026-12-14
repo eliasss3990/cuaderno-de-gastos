@@ -382,6 +382,7 @@
     <string name="revocado_sin_copia">El organizador sacó este celular antes de que el viaje llegara a bajarse.</string>
     <string name="hoy_espera_app_vieja">Para bajar el viaje hay que actualizar la app.</string>
     <string name="alta_revocada">Ese celular fue sacado del viaje. Si tocás de nuevo, se pide uno nuevo: antes consultá con quien organiza.</string>
+    <string name="viaje_organiza">organiza</string>
     <string name="viaje_familia">Familia</string>
     <string name="viaje_invitar">Invitar</string>
     <string name="viaje_nombre_organizador">%1$s · organiza</string>
