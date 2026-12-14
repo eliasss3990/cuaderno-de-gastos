@@ -2,8 +2,8 @@
 // tocando a alguien, le saca el celular o lo vuelve a invitar.
 package com.eliasgonzalez.cuadernodegastos.pantallas.viaje
 
+import androidx.compose.foundation.layout.Spacer
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.TarjetaDestacada
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -229,25 +229,29 @@ private fun TarjetaDelViaje(estado: ViajeEstado, soloLectura: Boolean, alVerEsta
     val claro = Tema.colores.superficie
     TarjetaDestacada {
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.Center) {
-            Text(
-                "● ${estado.situacion}", style = Tema.texto.etiqueta, color = claro,
-                modifier = Modifier.align(Alignment.CenterVertically).background(claro.copy(alpha = 0.18f), RoundedCornerShape(14.dp)).padding(horizontal = 10.dp, vertical = 4.dp),
-            )
-            if (!soloLectura) AccionClara(stringResource(R.string.viaje_estado_titulo) + " ›", alVerEstado)
+            Row(Modifier.align(Alignment.CenterVertically).background(claro.copy(alpha = 0.18f), RoundedCornerShape(14.dp)).padding(horizontal = 10.dp, vertical = 4.dp)) {
+                Text("●", style = Tema.texto.etiqueta, color = claro, modifier = Modifier.padding(end = 4.dp).clearAndSetSemantics {})
+                Text(estado.situacion, style = Tema.texto.etiqueta, color = claro)
+            }
+            if (!soloLectura) AccionClara(stringResource(R.string.viaje_estado_titulo), alVerEstado)
         }
         Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
             Text(estado.nombre, style = Tema.texto.grande, color = claro)
             Text(estado.fechas, style = Tema.texto.cuerpo, color = claro)
         }
         // edita justo lo de arriba; lo puede corregir cualquiera de la familia
-        if (!soloLectura) AccionClara(stringResource(R.string.plan_editar) + " ›", alEditarPlan)
+        if (!soloLectura) AccionClara(stringResource(R.string.plan_editar), alEditarPlan)
     }
 }
 
 @Composable
 private fun AccionClara(texto: String, alTocar: () -> Unit) =
     Box(Modifier.heightIn(min = 48.dp).clip(Tema.formas.chip).clickable(role = Role.Button, onClick = alTocar), contentAlignment = Alignment.CenterStart) {
-        Text(texto, style = Tema.texto.fuerte, color = Tema.colores.superficie)
+        Row {
+            Text(texto, style = Tema.texto.fuerte, color = Tema.colores.superficie)
+            // la flecha es decorativa: el lector de pantalla no la lee
+            Text(" ›", style = Tema.texto.fuerte, color = Tema.colores.superficie, modifier = Modifier.clearAndSetSemantics {})
+        }
     }
 
 private const val POR_FILA = 4
@@ -268,14 +272,19 @@ private fun Familia(estado: ViajeEstado, organiza: Boolean, soloLectura: Boolean
             }
         } else {
             for (fila in dentro.chunked(POR_FILA)) {
-                Row(Modifier.fillMaxWidth().padding(vertical = Tema.espacios.xs), horizontalArrangement = Arrangement.SpaceEvenly) {
+                Row(Modifier.fillMaxWidth().padding(vertical = Tema.espacios.xs), horizontalArrangement = Arrangement.spacedBy(Tema.espacios.xs)) {
                     for (i in fila) Persona(i, sin, if (soloLectura) null else ({ alTocar(i.id) }), Modifier.weight(1f))
+                    // una segunda fila incompleta mantiene las columnas de la primera
+                    if (dentro.size > POR_FILA) repeat(POR_FILA - fila.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
         if (fuera.isNotEmpty()) {
             Text(stringResource(R.string.viaje_ya_no_estan), style = Tema.texto.etiqueta, color = Tema.colores.apagado, modifier = Modifier.padding(top = Tema.espacios.m).semantics { heading() })
-            fuera.forEach { i -> FilaDeIntegrante(i, sin, if (soloLectura) null else ({ alTocar(i.id) })) }
+            fuera.forEachIndexed { n, i ->
+                FilaDeIntegrante(i, sin, if (soloLectura) null else ({ alTocar(i.id) }))
+                if (n < fuera.lastIndex) HorizontalDivider(color = Tema.colores.linea)
+            }
         }
         when {
             organiza && estado.lleno -> Text(stringResource(R.string.viaje_lleno), style = Tema.texto.chico, color = Tema.colores.apagado)
@@ -296,7 +305,7 @@ private fun Persona(i: IntegranteEnPantalla, sin: SinFamilia, alTocar: (() -> Un
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.border(3.dp, tono, CircleShape).padding(3.dp)) { IconoRedondo(i.emoji, colorDe(i.color), tamano = 50.dp) }
-        Text(i.apodo, style = Tema.texto.fuerte, color = Tema.colores.tinta, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(i.apodo, style = Tema.texto.fuerte, color = Tema.colores.tinta, textAlign = TextAlign.Center)
         if (i.organizador) Text(stringResource(R.string.viaje_organiza), style = Tema.texto.chico, color = Tema.colores.principal)
         if (c != null) {
             for (dato in listOf(c.nombre, c.visto).filter { it.isNotEmpty() }) Text(dato, style = Tema.texto.chico, color = Tema.colores.apagado, textAlign = TextAlign.Center)
