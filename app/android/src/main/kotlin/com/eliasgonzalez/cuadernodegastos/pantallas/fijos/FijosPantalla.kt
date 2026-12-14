@@ -1,6 +1,8 @@
 // La lista de gastos fijos: el total por moneda (pagado y pendiente) y cada uno con su cuenta.
 package com.eliasgonzalez.cuadernodegastos.pantallas.fijos
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.platform.LocalConfiguration
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.FormaDeCategoria
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.BotonPrincipal
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.TarjetaDestacada
@@ -70,6 +72,9 @@ fun FijosPantalla(estado: FijosEstado, alVolver: () -> Unit, alNuevo: () -> Unit
     }
 }
 
+private const val ANCHO_DE_TABLETA = 600
+private val ANCHO_DEL_COSTADO = 230.dp
+
 /** El total, la explicación y la lista de gastos fijos (en su pantalla y en Gastos). */
 @Composable
 fun ColumnScope.FijosContenido(estado: FijosEstado, listo: Boolean, alAbrir: (String) -> Unit, alPagar: (String) -> Unit, soloLectura: Boolean, cerrado: Boolean) {
@@ -91,33 +96,45 @@ fun ColumnScope.FijosContenido(estado: FijosEstado, listo: Boolean, alAbrir: (St
         }
     }
     Aviso(null, { Text(stringResource(R.string.fijos_explica), style = Tema.texto.aviso, color = Tema.colores.tintaDelAviso) })
+    // en la tableta «Marcar como pagado» va al costado en todas las filas; en el celular, debajo de cada gasto
+    val tableta = LocalConfiguration.current.smallestScreenWidthDp >= ANCHO_DE_TABLETA
     Tarjeta {
         estado.fijos.forEachIndexed { i, f ->
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                    .let { if (soloLectura) it else it.clickable(role = Role.Button) { alAbrir(f.id) } }
-                    .semantics(mergeDescendants = true) {}.padding(vertical = Tema.espacios.s),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconoRedondo(f.emoji, colorDe(f.fondo), forma = FormaDeCategoria)
-                Column(Modifier.weight(1f).padding(start = Tema.espacios.m)) {
-                    Text(f.nombre, style = Tema.texto.fuerte, color = Tema.colores.tinta)
-                    Text(f.total, style = Tema.texto.monto, color = Tema.colores.tinta)
-                    Text(stringResource(if (f.pagado) R.string.fijo_pagado else R.string.fijo_pendiente), style = Tema.texto.etiqueta, color = if (f.pagado) Tema.colores.bien else Tema.colores.aviso)
-                    Text(f.cuenta, style = Tema.texto.aviso, color = Tema.colores.apagado)
-                    f.detalle?.let { Text(it, style = Tema.texto.aviso, color = Tema.colores.apagado) }
-                    MarcaDeEnvio(f.pendiente, f.rechazado)
-                }
-                // se puede tocar para editar
-                if (!soloLectura) Text("›", style = Tema.texto.grande, color = Tema.colores.apagado, modifier = Modifier.clearAndSetSemantics {})
-            }
-            // aparte de la fila: pagar es un toque, sin abrir el formulario
-            if (!soloLectura && !cerrado && !f.pagado) {
-                val descripcion = stringResource(R.string.fijo_marcar_pagado_de, f.nombre)
-                OutlinedButton({ alPagar(f.id) }, Modifier.heightIn(min = 48.dp).semantics { contentDescription = descripcion }) {
-                    Text(stringResource(R.string.fijo_marcar_pagado), style = Tema.texto.fuerte, color = Tema.colores.principal)
+            val pagar: @Composable () -> Unit = {
+                if (!soloLectura && !cerrado && !f.pagado) {
+                    val descripcion = stringResource(R.string.fijo_marcar_pagado_de, f.nombre)
+                    OutlinedButton({ alPagar(f.id) }, Modifier.heightIn(min = 48.dp).semantics { contentDescription = descripcion }) {
+                        Text(stringResource(R.string.fijo_marcar_pagado), style = Tema.texto.fuerte, color = Tema.colores.principal)
+                    }
                 }
             }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.weight(1f).heightIn(min = 48.dp)
+                        .let { if (soloLectura) it else it.clickable(role = Role.Button) { alAbrir(f.id) } }
+                        .semantics(mergeDescendants = true) {}.padding(vertical = Tema.espacios.s),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconoRedondo(f.emoji, colorDe(f.fondo), forma = FormaDeCategoria)
+                    Column(Modifier.weight(1f).padding(start = Tema.espacios.m)) {
+                        Text(f.nombre, style = Tema.texto.fuerte, color = Tema.colores.tinta)
+                        Text(f.total, style = Tema.texto.monto, color = Tema.colores.tinta)
+                        Text(stringResource(if (f.pagado) R.string.fijo_pagado else R.string.fijo_pendiente), style = Tema.texto.etiqueta, color = if (f.pagado) Tema.colores.bien else Tema.colores.aviso)
+                        Text(f.cuenta, style = Tema.texto.aviso, color = Tema.colores.apagado)
+                        f.detalle?.let { Text(it, style = Tema.texto.aviso, color = Tema.colores.apagado) }
+                        MarcaDeEnvio(f.pendiente, f.rechazado)
+                    }
+                    // se puede tocar para editar
+                    if (!soloLectura && !tableta) Text("›", style = Tema.texto.grande, color = Tema.colores.apagado, modifier = Modifier.clearAndSetSemantics {})
+                }
+                // aparte de la fila: pagar es un toque, sin abrir el formulario
+                if (tableta) {
+                    // el mismo lugar haya botón o no: las filas quedan alineadas
+                    Box(Modifier.width(ANCHO_DEL_COSTADO).padding(start = Tema.espacios.m), contentAlignment = Alignment.CenterEnd) { pagar() }
+                    if (!soloLectura) Text("›", style = Tema.texto.grande, color = Tema.colores.apagado, modifier = Modifier.padding(start = Tema.espacios.m).clearAndSetSemantics {})
+                }
+            }
+            if (!tableta) pagar()
             if (i < estado.fijos.lastIndex) HorizontalDivider(color = Tema.colores.linea)
         }
     }

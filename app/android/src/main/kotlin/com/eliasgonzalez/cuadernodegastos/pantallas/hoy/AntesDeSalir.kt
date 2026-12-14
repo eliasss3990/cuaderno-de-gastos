@@ -25,7 +25,7 @@ import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Nivel
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.BarraDeProgreso
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 
-fun LazyListScope.antesDeSalir(a: AntesEnPantalla, estado: HoyEstado, soloLectura: Boolean, alAbrirGasto: (String) -> Unit, alVerFijos: (() -> Unit)?) {
+fun LazyListScope.antesDeSalir(a: AntesEnPantalla, estado: HoyEstado, alVerFijos: (() -> Unit)?) {
     item {
         Carrusel(
             listOfNotNull<@Composable ColumnScope.() -> Unit>(
@@ -50,6 +50,10 @@ fun LazyListScope.antesDeSalir(a: AntesEnPantalla, estado: HoyEstado, soloLectur
         )
     }
     item { Fichas(estado.efectivo, estado.porPagar, paraSalir = true, alVerFijos) }
+}
+
+/** Lo que ya se gastó preparando el viaje. */
+fun LazyListScope.gastosDeAntesDeSalir(a: AntesEnPantalla, soloLectura: Boolean, alAbrirGasto: (String) -> Unit) {
     item {
         Text(
             stringResource(R.string.antes_preparacion), style = Tema.texto.tituloDeTarjeta, color = Tema.colores.tinta,

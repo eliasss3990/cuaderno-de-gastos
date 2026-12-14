@@ -1,6 +1,7 @@
 // Las tarjetas del Resumen.
 package com.eliasgonzalez.cuadernodegastos.pantallas.resumen.partes
 
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.ExperimentalFoundationApi
 import kotlinx.coroutines.launch
@@ -42,6 +43,12 @@ import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.BarraDeProgreso
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.Tarjeta
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 import com.eliasgonzalez.cuadernodegastos.ui.tema.colorDeLaEscala
+
+/** La línea entre filas: sin ella, con montos en dos renglones no se sabe de cuál es cada uno. */
+@Composable
+private fun SeparadorDeFila(indice: Int) {
+    if (indice > 0) HorizontalDivider(color = Tema.colores.linea)
+}
 
 private fun String.junto() = replace(' ', '\u00A0')
 
@@ -100,8 +107,9 @@ fun TarjetaDelTope(topes: List<TopeEnPantalla>) {
 @Composable
 fun TarjetaDeFilas(titulo: String, filas: List<FilaConBarra>) {
     Tarjeta(titulo = titulo) {
-        for (f in filas) {
-            Column(Modifier.fillMaxWidth().padding(vertical = Tema.espacios.xs).semantics(mergeDescendants = true) {}) {
+        filas.forEachIndexed { i, f ->
+            SeparadorDeFila(i)
+            Column(Modifier.fillMaxWidth().padding(vertical = Tema.espacios.s).semantics(mergeDescendants = true) {}) {
                 Renglon({ m ->
                     Row(m) {
                         Text(f.emoji, style = Tema.texto.cuerpo, modifier = Modifier.padding(end = Tema.espacios.s).clearAndSetSemantics {})
@@ -136,7 +144,8 @@ fun TarjetaPorDia(d: DetalleEnPantalla) {
         }
         Box(Modifier.bringIntoViewRequester(arriba))
         d.previsto?.let { Text(stringResource(R.string.resumen_previsto, it.junto()), style = Tema.texto.fuerte, color = Tema.colores.tinta, modifier = Modifier.padding(bottom = Tema.espacios.s)) }
-        for (dia in if (todos) d.dias else d.dias.take(DIAS_A_LA_VISTA)) {
+        (if (todos) d.dias else d.dias.take(DIAS_A_LA_VISTA)).forEachIndexed { i, dia ->
+            SeparadorDeFila(i)
             Column(Modifier.fillMaxWidth().padding(vertical = Tema.espacios.xs).semantics(mergeDescendants = true) {}) {
                 Renglon({ Text(dia.rotulo, style = Tema.texto.cuerpo, color = Tema.colores.tinta, modifier = it) }) {
                     Text(dia.monto.junto(), style = Tema.texto.monto, color = Tema.colores.tinta)
@@ -165,8 +174,9 @@ fun TarjetaPorDia(d: DetalleEnPantalla) {
 @Composable
 fun TarjetaDePagos(pagos: List<PagoEnPantalla>) {
     Tarjeta(titulo = stringResource(R.string.resumen_por_pago)) {
-        for (p in pagos) {
-            Column(Modifier.fillMaxWidth().padding(vertical = Tema.espacios.xs).semantics(mergeDescendants = true) {}) {
+        pagos.forEachIndexed { i, p ->
+            SeparadorDeFila(i)
+            Column(Modifier.fillMaxWidth().padding(vertical = Tema.espacios.s).semantics(mergeDescendants = true) {}) {
                 // los montos de cada moneda van uno debajo del otro: entra cualquier nombre y cualquier monto
                 Renglon({ Text(p.nombre, style = Tema.texto.cuerpo, color = Tema.colores.tinta, modifier = it) }) {
                     Column(horizontalAlignment = if (grande()) Alignment.Start else Alignment.End) {
@@ -181,8 +191,9 @@ fun TarjetaDePagos(pagos: List<PagoEnPantalla>) {
 @Composable
 fun TarjetaDeFijos(fijos: List<FijoEnPantalla>) {
     Tarjeta(titulo = stringResource(R.string.resumen_fijos)) {
-        for (f in fijos) {
-            Column(Modifier.fillMaxWidth().padding(vertical = Tema.espacios.xs).semantics(mergeDescendants = true) {}) {
+        fijos.forEachIndexed { i, f ->
+            SeparadorDeFila(i)
+            Column(Modifier.fillMaxWidth().padding(vertical = Tema.espacios.s).semantics(mergeDescendants = true) {}) {
                 Text(f.plural, style = Tema.texto.fuerte, color = Tema.colores.tinta)
                 val filas = listOfNotNull(
                     R.string.resumen_fijos_total to f.total,
