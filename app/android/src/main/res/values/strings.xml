@@ -60,7 +60,7 @@
     <string name="hoy_vacio_titulo">Todavía no hay gastos de hoy</string>
     <string name="hoy_vacio_texto">Cuando pagues algo, tocá «Cargar gasto». Se guarda al instante, aunque no haya señal.</string>
     <string name="hoy_ver_todos">Ver todos</string>
-    <string name="hoy_ultimos">ÚLTIMOS GASTOS DE HOY</string>
+    <string name="hoy_ultimos">Últimos de hoy</string>
     <string name="marca_no_aceptado">No aceptado</string>
     <string name="hoy_sin_enviar">Sin enviar</string>
     <string name="hoy_cambiar_de_viaje">Cambiar de viaje</string>

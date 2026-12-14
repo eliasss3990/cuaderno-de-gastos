@@ -45,8 +45,9 @@ class ArmadoDeHoyTest {
         assertEquals("Brasil 2027 🌴", e.titulo)
         assertEquals(
             listOf(TotalEnPantalla("Guaraníes", "PYG", "₲ 250.000", "Para hoy: ₲ 290.000", 86, Nivel.CERCA), TotalEnPantalla("Reales", "BRL", "R$ 150,40", "Para hoy: R$ 200,00", 75, Nivel.BIEN)),
-            e.totales,
+            e.totales.map { it.copy(queda = null, pasado = false, deCuanto = null) },
         )
+        assertEquals("₲\u00a040.000" to "de ₲\u00a0290.000", e.totales[0].let { it.queda to it.deCuanto })
         assertEquals(GastoEnPantalla("g1", "🍽️", "#FDE3D3", "Almuerzo en familia", "Restaurante Do Porto · Crédito", "🦁 Papá · 13:48", "R$ 137,50", "BRL", true), e.gastos[0])
         // sin concepto, el nombre de la categoría; sin lugar, solo el pago; sin autor, solo la hora
         assertEquals(Triple("Comida", "Efectivo", "08:20"), e.gastos[1].let { Triple(it.titulo, it.detalle, it.quien) })
