@@ -34,7 +34,7 @@ export interface RepositorioDePropuestas {
   /** Las últimas, de la más nueva a la más vieja. */
   recientes(persona: string, cuantas: number): Propuesta[];
   estadoDe(persona: string, id: string): EstadoDePropuesta | undefined;
-  /** Solo si seguía pendiente. */
+  /** Cancelar, solo si seguía pendiente; confirmar, también si se había descartado: el celular ya guardó el cambio. */
   decidir(persona: string, id: string, estado: "confirmada" | "cancelada"): boolean;
   borrarDe(persona: string): void;
 }
@@ -96,8 +96,9 @@ export class ServicioDePropuestas {
     return pendientes.map(aCelular);
   }
 
-  deMensajes(persona: string, idsCliente: readonly string[]): PropuestaDelCelular[] {
-    return this.repositorio.deMensajes(persona, idsCliente).map(aCelular);
+  /** `viajes`: los que la persona puede ver hoy; de los demás no se devuelve nada. */
+  deMensajes(persona: string, idsCliente: readonly string[], viajes: ReadonlySet<string>): PropuestaDelCelular[] {
+    return this.repositorio.deMensajes(persona, idsCliente).filter((p) => viajes.has(p.viajeId)).map(aCelular);
   }
 
   decidir(persona: string, id: string, estado: "confirmada" | "cancelada"): "hecho" | "no_existe" | "ya_decidida" {
@@ -108,18 +109,18 @@ export class ServicioDePropuestas {
   }
 
   /** Lo que se le cuenta al asistente sobre lo que propuso antes. */
-  paraElAsistente(persona: string, idCliente: string): { propuesta: string; resultado: string }[] {
+  paraElAsistente(persona: string, idCliente: string, viajes: ReadonlySet<string>): { propuesta: string; resultado: string }[] {
     const resultado: Readonly<Record<EstadoDePropuesta, string>> = {
       pendiente: "sin decidir, no se guardó",
       confirmada: "confirmada: se guardó",
       cancelada: "cancelada: no se guardó",
       descartada: "descartada sin confirmar: no se guardó",
     };
-    // la que espera se va a descartar con este mensaje; las del mensaje que se reintenta todavía no se decidieron
+    // la que espera se va a descartar con este mensaje, salvo que sea del que se reintenta: esa sigue sin decidir
     return this.repositorio
       .recientes(persona, RECIENTES)
       .reverse()
-      .filter((p) => p.idCliente !== idCliente)
+      .filter((p) => viajes.has(p.viajeId) && (p.idCliente !== idCliente || p.estado !== "pendiente"))
       .map((p) => ({ propuesta: p.resumen, resultado: resultado[p.estado === "pendiente" ? "descartada" : p.estado] }));
   }
 

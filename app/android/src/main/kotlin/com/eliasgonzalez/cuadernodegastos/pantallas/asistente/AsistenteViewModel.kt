@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import com.eliasgonzalez.cuadernodegastos.R
 import com.eliasgonzalez.cuadernodegastos.dominio.asistente.EstadoDePropuesta
 import com.eliasgonzalez.cuadernodegastos.dominio.asistente.Propuesta
+import com.eliasgonzalez.cuadernodegastos.dominio.asistente.TipoDePropuesta
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import androidx.lifecycle.viewModelScope
@@ -64,12 +65,14 @@ class PuertosDelChat(
     val armar: (Propuesta) -> TarjetaArmada? = { null },
     /** Hace el cambio en este celular, como lo harían las pantallas. */
     val aplicar: (Propuesta) -> ResultadoDeAplicar = { ResultadoDeAplicar.NO_SE_PUDO },
-    /** Anota lo decidido (no se pierde sin conexión) e intenta avisarlo. */
+    /** Anota lo decidido en el celular (no se pierde sin conexión); avisarlo es `informar`. */
     val decidir: (Propuesta, EstadoDePropuesta) -> Unit = { _, _ -> },
     /** Avisa lo que haya quedado sin avisar. */
     val informar: () -> Unit = {},
     /** Lo decidido en este celular que el servidor todavía no sabe. */
     val decididas: () -> Map<String, EstadoDePropuesta> = { emptyMap() },
+    /** El gasto de una carga propuesta ya está: se confirmó aunque no se haya llegado a anotar. */
+    val yaGuardada: (Propuesta) -> Boolean = { false },
 )
 
 enum class ResultadoDeAplicar { HECHO, CAMBIO, CERRADO, NO_SE_PUDO }
@@ -92,7 +95,6 @@ class AsistenteViewModel(
         viewModelScope.launch {
             _estado.map { it.conversacion.propuestas }.distinctUntilChanged().collect { propuestas ->
                 val armadas = withContext(hilo) { propuestas.mapNotNull { p -> seguro<TarjetaArmada?>(null) { puertos.armar(p) }?.let { p.id to it } }.toMap() }
-                // una ya decidida conserva lo que mostraba: los avisos comparan contra lo que ya se guardó
                 _estado.update { e -> e.copy(tarjetas = armadas) }
             }
         }
@@ -114,14 +116,21 @@ class AsistenteViewModel(
                     ResultadoDeAplicar.NO_SE_PUDO -> libre.copy(problemas = libre.problemas + (id to R.string.gasto_no_se_pudo))
                 }
             }
+            // con la tarjeta ya resuelta: avisar puede tardar
+            if (r == ResultadoDeAplicar.HECHO) avisar()
         }
     }
 
     fun alCancelar(id: String) {
         val p = propuestaPendiente(id) ?: return
         _estado.update { it.copy(conversacion = it.conversacion.conDecision(id, EstadoDePropuesta.CANCELADA), problemas = it.problemas - id) }
-        viewModelScope.launch { withContext(hilo) { seguro(Unit) { puertos.decidir(p, EstadoDePropuesta.CANCELADA) } } }
+        viewModelScope.launch {
+            withContext(hilo) { seguro(Unit) { puertos.decidir(p, EstadoDePropuesta.CANCELADA) } }
+            avisar()
+        }
     }
+
+    private suspend fun avisar() = withContext(hilo) { seguro(Unit) { puertos.informar() } }
 
     private fun propuestaPendiente(id: String): Propuesta? =
         _estado.value.conversacion.propuestas.firstOrNull { it.id == id && it.estado == EstadoDePropuesta.PENDIENTE && id !in _estado.value.guardando }
@@ -129,7 +138,13 @@ class AsistenteViewModel(
     /** Lo decidido acá manda sobre lo que el servidor todavía no sabe. */
     private fun conLoDecidido(propuestas: List<Propuesta>): List<Propuesta> {
         val decididas = seguro(emptyMap<String, EstadoDePropuesta>()) { puertos.decididas() }
-        return propuestas.map { p -> decididas[p.id]?.let { p.copy(estado = it) } ?: p }
+        return propuestas.map { p ->
+            val anotada = decididas[p.id]?.let { p.copy(estado = it) } ?: p
+            val seGuardo = anotada.tipo == TipoDePropuesta.CARGAR && anotada.estado != EstadoDePropuesta.CONFIRMADA && seguro(false) { puertos.yaGuardada(anotada) }
+            if (!seGuardo) return@map anotada
+            seguro(Unit) { puertos.decidir(anotada, EstadoDePropuesta.CONFIRMADA) }
+            anotada.copy(estado = EstadoDePropuesta.CONFIRMADA)
+        }
     }
 
     /** La primera vez y al reintentar cuando no se pudo abrir el chat. */

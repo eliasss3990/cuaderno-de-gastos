@@ -444,14 +444,14 @@ describe("propuestas", () => {
       },
     });
     abiertos.push(e.app);
-    const { token } = await e.crearViaje();
+    const { token, trip_id } = await e.crearViaje();
     const base = await e.app.listen({ port: 0, host: "127.0.0.1" });
     const cabeceras = { authorization: `Bearer ${token}`, "x-persona": SECRETO_A };
     const enviar = async (id_cliente: string, datos?: object) =>
       (await fetch(`${base}/v1/asistente/mensajes`, { method: "POST", headers: { ...cabeceras, "content-type": "application/json" }, body: JSON.stringify({ id_cliente, texto: "anotá", ...(datos === undefined ? {} : { datos }) }) })).text();
     const decidir = async (id: string, estado: string) => (await e.app.inject({ method: "POST", url: `/v1/asistente/propuestas/${id}`, headers: cabeceras, payload: { estado } })).statusCode;
     const persona = personaDe(SECRETO_A);
-    const nueva = { tipo: "cargar" as const, viajeId: "v", gastoId: "g", datos: { monto_minor: 5 }, antes: {}, sinUbicacion: false, resumen: "cargar ₲ 5" };
+    const nueva = { tipo: "cargar" as const, viajeId: trip_id, gastoId: "g", datos: { monto_minor: 5 }, antes: {}, sinUbicacion: false, resumen: "cargar ₲ 5" };
     return { e, cliente, servicio: () => servicio, enviar, decidir, persona, nueva, cabeceras };
   }
 
@@ -478,7 +478,7 @@ describe("propuestas", () => {
     t.cliente.alEnviar = undefined;
     expect(await t.enviar("m1")).toContain('"id":"p1"');
     await t.enviar("m2");
-    expect(await t.decidir("p1", "confirmada")).toBe(409);
+    expect(await t.decidir("p1", "cancelada")).toBe(409);
     expect(t.cliente.enviados.at(-1)?.mensaje.datos).toEqual({ propuestas_anteriores: [{ propuesta: "cargar ₲ 5", resultado: "descartada sin confirmar: no se guardó" }] });
   });
 
@@ -502,6 +502,40 @@ describe("propuestas", () => {
     const datos = t.cliente.enviados.at(-1)?.mensaje.datos as { propuestas_anteriores: unknown[] };
     expect(JSON.stringify(datos).length).toBeLessThanOrEqual(2000);
     expect(datos.propuestas_anteriores.length).toBeGreaterThan(0);
+  });
+
+  it("reintentar el mensaje no le oculta al asistente lo ya confirmado", async () => {
+    const t = await conPropuestas();
+    t.cliente.alEnviar = () => void t.servicio().crear(t.persona, t.nueva);
+    await t.enviar("m1");
+    expect(await t.decidir("p1", "confirmada")).toBe(204);
+    t.cliente.alEnviar = undefined;
+    await t.enviar("m1");
+    expect(t.cliente.enviados.at(-1)?.mensaje.datos).toEqual({ propuestas_anteriores: [{ propuesta: "cargar ₲ 5", resultado: "confirmada: se guardó" }] });
+  });
+
+  it("una confirmación que llega después de descartada vale: ya se guardó", async () => {
+    const t = await conPropuestas();
+    t.cliente.alEnviar = () => void t.servicio().crear(t.persona, t.nueva);
+    await t.enviar("m1");
+    t.cliente.alEnviar = undefined;
+    await t.enviar("m2");
+    expect(await t.decidir("p1", "cancelada")).toBe(409);
+    expect(await t.decidir("p1", "confirmada")).toBe(204);
+    await t.enviar("m3");
+    expect(t.cliente.enviados.at(-1)?.mensaje.datos).toEqual({ propuestas_anteriores: [{ propuesta: "cargar ₲ 5", resultado: "confirmada: se guardó" }] });
+  });
+
+  it("lo propuesto sobre un viaje del que ya no es parte no viaja al asistente ni al celular", async () => {
+    const t = await conPropuestas();
+    t.cliente.alEnviar = () => void t.servicio().crear(t.persona, { ...t.nueva, viajeId: "otro-viaje" });
+    await t.enviar("m1");
+    t.cliente.alEnviar = undefined;
+    t.cliente.historialDe = { respondiendo: false, mensajes: [{ id_cliente: "m1" }] } as never;
+    await t.enviar("m2");
+    expect(t.cliente.enviados.at(-1)?.mensaje.datos).toBeUndefined();
+    const historial = await t.e.app.inject({ method: "GET", url: "/v1/asistente/mensajes", headers: t.cabeceras });
+    expect(historial.json().propuestas).toEqual([]);
   });
 
   it("nadie decide la propuesta de otra persona, y borrar el chat las borra", async () => {

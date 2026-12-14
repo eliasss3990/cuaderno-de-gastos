@@ -104,7 +104,10 @@ object AplicarPropuesta {
         if (g == null || g.eliminado) return Aplicacion.CambioEntretanto
         val actual = campos(g)
         if (p.datos.keys.all { actual[it] == texto(p.datos, it) }) return Aplicacion.YaHecho
-        if (!sigueIgual(p, g, p.datos.keys)) return Aplicacion.CambioEntretanto
+        // el número sin su moneda no dice nada: si cambia uno, los dos tienen que seguir iguales
+        val plata = setOf("monto_minor", "moneda")
+        val comparados = if (p.datos.keys.any { it in plata }) p.datos.keys + plata else p.datos.keys
+        if (!sigueIgual(p, g, comparados)) return Aplicacion.CambioEntretanto
         fun cambia(campo: String) = campo in p.datos
         val b = BorradorDeGasto(
             montoMinor = if (cambia("monto_minor")) numero(p.datos, "monto_minor") ?: return Aplicacion.CambioEntretanto else g.montoMinor,
@@ -118,6 +121,7 @@ object AplicarPropuesta {
             aliasTarjeta = if (cambia("alias_tarjeta")) texto(p.datos, "alias_tarjeta") else g.aliasTarjeta,
             nota = if (cambia("nota")) texto(p.datos, "nota") else g.nota,
         )
-        return CargaDeGastos.edicion(g, b, p.id, marca)?.let { Aplicacion.Registrar(it) } ?: Aplicacion.YaHecho
+        // sin nada que registrar y sin estar hecho (un alias de tarjeta sobre algo que ahora es efectivo): no se guardó
+        return CargaDeGastos.edicion(g, b, p.id, marca)?.let { Aplicacion.Registrar(it) } ?: Aplicacion.CambioEntretanto
     }
 }

@@ -44,6 +44,11 @@ object ArmadoDeTarjeta {
         gastos: List<Gasto>,
         topes: Map<String, Long?>,
         ahoraMs: Long,
+        /** El nombre del viaje del cambio si no es el que se está mirando. */
+        otroViaje: String? = null,
+        /** Quién cargó el gasto que se cambia. */
+        quien: String? = null,
+        hayUbicacion: Boolean = true,
     ): TarjetaArmada {
         fun valor(o: JsonObject, campo: String, moneda: String?): String? {
             val crudo = texto(o, campo) ?: return null
@@ -60,10 +65,12 @@ object ArmadoDeTarjeta {
         }
         val monedaDeAntes = texto(p.antes, "moneda")
         val moneda = texto(p.datos, "moneda") ?: monedaDeAntes
+        val viaje = listOfNotNull(otroViaje?.let { FilaDeTarjeta(R.string.asistente_viaje, it) })
+        val autor = listOfNotNull(quien?.let { FilaDeTarjeta(R.string.asistente_quien, it) })
         return when (p.tipo) {
             TipoDePropuesta.CARGAR -> {
-                val filas = ORDEN.mapNotNull { (campo, rotulo) -> valor(p.datos, campo, moneda)?.let { FilaDeTarjeta(rotulo, it) } } +
-                    FilaDeTarjeta(R.string.asistente_ubicacion, if (p.sinUbicacion) "no" else "si")
+                val filas = viaje + ORDEN.mapNotNull { (campo, rotulo) -> valor(p.datos, campo, moneda)?.let { FilaDeTarjeta(rotulo, it) } } +
+                    FilaDeTarjeta(R.string.asistente_ubicacion, if (p.sinUbicacion || !hayUbicacion) "no" else "si")
                 TarjetaArmada(R.string.gasto_titulo, filas, avisosDe(p, gastos, topes, ahoraMs))
             }
             TipoDePropuesta.EDITAR -> {
@@ -74,13 +81,31 @@ object ArmadoDeTarjeta {
                 val cambios = ORDEN.filter { it.first in p.datos }.map { (campo, rotulo) ->
                     FilaDeTarjeta(rotulo, valor(p.datos, campo, moneda) ?: "—", valor(p.antes, campo, monedaDeAntes) ?: "—")
                 }
-                TarjetaArmada(R.string.gasto_titulo_editar, cual + cambios)
+                TarjetaArmada(R.string.gasto_titulo_editar, viaje + cual + autor + cambios, avisoDeTopeAlEditar(p, gastos, topes))
             }
             TipoDePropuesta.PAPELERA, TipoDePropuesta.RESTAURAR -> TarjetaArmada(
                 if (p.tipo == TipoDePropuesta.PAPELERA) R.string.detalle_a_la_papelera else R.string.asistente_restaurar,
-                ORDEN.mapNotNull { (campo, rotulo) -> valor(p.antes, campo, monedaDeAntes)?.let { FilaDeTarjeta(rotulo, it) } },
+                viaje + ORDEN.mapNotNull { (campo, rotulo) -> valor(p.antes, campo, monedaDeAntes)?.let { FilaDeTarjeta(rotulo, it) } } + autor,
             )
         }
+    }
+
+    /** El mismo aviso de la pantalla: lo gastado sin contar el gasto que se está editando. */
+    private fun avisoDeTopeAlEditar(p: Propuesta, gastos: List<Gasto>, topes: Map<String, Long?>): List<Int> {
+        if (p.datos.keys.none { it == "monto_minor" || it == "moneda" }) return emptyList()
+        val g = gastos.firstOrNull { it.id == p.gastoId } ?: return emptyList()
+        val monto = texto(p.datos, "monto_minor")?.toLongOrNull() ?: g.montoMinor
+        val moneda = texto(p.datos, "moneda") ?: g.moneda
+        // ya guardado: no hay nada que avisar
+        if (monto == g.montoMinor && moneda == g.moneda) return emptyList()
+        val gastado = CargaDeGastos.gastadoPorMoneda(gastos.filter { it.id != g.id })[moneda] ?: 0
+        return listOfNotNull(avisoDe(monto, gastado, topes[moneda]))
+    }
+
+    private fun avisoDe(monto: Long, gastado: Long, tope: Long?): Int? = when (CargaDeGastos.avisoDelTope(monto, gastado, tope)) {
+        AvisoDelTope.PASA_CON_ESTE -> R.string.gasto_tope_con_este
+        AvisoDelTope.YA_PASADO -> R.string.gasto_tope_ya_pasado
+        AvisoDelTope.NINGUNO -> null
     }
 
     private fun avisosDe(p: Propuesta, gastos: List<Gasto>, topes: Map<String, Long?>, ahoraMs: Long): List<Int> {
@@ -90,11 +115,7 @@ object ArmadoDeTarjeta {
         val gastado = CargaDeGastos.gastadoPorMoneda(gastos)[b.moneda] ?: 0
         return listOfNotNull(
             R.string.asistente_parecido.takeIf { CargaDeGastos.posibleDuplicado(gastos, b.montoMinor, b.moneda, ahoraMs) != null },
-            when (CargaDeGastos.avisoDelTope(b.montoMinor, gastado, topes[b.moneda])) {
-                AvisoDelTope.PASA_CON_ESTE -> R.string.gasto_tope_con_este
-                AvisoDelTope.YA_PASADO -> R.string.gasto_tope_ya_pasado
-                AvisoDelTope.NINGUNO -> null
-            },
+            avisoDe(b.montoMinor, gastado, topes[b.moneda]),
         )
     }
 }

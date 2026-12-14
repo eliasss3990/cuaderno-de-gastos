@@ -750,6 +750,12 @@
     <string name="asistente_cancelado">Cancelado: no se cambió nada.</string>
     <string name="asistente_descartado">No se guardó.</string>
     <string name="asistente_restaurar">Restaurar gasto</string>
+    <string name="asistente_cambios_guardados">✓ Cambios guardados</string>
+    <string name="asistente_en_la_papelera">✓ Enviado a la papelera</string>
+    <string name="asistente_restaurado">✓ Restaurado</string>
+    <string name="asistente_guardando">Guardando…</string>
+    <string name="asistente_viaje">Viaje</string>
+    <string name="asistente_quien">Quién</string>
     <string name="asistente_ubicacion">Ubicación</string>
     <string name="asistente_con_ubicacion">Donde estás ahora</string>
     <string name="asistente_sin_ubicacion">No se guarda</string>
