@@ -32,6 +32,12 @@ import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Nivel
 import androidx.compose.ui.unit.dp
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 
+/** Una tarjeta suelta con el mismo fondo oscuro. */
+@Composable
+fun TarjetaDestacada(modifier: Modifier = Modifier, contenido: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxWidth().background(Tema.colores.principal, Tema.formas.tarjeta).padding(horizontal = 20.dp, vertical = 16.dp), content = contenido)
+}
+
 /** El color de una barra sobre el fondo oscuro: tonos claros de la escala, para que se distingan. */
 fun colorSobreOscuro(nivel: Nivel, porcentaje: Long): Color = when (nivel) {
     Nivel.BIEN -> if (porcentaje < 60) Color(0xFF8FE3B0) else Color(0xFFFFD35C)

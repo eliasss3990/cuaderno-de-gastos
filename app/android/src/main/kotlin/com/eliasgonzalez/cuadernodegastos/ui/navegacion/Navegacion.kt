@@ -718,7 +718,12 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
                         }
                     },
                     alDeshacerGasto = avisos::alDeshacer,
-                    alVerFijos = if (revocado != null) null else ({ if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.fijos(viaje)) }),
+                    alVerFijos = if (revocado != null) null else ({
+                        if (nav.currentDestination?.route == Rutas.HOY) {
+                            pestanaDeGastos = 2
+                            nav.navigate(Rutas.gastos(viaje)) { launchSingleTop = true }
+                        }
+                    }),
                     alTocarAtajo = { id ->
                         if (!atajoEnCurso) {
                             atajoEnCurso = true
@@ -791,6 +796,15 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
                 )
             }
             val e by vm.estado.collectAsState()
+            val vmDeFijos = viewModel { FijosViewModel({ s.lector(viaje) }, s.cambios, ahoraMs = { s.ahora(viaje) }, guardar = { s.guardarPlan(viaje, it) }) }
+            val fijos by vmDeFijos.estado.collectAsState()
+            val accesibilidadDeFijos = LocalContext.current.getSystemService(AccessibilityManager::class.java)
+            LaunchedEffect(fijos.aviso) {
+                if (fijos.aviso != null) {
+                    delay(duracionDelAviso(accesibilidadDeFijos, seDeshace = fijos.aviso?.seDeshace == true))
+                    vmDeFijos.alVencerElAviso()
+                }
+            }
             // solo una lista buena (un error de lectura no reemplaza lo último que se vio)
             LaunchedEffect(e) { if (!e.cargando && !e.noSePudoLeer) ultimaListaDeGastos = e to viaje }
             var viajeCerrado by rememberSaveable { mutableStateOf(false) }
@@ -846,6 +860,10 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
                     alAbrirPapelera = { if (nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.papelera(viaje)) },
                     alAbrirAsistente = entradaAlAsistente(app, viaje) { if (nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.asistente(viaje)) },
                     alBuscar = { if (nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.buscar(viaje)) },
+                    alNuevoFijo = { if (nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.fijo(viaje)) },
+                    alAbrirFijo = { id -> if (nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.fijo(viaje, id)) },
+                    alPagarFijo = vmDeFijos::alPagar,
+                    alDeshacerFijo = vmDeFijos::alDeshacer,
                     alProbarAhora = { s.sincronizarAhora(viaje) },
                     alSalirDeLaCopia = {
                         viendoCopia = ""
@@ -855,6 +873,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
                 aviso, soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
                 alVerCerrado = if (cerradoAhora) ({ paraCargar = false; viajeCerrado = true }) else null,
                 elegido = elegido.takeIf { conPanel },
+                fijos = fijos, fijosCerrado = cerradoAhora,
                 panel = if (conPanel) ({
                     val actual = elegido
                     if (actual == null) SinGastoElegido() else key(actual) {

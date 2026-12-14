@@ -1,6 +1,7 @@
 // Hoy mientras falta para salir: cuánto falta, lo que ya está comprometido y los gastos de preparación.
 package com.eliasgonzalez.cuadernodegastos.pantallas.hoy
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.parteDeTarjeta
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.Carrusel
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.colorSobreOscuro
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.pistaSobreOscuro
@@ -60,7 +61,7 @@ fun LazyListScope.antesDeSalir(a: AntesEnPantalla, estado: HoyEstado, soloLectur
     if (a.preparacion.isEmpty()) {
         item { Text(stringResource(if (soloLectura) R.string.antes_sin_preparacion_copia else R.string.antes_sin_preparacion), style = Tema.texto.cuerpo, color = Tema.colores.apagado) }
     } else {
-        itemsIndexed(a.preparacion, key = { _, g -> g.id }) { i, g -> FilaDeGasto(g, ultima = i == a.preparacion.lastIndex) { alAbrirGasto(g.id) } }
+        itemsIndexed(a.preparacion, key = { _, g -> g.id }) { i, g -> Column(Modifier.parteDeTarjeta(i == 0, i == a.preparacion.lastIndex)) { FilaDeGasto(g, ultima = i == a.preparacion.lastIndex) { alAbrirGasto(g.id) } } }
     }
 }
 

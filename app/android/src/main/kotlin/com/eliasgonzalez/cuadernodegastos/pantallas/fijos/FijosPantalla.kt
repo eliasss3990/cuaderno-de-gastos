@@ -1,6 +1,10 @@
 // La lista de gastos fijos: el total por moneda (pagado y pendiente) y cada uno con su cuenta.
 package com.eliasgonzalez.cuadernodegastos.pantallas.fijos
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.TarjetaDestacada
+import androidx.compose.ui.semantics.heading
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.layout.ColumnScope
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.rememberCuerpoListo
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.MarcaDeEnvio
@@ -54,64 +58,76 @@ fun FijosPantalla(estado: FijosEstado, alVolver: () -> Unit, alNuevo: () -> Unit
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l),
             verticalArrangement = Arrangement.spacedBy(Tema.espacios.m),
         ) {
-            if (estado.noSePudoLeer) Text(stringResource(R.string.fijo_no_se_pudo_abrir), style = Tema.texto.cuerpo, color = Tema.colores.apagado)
-            if (estado.cargando || !listo) Cargando()
-            if (!estado.cargando && listo && !estado.noSePudoLeer) {
-                if (estado.fijos.isEmpty()) {
-                    Text(stringResource(R.string.fijos_vacio), style = Tema.texto.cuerpo, color = Tema.colores.apagado, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 32.dp))
-                } else {
-                    Tarjeta(titulo = stringResource(R.string.fijos_total)) {
-                        estado.totales.forEachIndexed { i, t ->
-                            Column(Modifier.fillMaxWidth().padding(top = if (i == 0) 0.dp else Tema.espacios.m).semantics(mergeDescendants = true) {}) {
-                                Text(t.total, style = Tema.texto.grande, color = Tema.colores.tinta)
-                                Text(stringResource(R.string.fijos_pagado, t.pagado), style = Tema.texto.aviso, color = Tema.colores.apagado)
-                                t.pendiente?.let { Text(stringResource(R.string.fijos_pendiente, it), style = Tema.texto.aviso, color = Tema.colores.tinta) }
-                            }
-                        }
-                    }
-                    Aviso(null, { Text(stringResource(R.string.fijos_explica), style = Tema.texto.aviso, color = Tema.colores.tintaDelAviso) })
-                    Tarjeta {
-                        estado.fijos.forEachIndexed { i, f ->
-                            Row(
-                                Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                    .let { if (soloLectura) it else it.clickable(role = Role.Button) { alAbrir(f.id) } }
-                                    .semantics(mergeDescendants = true) {}.padding(Tema.espacios.s),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                              IconoRedondo(f.emoji, colorDe(f.fondo))
-                              Column(Modifier.weight(1f).padding(start = Tema.espacios.m)) {
-                                Text(f.nombre, style = Tema.texto.fuerte, color = Tema.colores.tinta)
-                                Text(f.total, style = Tema.texto.monto, color = Tema.colores.tinta)
-                                Text(stringResource(if (f.pagado) R.string.fijo_pagado else R.string.fijo_pendiente), style = Tema.texto.etiqueta, color = if (f.pagado) Tema.colores.bien else Tema.colores.aviso)
-                                Text(f.cuenta, style = Tema.texto.aviso, color = Tema.colores.apagado)
-                                f.detalle?.let { Text(it, style = Tema.texto.aviso, color = Tema.colores.apagado) }
-                                MarcaDeEnvio(f.pendiente, f.rechazado)
-                              }
-                              // se puede tocar para editar
-                              if (!soloLectura) Text("›", style = Tema.texto.grande, color = Tema.colores.apagado, modifier = Modifier.clearAndSetSemantics {})
-                            }
-                            // aparte de la fila: pagar es un toque, sin abrir el formulario
-                            if (!soloLectura && !cerrado && !f.pagado) {
-                                val descripcion = stringResource(R.string.fijo_marcar_pagado_de, f.nombre)
-                                TextButton({ alPagar(f.id) }, Modifier.heightIn(min = 48.dp).semantics { contentDescription = descripcion }) {
-                                    Text(stringResource(R.string.fijo_marcar_pagado), style = Tema.texto.fuerte, color = Tema.colores.principal)
-                                }
-                            }
-                            if (i < estado.fijos.lastIndex) HorizontalDivider(color = Tema.colores.linea)
-                        }
-                    }
-                }
-            }
+            FijosContenido(estado, listo, alAbrir, alPagar, soloLectura, cerrado)
         }
-        estado.aviso?.let { a ->
-            Box(Modifier.fillMaxWidth().padding(horizontal = Tema.espacios.l)) {
-                AvisoBreve(stringResource(a.texto, a.nombre), accion = if (a.seDeshace) stringResource(R.string.hoy_deshacer) else null, alTocarAccion = alDeshacer, salioMal = a.texto == R.string.fijo_no_se_pudo_marcar || a.texto == R.string.fijo_ya_no_esta)
-            }
-        }
+        AvisoDeFijos(estado, alDeshacer)
         if (!soloLectura && !cerrado && !estado.cargando && !estado.noSePudoLeer) {
             Column(Modifier.fillMaxWidth().padding(Tema.espacios.l), horizontalAlignment = Alignment.CenterHorizontally) {
                 BotonFlotante(stringResource(R.string.fijos_nuevo), alNuevo)
             }
+        }
+    }
+}
+
+/** El total, la explicación y la lista de gastos fijos (en su pantalla y en Gastos). */
+@Composable
+fun ColumnScope.FijosContenido(estado: FijosEstado, listo: Boolean, alAbrir: (String) -> Unit, alPagar: (String) -> Unit, soloLectura: Boolean, cerrado: Boolean) {
+    if (estado.noSePudoLeer) Text(stringResource(R.string.fijo_no_se_pudo_abrir), style = Tema.texto.cuerpo, color = Tema.colores.apagado)
+    if (estado.cargando || !listo) Cargando()
+    if (estado.cargando || !listo || estado.noSePudoLeer) return
+    if (estado.fijos.isEmpty()) {
+        Text(stringResource(R.string.fijos_vacio), style = Tema.texto.cuerpo, color = Tema.colores.apagado, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 32.dp))
+        return
+    }
+    TarjetaDestacada {
+        Text(stringResource(R.string.fijos_total), style = Tema.texto.etiqueta, color = Tema.colores.superficie, modifier = Modifier.semantics { heading() })
+        for (t in estado.totales) {
+            Column(Modifier.fillMaxWidth().padding(top = Tema.espacios.m).semantics(mergeDescendants = true) {}) {
+                Text(t.total, style = Tema.texto.grande, color = Tema.colores.superficie)
+                Text(stringResource(R.string.fijos_pagado, t.pagado), style = Tema.texto.aviso, color = Tema.colores.superficie)
+                t.pendiente?.let { Text(stringResource(R.string.fijos_pendiente, it), style = Tema.texto.aviso, color = Tema.colores.superficie) }
+            }
+        }
+    }
+    Aviso(null, { Text(stringResource(R.string.fijos_explica), style = Tema.texto.aviso, color = Tema.colores.tintaDelAviso) })
+    Tarjeta {
+        estado.fijos.forEachIndexed { i, f ->
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    .let { if (soloLectura) it else it.clickable(role = Role.Button) { alAbrir(f.id) } }
+                    .semantics(mergeDescendants = true) {}.padding(vertical = Tema.espacios.s),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconoRedondo(f.emoji, colorDe(f.fondo))
+                Column(Modifier.weight(1f).padding(start = Tema.espacios.m)) {
+                    Text(f.nombre, style = Tema.texto.fuerte, color = Tema.colores.tinta)
+                    Text(f.total, style = Tema.texto.monto, color = Tema.colores.tinta)
+                    Text(stringResource(if (f.pagado) R.string.fijo_pagado else R.string.fijo_pendiente), style = Tema.texto.etiqueta, color = if (f.pagado) Tema.colores.bien else Tema.colores.aviso)
+                    Text(f.cuenta, style = Tema.texto.aviso, color = Tema.colores.apagado)
+                    f.detalle?.let { Text(it, style = Tema.texto.aviso, color = Tema.colores.apagado) }
+                    MarcaDeEnvio(f.pendiente, f.rechazado)
+                }
+                // se puede tocar para editar
+                if (!soloLectura) Text("›", style = Tema.texto.grande, color = Tema.colores.apagado, modifier = Modifier.clearAndSetSemantics {})
+            }
+            // aparte de la fila: pagar es un toque, sin abrir el formulario
+            if (!soloLectura && !cerrado && !f.pagado) {
+                val descripcion = stringResource(R.string.fijo_marcar_pagado_de, f.nombre)
+                OutlinedButton({ alPagar(f.id) }, Modifier.heightIn(min = 48.dp).semantics { contentDescription = descripcion }) {
+                    Text(stringResource(R.string.fijo_marcar_pagado), style = Tema.texto.fuerte, color = Tema.colores.principal)
+                }
+            }
+            if (i < estado.fijos.lastIndex) HorizontalDivider(color = Tema.colores.linea)
+        }
+    }
+}
+
+/** Lo que pasó al marcar uno, con deshacer. */
+@Composable
+fun AvisoDeFijos(estado: FijosEstado, alDeshacer: () -> Unit) {
+    estado.aviso?.let { a ->
+        Box(Modifier.fillMaxWidth().padding(horizontal = Tema.espacios.l)) {
+            AvisoBreve(stringResource(a.texto, a.nombre), accion = if (a.seDeshace) stringResource(R.string.hoy_deshacer) else null, alTocarAccion = alDeshacer, salioMal = a.texto == R.string.fijo_no_se_pudo_marcar || a.texto == R.string.fijo_ya_no_esta)
         }
     }
 }
