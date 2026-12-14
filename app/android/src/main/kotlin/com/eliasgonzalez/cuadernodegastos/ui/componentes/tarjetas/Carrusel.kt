@@ -18,44 +18,59 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Nivel
 import androidx.compose.ui.unit.dp
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 
-/** El fondo oscuro de las tarjetas del carrusel; `alTocar` recorta el efecto del toque con la misma forma. */
-@Composable
-fun TarjetaDestacada(modifier: Modifier = Modifier, contenido: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.fillMaxWidth().background(Tema.colores.principal, Tema.formas.tarjeta).padding(horizontal = 20.dp, vertical = 16.dp), content = contenido)
+/** El color de una barra sobre el fondo oscuro: tonos claros de la escala, para que se distingan. */
+fun colorSobreOscuro(nivel: Nivel, porcentaje: Long): Color = when (nivel) {
+    Nivel.BIEN -> if (porcentaje < 60) Color(0xFF8FE3B0) else Color(0xFFFFD35C)
+    Nivel.CERCA -> Color(0xFFFF9B85)
+    Nivel.SUPERADO -> Color(0xFFC79BF2)
 }
 
+/** El fondo de esas barras. */
+val pistaSobreOscuro = Color.White.copy(alpha = 0.12f)
+
+/**
+ * Cada tarjeta es el contenido sobre el fondo oscuro; el carrusel pone el fondo, iguala los altos a la más alta y
+ * aplica `modificador` (el toque) ya recortado con la forma.
+ */
 @Composable
-fun Carrusel(tarjetas: List<@Composable (Modifier) -> Unit>, modifier: Modifier = Modifier) {
+fun Carrusel(tarjetas: List<@Composable ColumnScope.() -> Unit>, modificador: Modifier = Modifier) {
     if (tarjetas.isEmpty()) return
     val estado = rememberPagerState { tarjetas.size }
-    // el alto de la más alta: se miden todas y las demás se estiran (cambia con la letra o con los datos)
-    var alto by remember(tarjetas.size, LocalDensity.current.fontScale) { mutableIntStateOf(0) }
-    val minimo = with(LocalDensity.current) { alto.toDp() }
-    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    val asoma = if (tarjetas.size > 1) 24.dp else 0.dp
+    // el alto natural de cada contenido: crece y también achica cuando cambian los datos
+    val altos = remember(tarjetas.size) { mutableStateMapOf<Int, Int>() }
+    val relleno = 16.dp
+    val minimo = with(LocalDensity.current) { (altos.values.maxOrNull() ?: 0).toDp() } + relleno * 2
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         HorizontalPager(
             estado,
             // se asoma la vecina: invita a deslizar
-            contentPadding = PaddingValues(end = if (tarjetas.size > 1) 24.dp else 0.dp),
+            contentPadding = PaddingValues(end = asoma),
             pageSpacing = Tema.espacios.s,
             beyondViewportPageCount = tarjetas.size,
             verticalAlignment = Alignment.Top,
         ) { i ->
-            tarjetas[i](Modifier.heightIn(min = minimo).onSizeChanged { if (it.height > alto) alto = it.height })
+            Box(Modifier.fillMaxWidth().heightIn(min = minimo).clip(Tema.formas.tarjeta).background(Tema.colores.principal).then(modificador).padding(horizontal = 20.dp, vertical = relleno)) {
+                Column(Modifier.fillMaxWidth().onSizeChanged { altos[i] = it.height }) { tarjetas[i]() }
+            }
         }
         if (tarjetas.size > 1) {
-            Row(Modifier.padding(top = Tema.espacios.s), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            val posicion = "${estado.currentPage + 1} de ${tarjetas.size}"
+            Row(Modifier.padding(top = Tema.espacios.s).semantics { contentDescription = posicion }, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 repeat(tarjetas.size) { i ->
                     val activo = i == estado.currentPage
                     Box(Modifier.size(height = 6.dp, width = if (activo) 18.dp else 6.dp).clip(if (activo) RoundedCornerShape(3.dp) else CircleShape).background(if (activo) Tema.colores.principal else Tema.colores.bordeDeCampo))

@@ -1,13 +1,14 @@
 // Hoy mientras falta para salir: cuánto falta, lo que ya está comprometido y los gastos de preparación.
 package com.eliasgonzalez.cuadernodegastos.pantallas.hoy
 
-import androidx.compose.ui.graphics.Color
-import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.TarjetaDestacada
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.Carrusel
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.colorSobreOscuro
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.pistaSobreOscuro
 import com.eliasgonzalez.cuadernodegastos.pantallas.hoy.partes.Fichas
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -28,24 +29,22 @@ import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 fun LazyListScope.antesDeSalir(a: AntesEnPantalla, estado: HoyEstado, soloLectura: Boolean, alAbrirGasto: (String) -> Unit, alVerFijos: (() -> Unit)?) {
     item {
         Carrusel(
-            listOfNotNull<@Composable (Modifier) -> Unit>(
-                { m ->
-                    TarjetaDestacada(m.semantics(mergeDescendants = true) {}) {
+            listOfNotNull<@Composable ColumnScope.() -> Unit>(
+                {
+                    Column(Modifier.semantics(mergeDescendants = true) {}) {
                         Text(a.faltan, style = Tema.texto.portada, color = Tema.colores.superficie)
                         Text(a.empieza, style = Tema.texto.cuerpo, color = Tema.colores.superficie)
                     }
                 },
-                if (a.plan.isEmpty()) null else ({ m ->
-                    TarjetaDestacada(m) {
-                        Text(stringResource(R.string.antes_plan), style = Tema.texto.etiqueta, color = Tema.colores.superficie)
-                        for (p in a.plan) Moneda(p)
-                    }
+                if (a.plan.isEmpty()) null else ({
+                    Text(stringResource(R.string.antes_plan), style = Tema.texto.etiqueta, color = Tema.colores.superficie, modifier = Modifier.semantics { heading() })
+                    for (p in a.plan) Moneda(p)
                 }),
-                if (a.porDia.isEmpty()) null else ({ m ->
-                    TarjetaDestacada(m.semantics(mergeDescendants = true) {}) {
-                        Text("Cada día van a poder gastar", style = Tema.texto.etiqueta, color = Tema.colores.superficie)
+                if (a.porDia.isEmpty()) null else ({
+                    Column(Modifier.semantics(mergeDescendants = true) {}) {
+                        Text("Lo previsto por día", style = Tema.texto.etiqueta, color = Tema.colores.superficie)
                         for (monto in a.porDia) Text(monto, style = Tema.texto.portada, color = Tema.colores.superficie)
-                        Text("Lo que queda del tope, repartido entre los días del viaje", style = Tema.texto.chico, color = Tema.colores.superficie)
+                        Text("El tope menos fijos y preparación, repartido entre los días del viaje", style = Tema.texto.chico, color = Tema.colores.superficie)
                     }
                 }),
             ),
@@ -87,7 +86,7 @@ private fun Moneda(p: PlanEnPantalla) {
         Text(if (porcentaje == null) p.comprometido else "${p.comprometido} · $porcentaje\u00a0%", style = Tema.texto.aviso, color = claro)
         if (porcentaje != null) {
             if (p.nivel == Nivel.SUPERADO) Text(stringResource(R.string.antes_pasado), style = Tema.texto.etiqueta, color = claro)
-            BarraDeProgreso(porcentaje.coerceIn(0, 100) / 100f, if (p.nivel == Nivel.SUPERADO) Color(0xFFC79BF2) else Color(0xFF8FE3B0), pista = claro.copy(alpha = 0.2f))
+            BarraDeProgreso(porcentaje.coerceIn(0, 100) / 100f, colorSobreOscuro(p.nivel ?: Nivel.BIEN, porcentaje), pista = pistaSobreOscuro)
         }
     }
 }

@@ -88,9 +88,11 @@ private val margenDelVacio = 32.dp
 @Composable
 fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos? = null, soloLectura: Boolean = false, versionNueva: String? = null, hayQueActualizar: Boolean = false, alVerCerrado: (() -> Unit)? = null, alVerResumenFinal: (() -> Unit)? = null, alVerResumenDelDia: (() -> Unit)? = null, atajoEnCurso: Boolean = false) = CompositionLocalProvider(LocalSoloLectura provides soloLectura) {
     ConPestanasDelViaje(0, acciones.alIrA, Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
+            // con letra grande no entran en la misma línea el título, el indicador y los botones
+            val letraGrande = LocalDensity.current.fontScale >= 1.3f
             BarraSuperior(if (estado.descargando || estado.noSePudoLeer) stringResource(R.string.tu_viaje) else estado.titulo, alTocarTitulo = acciones.alElegirViaje, descripcionDelTitulo = stringResource(R.string.hoy_cambiar_de_viaje)) {
                 // en la copia ya lo dice la franja, y el indicador largo le quitaría lugar al nombre
-                if (!soloLectura && estado.sincronizacion.isNotEmpty()) IndicadorDeSincronizacion(estado.sincronizacion, estado.tono)
+                if (!soloLectura && !letraGrande && estado.sincronizacion.isNotEmpty()) IndicadorDeSincronizacion(estado.sincronizacion, estado.tono)
                 if (!estado.cargando && !estado.descargando && !estado.noSePudoLeer) {
                     val enPapelera = estado.enPapelera
                     BotonDeBarra(R.drawable.ic_papelera, if (enPapelera > 0) pluralStringResource(R.plurals.papelera_con_gastos, enPapelera, enPapelera) else stringResource(R.string.papelera_titulo), acciones.alAbrirPapelera, enPapelera)
@@ -98,6 +100,7 @@ fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos
                     if (!soloLectura && asistente != null) BotonDeBarra(R.drawable.ic_asistente, stringResource(R.string.asistente_titulo), asistente)
                 }
             }
+            if (letraGrande && !soloLectura && estado.sincronizacion.isNotEmpty()) Box(Modifier.padding(horizontal = Tema.espacios.l)) { IndicadorDeSincronizacion(estado.sincronizacion, estado.tono) }
             if (soloLectura) FranjaDeCopia(acciones.alSalirDeLaCopia)
             if (!soloLectura && alVerCerrado != null) FranjaDeCerrado(alVerCerrado)
             if (!soloLectura && alVerCerrado != null && alVerResumenFinal != null) TarjetaDeResumenFinal(alVerResumenFinal)

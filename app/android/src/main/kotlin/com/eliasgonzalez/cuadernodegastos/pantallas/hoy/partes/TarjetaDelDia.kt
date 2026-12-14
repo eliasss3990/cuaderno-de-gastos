@@ -17,8 +17,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -29,24 +27,23 @@ import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Nivel
 import com.eliasgonzalez.cuadernodegastos.pantallas.hoy.HoyEstado
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.BarraDeProgreso
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.Carrusel
-import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.TarjetaDestacada
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.colorSobreOscuro
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.pistaSobreOscuro
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 
 @Composable
 fun TarjetasDeHoy(estado: HoyEstado, alTocar: (() -> Unit)? = null) {
     val descripcion = stringResource(R.string.resumen_dia_ver)
     // tocar cualquiera abre el resumen del día (no hay notificaciones: se abre a mano)
-    fun abrir(m: Modifier) = if (alTocar == null) m else m.clip(FormaDeTarjeta).clickable(onClickLabel = descripcion, role = Role.Button, onClick = alTocar)
     Carrusel(
-        listOfNotNull<@Composable (Modifier) -> Unit>(
-            { m -> TarjetaDestacada(abrir(m)) { LoDeHoy(estado) } },
-            if (estado.totales.any { it.queda != null }) ({ m -> TarjetaDestacada(abrir(m)) { LoQueQuedaHoy(estado) } }) else null,
-            if (estado.delViaje.isNotEmpty()) ({ m -> TarjetaDestacada(abrir(m)) { LoQueQuedaDelViaje(estado) } }) else null,
+        listOfNotNull<@Composable ColumnScope.() -> Unit>(
+            { LoDeHoy(estado) },
+            if (estado.totales.any { it.queda != null }) ({ LoQueQuedaHoy(estado) }) else null,
+            if (estado.delViaje.isNotEmpty()) ({ LoQueQuedaDelViaje(estado) }) else null,
         ),
+        if (alTocar == null) Modifier else Modifier.clickable(onClickLabel = descripcion, role = Role.Button, onClick = alTocar),
     )
 }
-
-private val FormaDeTarjeta = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
 
 @Composable
 private fun suave() = Tema.colores.superficie.copy(alpha = 0.86f)
@@ -84,13 +81,6 @@ private fun ColumnScope.LoDeHoy(estado: HoyEstado) {
     }
 }
 
-// sobre el fondo oscuro la escala va en tonos claros, para que se distinga
-private fun colorClaro(nivel: Nivel, porcentaje: Long): Color = when (nivel) {
-    Nivel.BIEN -> if (porcentaje < 60) Color(0xFF8FE3B0) else Color(0xFFFFD35C)
-    Nivel.CERCA -> Color(0xFFFF9B85)
-    Nivel.SUPERADO -> Color(0xFFC79BF2)
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Renglon(monto: String, nota: String, porcentaje: Long, nivel: Nivel) {
@@ -100,23 +90,23 @@ private fun Renglon(monto: String, nota: String, porcentaje: Long, nivel: Nivel)
         Text(nota, style = Tema.texto.etiqueta, color = suave(), modifier = Modifier.align(Alignment.Bottom))
     }
     Spacer(Modifier.height(6.dp))
-    BarraDeProgreso(porcentaje / 100f, colorClaro(nivel, porcentaje), pista = Tema.colores.superficie.copy(alpha = 0.2f))
+    BarraDeProgreso(porcentaje / 100f, colorSobreOscuro(nivel, porcentaje), pista = pistaSobreOscuro)
 }
 
 @Composable
 private fun ColumnScope.LoQueQuedaHoy(estado: HoyEstado) {
-    Cabecera(if (estado.totales.any { it.pasado }) "Hoy se pasaron" else "Hoy pueden gastar", estado.dia)
+    Cabecera(if (estado.totales.filter { it.queda != null }.all { it.pasado }) "Hoy se pasaron" else "Hoy pueden gastar", estado.dia)
     for (t in estado.totales) {
         val queda = t.queda ?: continue
         val porcentaje = t.porcentaje ?: 0
-        Renglon(queda, if (t.pasado) "de más" else "usaste $porcentaje %", porcentaje, t.nivel ?: Nivel.BIEN)
+        Renglon(queda, if (t.pasado) "de más · usaste $porcentaje %" else "usaste $porcentaje %", porcentaje, t.nivel ?: Nivel.BIEN)
         t.previsto?.let { Text(it, style = Tema.texto.chico, color = suave(), modifier = Modifier.padding(top = Tema.espacios.xs)) }
     }
 }
 
 @Composable
 private fun ColumnScope.LoQueQuedaDelViaje(estado: HoyEstado) {
-    Cabecera(if (estado.delViaje.any { it.pasado }) "Del viaje se pasaron" else "Del viaje quedan", estado.dia)
+    Cabecera(if (estado.delViaje.all { it.pasado }) "Del viaje se pasaron" else "Del viaje quedan", estado.dia)
     for (q in estado.delViaje) Renglon(q.queda, if (q.pasado) "de más, ${q.de}" else q.de, q.porcentaje, q.nivel)
     estado.alcanza?.let {
         Text(if (it) "A este ritmo les alcanza" else "A este ritmo no les alcanza", style = Tema.texto.aviso, color = suave(), modifier = Modifier.padding(top = Tema.espacios.m))

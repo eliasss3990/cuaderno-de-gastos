@@ -57,7 +57,7 @@ object ArmadoDeHoy {
                 val uso = p.usoDelTope!!
                 QuedaDelViaje(junto(Dinero.formatear(Math.abs(uso.restanteMinor), m)), uso.restanteMinor < 0, "de ${junto(Dinero.formatear(p.topeMinor!!, m))}", uso.porcentaje, uso.nivel)
             },
-            alcanza = ritmos.takeIf { it.isNotEmpty() }?.all { it },
+            alcanza = ritmos.takeIf { it.isNotEmpty() && !r.terminado }?.all { it },
             efectivo = r.efectivo.map { SaldoEnPantalla(it.moneda.codigo, junto(Dinero.formatear(it.saldoMinor, it.moneda))) },
             porPagar = r.porPagar?.let { p -> PorPagarEnPantalla(p.cuantos, p.totales.map { (m, v) -> junto(Dinero.formatear(v, m)) }) },
             cargando = false,
@@ -72,7 +72,7 @@ object ArmadoDeHoy {
                     previsto = t.previsto?.let { "Para hoy: ${Dinero.formatear(it.limiteMinor, t.moneda)}" },
                     porcentaje = t.previsto?.porcentaje,
                     nivel = t.previsto?.nivel,
-                    queda = t.previsto?.let { junto(Dinero.formatear(Math.abs(it.restanteMinor), t.moneda)) },
+                    queda = t.previsto?.takeUnless { r.terminado }?.let { junto(Dinero.formatear(Math.abs(it.restanteMinor), t.moneda)) },
                     pasado = (t.previsto?.restanteMinor ?: 0) < 0,
                     deCuanto = t.previsto?.let { "de ${junto(Dinero.formatear(it.limiteMinor, t.moneda))}" },
                 )
@@ -83,7 +83,7 @@ object ArmadoDeHoy {
             tono = tono,
             alertas = r.alertas.map(::alerta),
             atajos = r.atajos.map { AtajoEnPantalla(it.atajo.id, it.atajo.nombre, junto(Dinero.formatear(it.atajo.montoMinor, it.moneda)), it.categoria?.emoji ?: "📦") },
-            antes = r.antes?.let { antesDeSalir(it, it.monedas.associateBy { m -> m.codigo }, zona) },
+            antes = r.antes?.let { antesDeSalir(it, it.monedas.associateBy { m -> m.codigo }, zona, r.presupuestos.mapNotNull { (m, p) -> p.promedioDiarioMinor?.takeIf { v -> v > 0 }?.let { v -> junto(Dinero.formatear(v, m)) } }) },
         )
     }
 
@@ -107,7 +107,7 @@ object ArmadoDeHoy {
 
     private fun junto(monto: String) = monto.replace(' ', '\u00a0')
 
-    private fun antesDeSalir(a: AntesDeSalir, monedas: Map<String, Moneda>, zona: ZoneId): AntesEnPantalla {
+    private fun antesDeSalir(a: AntesDeSalir, monedas: Map<String, Moneda>, zona: ZoneId, porDia: List<String>): AntesEnPantalla {
         val inicio = LocalDate.parse(a.inicio)
         return AntesEnPantalla(
             faltan = if (a.faltanDias == 1L) "Falta 1 día" else "Faltan ${a.faltanDias} días",
@@ -129,7 +129,7 @@ object ArmadoDeHoy {
                     nivel = p.usoDelTope?.nivel,
                 )
             },
-            porDia = a.plan.mapNotNull { (m, p) -> p.promedioDiarioMinor?.takeIf { it > 0 }?.let { junto(Dinero.formatear(it, m)) } },
+            porDia = porDia,
             preparacion = a.preparacion.map { g ->
                 val dia = LocalDate.parse(g.gasto.diaImputado)
                 // acá se mezclan días: va la fecha en lugar de la hora

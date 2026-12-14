@@ -57,6 +57,13 @@ class HoyTest {
     }
 
     @Test
+    fun pasadoElFinElViajeEstaTerminadoSinEfectivoNegativo() {
+        assertEquals(false, hoy.terminado)
+        assertTrue(Hoy.resumen(LectorDelViaje(ej.almacen), ViajeDeEjemplo.HOY_MS + 20L * 86_400_000)!!.terminado)
+        assertTrue(Hoy.resumen(LectorDelViaje(viaje()), cinco)!!.efectivo.none { it.saldoMinor < 0 })
+    }
+
+    @Test
     fun fueraDeLasFechasNoHayNumeroDeDiaYSinViajeNoHayResumen() {
         val antes = Hoy.resumen(LectorDelViaje(ej.almacen), ViajeDeEjemplo.HOY_MS - 10L * 86_400_000)!!
         assertNull(antes.diaDelViaje)

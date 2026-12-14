@@ -56,6 +56,8 @@ data class ResumenDeHoy(
     val presupuestos: List<PlanDeMoneda> = emptyList(),
     /** Solo las monedas de las que se sabe algo: efectivo inicial, un ajuste o movimientos. */
     val efectivo: List<EfectivoDeHoy> = emptyList(),
+    /** El viaje está cerrado o ya pasó su fin: no hay «lo que queda» ni proyección. */
+    val terminado: Boolean = false,
     /** Null si no hay gastos fijos pendientes. */
     val porPagar: PorPagar? = null,
 )
@@ -136,13 +138,16 @@ object Hoy {
         }
         val delPlan = lector.monedas().filter { it.habilitada }
         val efectivo = Efectivo.saldos(viaje, lector.monedas(), gastos, fijos, lector.movimientosDeEfectivo())
-            .filter { it.base != BaseDelEfectivo.NINGUNA || it.recibidoMinor != 0L || it.gastadoMinor != 0L || it.entregadoMinor != 0L }
+            // sin efectivo cargado un saldo negativo no dice nada: se explica en Plata
+            .filter { it.base != BaseDelEfectivo.NINGUNA || it.saldoMinor > 0 }
             .map { s -> EfectivoDeHoy(delPlan.first { it.moneda.codigo == s.moneda }.moneda, s.saldoMinor) }
         val pendientes = fijos.filter { it.pagadoEn == null }
         val porPagar = pendientes.takeIf { it.isNotEmpty() }?.let { lista ->
             PorPagar(lista.size, lector.monedas().mapNotNull { m -> lista.filter { it.moneda == m.moneda.codigo }.takeIf { it.isNotEmpty() }?.let { l -> m.moneda to l.sumOf { it.totalMinor } } })
         }
+        val fin = viaje.fechaFin
         return ResumenDeHoy(
+            terminado = cerrado || (fin != null && hoy > fin && !abiertoAMano),
             categoriaPrincipal = deHoy.groupBy { it.categoriaId }.maxByOrNull { it.value.size }?.key?.let(categorias::get),
             presupuestos = delPlan.map { PlanDeMoneda(it.moneda, Presupuesto.calcular(viaje, it, gastos, fijos, hoy)) },
             efectivo = efectivo,
