@@ -69,16 +69,16 @@ class LugaresTest {
         var abiertos by mutableStateOf(listOf<String>())
         compose.setContent {
             TemaCuaderno {
-                ResumenPantalla(ResumenEstado(cargando = false, lugares = lugares), null, AccionesDeResumen(alElegirPestana = { pestana = it }, alAbrirMapa = { mapa = it }, alAbrirGasto = { gasto = it }, alAbrirLugar = { abiertos = if (it in abiertos) abiertos - it else abiertos + it }), pestana = pestana, lugaresAbiertos = abiertos)
+                ResumenPantalla(ResumenEstado(cargando = false, lugares = lugares), null, AccionesDeResumen(alElegirPestana = { pestana = it }, alAbrirMapa = { mapa = it }, alAbrirGasto = { gasto = it }, alAbrirLugar = { abiertos = if (it in abiertos) abiertos - it else abiertos + it }), pestana = pestana, vista = 1, lugaresAbiertos = abiertos)
             }
         }
-        compose.onNodeWithText("Lugares").performClick()
+        compose.onNodeWithText("En qué se va").performClick()
         compose.onNodeWithText("Almuerzo").assertDoesNotExist()
         compose.onRoot().captureRoboImage("build/capturas/lugares.png")
         compose.onNodeWithContentDescription("Ver gastos de Restaurante Do Porto").performClick()
         // al pasar a Totales y volver sigue abierto
-        compose.onNodeWithText("Totales").performClick()
-        compose.onNodeWithText("Lugares").performClick()
+        compose.onNodeWithText("Presupuesto").performClick()
+        compose.onNodeWithText("En qué se va").performClick()
         compose.onRoot().captureRoboImage("build/capturas/lugares-abierto.png")
         compose.onNodeWithText("Almuerzo", substring = true).performClick()
         assertEquals("a", gasto)
@@ -90,14 +90,14 @@ class LugaresTest {
     @Config(qualifiers = "w360dp-h640dp-xxhdpi")
     fun conLetraGrande() {
         org.robolectric.RuntimeEnvironment.setFontScale(2f)
-        compose.setContent { TemaCuaderno { ResumenPantalla(ResumenEstado(cargando = false, lugares = lugares), null, AccionesDeResumen(), pestana = 1) } }
+        compose.setContent { TemaCuaderno { ResumenPantalla(ResumenEstado(cargando = false, lugares = lugares), null, AccionesDeResumen(), pestana = 1, vista = 1) } }
         compose.onRoot().captureRoboImage("build/capturas/lugares-letra-200.png")
     }
 
     @Test
     fun unLugarLlamadoFinalNoRompeLaLista() {
         val raro = lugares.first().copy(clave = "final", nombre = "Final")
-        compose.setContent { TemaCuaderno { ResumenPantalla(ResumenEstado(cargando = false, lugares = listOf(raro)), null, AccionesDeResumen(), pestana = 1) } }
+        compose.setContent { TemaCuaderno { ResumenPantalla(ResumenEstado(cargando = false, lugares = listOf(raro)), null, AccionesDeResumen(), pestana = 1, vista = 1) } }
         compose.onNodeWithText("Final").assertExists()
     }
 
@@ -105,7 +105,7 @@ class LugaresTest {
     fun loMandadoALaPapeleraSeAvisaConDeshacer() {
         var deshizo = false
         compose.setContent {
-            TemaCuaderno { ResumenPantalla(ResumenEstado(cargando = false, lugares = lugares), null, AccionesDeResumen(alDeshacer = { deshizo = true }), pestana = 1, aviso = AvisoDeGastos.EnPapelera("a", "R$ 1,00")) }
+            TemaCuaderno { ResumenPantalla(ResumenEstado(cargando = false, lugares = lugares), null, AccionesDeResumen(alDeshacer = { deshizo = true }), pestana = 1, vista = 1, aviso = AvisoDeGastos.EnPapelera("a", "R$ 1,00")) }
         }
         compose.onNodeWithText("Deshacer").performClick()
         assertEquals(true, deshizo)
@@ -116,14 +116,14 @@ class LugaresTest {
         val muchos = lugares.first().copy(gastos = (1..14).map { lugares.first().gastos.first().copy(id = "g$it", titulo = "Compra $it") })
         var abiertos by mutableStateOf(listOf(muchos.clave))
         var pestana by mutableIntStateOf(1)
-        compose.setContent { TemaCuaderno { ResumenPantalla(ResumenEstado(cargando = false, lugares = listOf(muchos)), null, AccionesDeResumen(alElegirPestana = { pestana = it }, alAbrirLugar = { abiertos = if (it in abiertos) abiertos - it else abiertos + it }), pestana = pestana, lugaresAbiertos = abiertos) } }
+        compose.setContent { TemaCuaderno { ResumenPantalla(ResumenEstado(cargando = false, lugares = listOf(muchos)), null, AccionesDeResumen(alElegirPestana = { pestana = it }, alAbrirLugar = { abiertos = if (it in abiertos) abiertos - it else abiertos + it }), pestana = pestana, vista = 1, lugaresAbiertos = abiertos) } }
         compose.onNodeWithText("Compra 11", substring = true).assertDoesNotExist()
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Ver los 14 gastos"))
         compose.onNodeWithText("Ver los 14 gastos").performClick()
         compose.onNodeWithText("Compra 14", substring = true).assertExists()
         // al pasar a Totales y volver siguen todos a la vista
-        compose.onNodeWithText("Totales").performClick()
-        compose.onNodeWithText("Lugares").performClick()
+        compose.onNodeWithText("Presupuesto").performClick()
+        compose.onNodeWithText("En qué se va").performClick()
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Ocultar gastos"))
         compose.onNodeWithText("Ver los 14 gastos").assertDoesNotExist()
     }
@@ -137,7 +137,7 @@ class LugaresTest {
 
     @Test
     fun sinLugaresExplicaDeDondeSalen() {
-        compose.setContent { TemaCuaderno { ResumenPantalla(ResumenEstado(cargando = false), null, AccionesDeResumen(), pestana = 1) } }
+        compose.setContent { TemaCuaderno { ResumenPantalla(ResumenEstado(cargando = false), null, AccionesDeResumen(), pestana = 1, vista = 1) } }
         compose.onNodeWithText("Todavía no hay lugares", substring = true).assertExists()
     }
 }
