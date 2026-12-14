@@ -6,7 +6,6 @@ import androidx.compose.foundation.indication
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,9 +38,13 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.eliasgonzalez.cuadernodegastos.R
 import androidx.compose.runtime.Composable
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -63,7 +66,7 @@ fun BarraSuperior(
     derecha: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
-        Modifier.fillMaxWidth().height(56.dp).padding(start = if (icono != null) Tema.espacios.xs else Tema.espacios.l, end = Tema.espacios.m),
+        Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = if (icono != null) Tema.espacios.xs else Tema.espacios.l, end = Tema.espacios.m),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s + Tema.espacios.xs / 2),
     ) {
@@ -94,7 +97,9 @@ fun BarraSuperior(
 }
 
 /** Una pestaña de la barra de abajo. */
-data class Pestana(val icono: String, val texto: String, val activa: Boolean, val alTocar: () -> Unit)
+data class Pestana(@DrawableRes val icono: Int, val texto: String, val activa: Boolean, val alTocar: () -> Unit)
+
+private val pildora = RoundedCornerShape(16.dp)
 
 /** Una pestaña (la misma abajo y al costado): el ícono en su píldora y el nombre; se toca en toda la celda. */
 @Composable
@@ -106,18 +111,27 @@ private fun ItemDePestana(p: Pestana, modifier: Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        val fondo = if (p.activa) Modifier.background(Tema.colores.principalSuave, RoundedCornerShape(14.dp)) else Modifier
-        // el emoji no crece con la letra y el lector lo salta (lee el nombre de la pestaña)
-        Text(p.icono, fontSize = with(LocalDensity.current) { 22.dp.toSp() }, modifier = fondo.clip(RoundedCornerShape(14.dp)).indication(fuente, ripple(color = Tema.colores.tinta)).padding(horizontal = 18.dp, vertical = 2.dp).clearAndSetSemantics {})
+        val fondo = if (p.activa) Modifier.background(Tema.colores.principalSuave, pildora) else Modifier
+        // el ícono no crece con la letra y el lector lo salta (lee el nombre de la pestaña)
+        Box(fondo.clip(pildora).indication(fuente, ripple(color = Tema.colores.tinta)).size(width = 64.dp, height = 32.dp), contentAlignment = Alignment.Center) {
+            Icon(painterResource(p.icono), contentDescription = null, tint = if (p.activa) Tema.colores.principal else Tema.colores.apagado)
+        }
         Text(
             p.texto,
-            style = Tema.texto.navegacion.copy(fontWeight = if (p.activa) FontWeight.Bold else FontWeight.Normal),
-            color = if (p.activa) Tema.colores.principal else Tema.colores.apagado,
+            style = Tema.texto.navegacion.copy(fontWeight = if (p.activa) FontWeight.Bold else FontWeight.Medium),
+            color = if (p.activa) Tema.colores.tinta else Tema.colores.apagado,
             // crece con la letra hasta 1,3 veces: más grande no entran 4 pestañas en el ancho
-            fontSize = with(LocalDensity.current) { (12f * minOf(fontScale, 1.3f)).dp.toSp() },
+            fontSize = with(LocalDensity.current) { (13f * minOf(fontScale, 1.3f)).dp.toSp() },
             maxLines = 1,
         )
     }
+}
+
+/** La línea que separa la barra del contenido: arriba si va abajo, a la derecha si va al costado. */
+private fun Modifier.lineaDeBorde(color: Color, arriba: Boolean) = drawBehind {
+    val grosor = 1.dp.toPx()
+    if (arriba) drawRect(color, size = Size(size.width, grosor))
+    else drawRect(color, topLeft = androidx.compose.ui.geometry.Offset(size.width - grosor, 0f), size = Size(grosor, size.height))
 }
 
 /** Las pestañas abajo, en pantallas angostas. */
@@ -125,7 +139,7 @@ private fun ItemDePestana(p: Pestana, modifier: Modifier) {
 fun BarraInferior(pestanas: List<Pestana>) {
     Row(
         // alto mínimo (con letra grande crece); las pestañas se anuncian como tales
-        Modifier.fillMaxWidth().heightIn(min = 68.dp).height(IntrinsicSize.Min).background(Tema.colores.superficie).border(1.dp, Tema.colores.linea).selectableGroup(),
+        Modifier.fillMaxWidth().heightIn(min = 80.dp).height(IntrinsicSize.Min).background(Tema.colores.superficie).lineaDeBorde(Tema.colores.linea, arriba = true).selectableGroup(),
     ) {
         for (p in pestanas) ItemDePestana(p, Modifier.weight(1f).fillMaxHeight())
     }
@@ -135,7 +149,7 @@ fun BarraInferior(pestanas: List<Pestana>) {
 @Composable
 fun BarraLateral(pestanas: List<Pestana>) {
     Column(
-        Modifier.fillMaxHeight().width(96.dp).background(Tema.colores.superficie).border(1.dp, Tema.colores.linea).selectableGroup(),
+        Modifier.fillMaxHeight().width(96.dp).background(Tema.colores.superficie).lineaDeBorde(Tema.colores.linea, arriba = false).selectableGroup(),
         verticalArrangement = Arrangement.spacedBy(Tema.espacios.s, Alignment.CenterVertically),
     ) {
         for (p in pestanas) ItemDePestana(p, Modifier.fillMaxWidth().heightIn(min = 68.dp))
