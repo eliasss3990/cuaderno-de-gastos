@@ -1,6 +1,7 @@
 // Los selectores de moneda y de forma de pago: los mismos chips, con los mismos textos, en todos los formularios.
 package com.eliasgonzalez.cuadernodegastos.pantallas.comun
 
+import com.eliasgonzalez.cuadernodegastos.dominio.base.prefijo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -27,7 +28,7 @@ import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 data class OpcionDeMoneda(val codigo: String, val texto: String)
 
 /** La moneda tal como se ofrece en todos los selectores. */
-fun opcionDeMoneda(m: Moneda) = OpcionDeMoneda(m.codigo, "${m.simbolo} ${Formatos.nombreDeMoneda(m.codigo)}")
+fun opcionDeMoneda(m: Moneda) = OpcionDeMoneda(m.codigo, "${m.prefijo} ${Formatos.nombreDeMoneda(m.codigo)}")
 
 /** Elegir la moneda (no se muestra con una sola: no hay qué elegir). */
 @OptIn(ExperimentalLayoutApi::class)

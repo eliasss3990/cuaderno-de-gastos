@@ -2,6 +2,7 @@
 // viaje con el servicio, fuera del hilo principal.
 package com.eliasgonzalez.cuadernodegastos.pantallas.nuevoviaje
 
+import com.eliasgonzalez.cuadernodegastos.dominio.base.Prefijos
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.GastoFijo
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Gasto
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.MonedaEditada
@@ -30,7 +31,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Las monedas que se ofrecen al crear un viaje (las del viaje a Brasil, elegidas de entrada). */
-val MONEDAS_DE_ENTRADA = listOf(Moneda("PYG", 0, "₲"), Moneda("BRL", 2, "R$"))
+val MONEDAS_DE_ENTRADA = listOf(Moneda("PYG", 0, Prefijos.de("PYG")), Moneda("BRL", 2, Prefijos.de("BRL")))
 
 /** El plan como está, con lo ya gastado (cuenta para el promedio) y la hora del viaje. */
 data class PlanLeido(val viaje: Viaje, val monedas: List<MonedaDelPlan>, val gastos: List<Gasto> = emptyList(), val fijos: List<GastoFijo> = emptyList(), val ahoraMs: Long)
