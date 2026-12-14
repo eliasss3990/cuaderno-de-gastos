@@ -127,7 +127,7 @@ object ArmadoDeResumen {
             vacio = when {
                 total != 0L -> null
                 inicio != null && r.hoy < inicio -> "El viaje empieza el ${Formatos.fechaLarga(inicio)}." +
-                    if (r.topes.any { it.cuentas.preparacionMinor > 0 }) " Lo gastado antes está sumado arriba." else ""
+                    if (r.topes.any { it.cuentas.preparacionMinor > 0 }) " Lo gastado antes está sumado en Presupuesto." else ""
                 else -> "Todavía no hay gastos en ${plural.lowercase()} durante el viaje." + previsto?.takeIf { !r.terminado }?.let { " Para gastar por día: ${f(it)}." }.orEmpty()
             },
         )

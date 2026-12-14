@@ -213,6 +213,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
     // la moneda elegida en el resumen se recuerda aunque se vaya a otra pestaña
     var monedaDelResumen by rememberSaveable { mutableStateOf<String?>(null) }
     var pestanaDelResumen by rememberSaveable { mutableIntStateOf(0) }
+    var vistaDelResumen by rememberSaveable { mutableIntStateOf(0) }
     var lugaresAbiertos by rememberSaveable { mutableStateOf(listOf<String>()) }
     // en un viaje revocado, si ya se eligió mirar la copia
     var viendoCopia by rememberSaveable { mutableStateOf("") }
@@ -931,6 +932,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
                     },
                     alElegirMoneda = { monedaDelResumen = it },
                     alElegirPestana = { pestanaDelResumen = it },
+                    alElegirVista = { vistaDelResumen = it },
                     alAbrirLugar = { c -> lugaresAbiertos = if (c in lugaresAbiertos) lugaresAbiertos - c else lugaresAbiertos + c },
                     alDeshacer = avisos::alDeshacer,
                     alAbrirMapa = { que -> if (!abrirEnMapa(contexto, que)) Toast.makeText(contexto, R.string.lugares_sin_mapa, Toast.LENGTH_LONG).show() },
@@ -941,7 +943,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
                         salirDe(nav, Rutas.RESUMEN)
                     },
                 ),
-                soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado, pestana = pestanaDelResumen, lugaresAbiertos = lugaresAbiertos, aviso = aviso,
+                soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado, pestana = pestanaDelResumen, vista = vistaDelResumen, lugaresAbiertos = lugaresAbiertos, aviso = aviso,
                 efectivoHoja = hojaDeEfectivo,
                 viajeCerrado = cerradoDelResumen,
                 accionesDeEfectivo = AccionesDeEfectivo(

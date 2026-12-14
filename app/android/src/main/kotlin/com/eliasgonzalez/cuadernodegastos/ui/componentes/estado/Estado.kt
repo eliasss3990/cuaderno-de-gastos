@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
@@ -93,7 +92,7 @@ fun ChipParaElegir(texto: String, elegido: Boolean, alCambiar: () -> Unit) {
 }
 
 /**
- * Una opción entre varias (se elige una sola: una categoría, la forma de pago); la elegida lleva ✓ además del color.
+ * Una opción entre varias (se elige una sola: una categoría, la forma de pago); la elegida se rellena en oscuro (se distingue sin depender del color).
  * Se toca en un alto de 48.
  */
 @Composable
@@ -122,26 +121,16 @@ fun ChipDeOpcion(
                 .let { if (llenar) it.fillMaxWidth() else it }
                 .heightIn(min = 40.dp)
                 .clip(forma)
-                .indication(fuente, ripple())
-                .background(if (elegido) Tema.colores.principalSuave else Tema.colores.superficie, forma)
-                .border(BorderStroke(if (elegido) 2.dp else 1.dp, if (elegido) Tema.colores.principal else Tema.colores.bordeDeCampo), forma)
+                .indication(fuente, ripple(color = if (elegido) Tema.colores.superficie else Color.Unspecified))
+                .background(if (elegido) Tema.colores.tinta else Tema.colores.superficie, forma)
+                .border(BorderStroke(1.dp, if (elegido) Tema.colores.tinta else Tema.colores.bordeDeCampo), forma)
                 // con dos renglones el texto no toca el borde
                 .padding(horizontal = 14.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
-            // un lugar fijo adelante (✓ al elegir, si no el emoji o vacío): el chip no cambia de ancho al elegirlo
-            // en sp: el lugar y sus marcas crecen con la letra (si no, el emoji sale cortado). Los que se reparten el ancho
-            // no: le quitarían lugar al nombre, que se partiría
-            val (lugar, marca, circulo) = if (llenar && emoji == null) Triple(22.dp, 18.dp, 16.dp) else with(LocalDensity.current) { Triple(22.sp.toDp(), 18.sp.toDp(), 16.sp.toDp()) }
-            Box(Modifier.padding(end = 6.dp).size(lugar), contentAlignment = Alignment.Center) {
-                when {
-                    elegido -> Icon(Icons.Filled.Check, contentDescription = null, tint = Tema.colores.principal, modifier = Modifier.size(marca))
-                    emoji != null -> Text(emoji, style = Tema.texto.cuerpo, modifier = Modifier.clearAndSetSemantics {})
-                    else -> Box(Modifier.size(circulo).border(1.5.dp, Tema.colores.bordeDeCampo, CircleShape))
-                }
-            }
-            Text(texto, style = Tema.texto.cuerpo.copy(fontWeight = if (elegido) FontWeight.SemiBold else FontWeight.Normal), color = if (elegido) Tema.colores.principal else Tema.colores.dato,
+            if (emoji != null) Text(emoji, style = Tema.texto.cuerpo, modifier = Modifier.padding(end = 6.dp).clearAndSetSemantics {})
+            Text(texto, style = Tema.texto.cuerpo.copy(fontWeight = if (elegido) FontWeight.SemiBold else FontWeight.Normal), color = if (elegido) Tema.colores.superficie else Tema.colores.dato,
                 // un nombre largo pasa a dos renglones y, si no entra, se ve que sigue
                 maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = if (llenar) TextAlign.Center else null)
         }
