@@ -50,6 +50,17 @@ class AplicarPropuestaTest {
     }
 
     @Test
+    fun siCambioLaMonedaNoSeAplicaElMontoPropuesto() {
+        assertEquals(Aplicacion.CambioEntretanto, aplicar(propuesta(TipoDePropuesta.EDITAR, json("monto_minor" to 700)), gasto.copy(moneda = "BRL")))
+    }
+
+    @Test
+    fun unAliasQueYaNoCorrespondeNoSeDaPorGuardado() {
+        val p = propuesta(TipoDePropuesta.EDITAR, json("alias_tarjeta" to "Visa"))
+        assertEquals(Aplicacion.CambioEntretanto, aplicar(p, gasto.copy(metodoPago = "efectivo")))
+    }
+
+    @Test
     fun editarPuedeBorrarUnTexto() {
         val op = registro(aplicar(propuesta(TipoDePropuesta.EDITAR, json("lugar" to null)), gasto))
         assertEquals(JsonNull, op.payload["lugar"])

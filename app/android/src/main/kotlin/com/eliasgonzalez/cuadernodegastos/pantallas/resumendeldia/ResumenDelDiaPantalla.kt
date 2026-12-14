@@ -1,6 +1,8 @@
 // El resumen del día: se abre a mano desde Hoy (la app no manda notificaciones).
 package com.eliasgonzalez.cuadernodegastos.pantallas.resumendeldia
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.anchoDeLectura
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.TarjetaDestacada
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,7 +59,7 @@ fun ResumenDelDiaRuta(vm: CalculoDelViajeViewModel<ResumenDelDia>, alVolver: () 
 @Composable
 fun ResumenDelDiaPantalla(e: ResumenDelDiaEstado) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Tema.espacios.l),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).anchoDeLectura().padding(Tema.espacios.l),
         verticalArrangement = Arrangement.spacedBy(Tema.espacios.m),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -65,14 +67,16 @@ fun ResumenDelDiaPantalla(e: ResumenDelDiaEstado) {
         if (e.vacio) {
             Text(stringResource(R.string.resumen_dia_vacio), style = Tema.texto.cuerpo, color = Tema.colores.apagado, textAlign = TextAlign.Center, modifier = Modifier.padding(top = Tema.espacios.l))
         } else {
-            Tarjeta(Modifier.fillMaxWidth(), titulo = stringResource(R.string.resumen_dia_gastaron)) {
+            TarjetaDestacada {
+                val claro = Tema.colores.superficie
+                Text(stringResource(R.string.resumen_dia_gastaron), style = Tema.texto.etiqueta, color = claro, modifier = Modifier.semantics { heading() })
                 for (t in e.totales) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(t.nombre, style = Tema.texto.chico, color = Tema.colores.apagado, modifier = Modifier.weight(1f))
-                        Text(t.monto, style = Tema.texto.grande, color = Tema.colores.tinta)
+                    Column(Modifier.fillMaxWidth().padding(top = Tema.espacios.s).semantics(mergeDescendants = true) {}) {
+                        Text(t.nombre, style = Tema.texto.chico, color = claro)
+                        Text(t.monto, style = Tema.texto.portada, color = claro)
                     }
                 }
-                Text(e.cuenta, style = Tema.texto.chico, color = Tema.colores.apagado)
+                Text(e.cuenta, style = Tema.texto.chico, color = claro, modifier = Modifier.padding(top = Tema.espacios.s))
             }
             if (e.previstos.isNotEmpty()) {
                 Tarjeta(Modifier.fillMaxWidth(), titulo = stringResource(R.string.resumen_dia_previsto)) {

@@ -1,0 +1,4 @@
+{
+  "descripcion": "El prefijo de cada moneda conocida. La app y el servidor tienen su copia y la comprueban contra este archivo.",
+  "prefijos": { "PYG": "₲", "BRL": "R$" }
+}

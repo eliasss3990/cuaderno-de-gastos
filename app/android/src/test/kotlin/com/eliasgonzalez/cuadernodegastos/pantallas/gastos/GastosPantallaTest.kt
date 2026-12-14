@@ -57,9 +57,49 @@ class GastosPantallaTest {
         compose.onNodeWithText("R$ 150,40 · ₲ 235.000", useUnmergedTree = true).assertExists()
         compose.onNodeWithText("Peaje", useUnmergedTree = true).performClick()
         assertEquals("2", abierto)
-        compose.onNodeWithText("Preparación").performClick()
+        compose.onNodeWithText("Previos").performClick()
         compose.onNodeWithText("Hoy").performClick()
         assertEquals(1 to 0, pestana to ir)
+    }
+
+    private val fijos = com.eliasgonzalez.cuadernodegastos.pantallas.fijos.FijosEstado(
+        cargando = false,
+        fijos = listOf(com.eliasgonzalez.cuadernodegastos.pantallas.fijos.FijoEnLista("🏨", "#DDF0F0", "f1", "Hotel", "₲ 3.000.000", false, "₲ 600.000 × 5 noches", null)),
+    )
+
+    @Test
+    fun enFijosSePagaSeAbreYSeAgregaYNoHayBuscadorNiCargar() {
+        val hechos = mutableListOf<String>()
+        compose.setContent {
+            TemaCuaderno {
+                GastosPantalla(lista, 2, AccionesDeGastos(alPagarFijo = { hechos += "pagar $it" }, alAbrirFijo = { hechos += "abrir $it" }, alNuevoFijo = { hechos += "nuevo" }), fijos = fijos)
+            }
+        }
+        compose.onNodeWithText("Buscar gastos").assertDoesNotExist()
+        compose.onNodeWithText("Cargar gasto", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Marcar como pagado", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("Hotel", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("＋  Gasto fijo").performClick()
+        assertEquals(listOf("pagar f1", "abrir f1", "nuevo"), hechos)
+    }
+
+    @Test
+    fun conElViajeCerradoLosFijosSeVenSinPagarNiAgregar() {
+        compose.setContent { TemaCuaderno { GastosPantalla(lista, 2, AccionesDeGastos(), fijos = fijos, fijosCerrado = true) } }
+        compose.onNodeWithText("Hotel", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Marcar como pagado").assertDoesNotExist()
+        compose.onNodeWithText("Gasto fijo", substring = true, useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("los gastos fijos se pueden ver", substring = true).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-xxhdpi")
+    fun enHorizontalConLetraGrandeLaListaSigueTeniendoLugar() {
+        org.robolectric.RuntimeEnvironment.setFontScale(2f)
+        compose.setContent { TemaCuaderno { GastosPantalla(lista, 0, AccionesDeGastos()) } }
+        compose.onRoot().captureRoboImage("build/capturas/gastos-horizontal-letra-200.png")
+        compose.onNodeWithText("Cargar gasto", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Del viaje").assertExists()
     }
 
     @Test
@@ -158,7 +198,7 @@ class GastosPantallaTest {
         compose.onNode(androidx.compose.ui.test.isSelected() and androidx.compose.ui.test.hasText("Peaje", substring = true)).assertExists()
         compose.onNode(androidx.compose.ui.test.isSelected() and androidx.compose.ui.test.hasText("Supermercado", substring = true)).assertDoesNotExist()
         // las pestañas laterales siguen a la vista
-        compose.onNodeWithText("Resumen").assertIsDisplayed()
+        compose.onNodeWithText("Plata").assertIsDisplayed()
         // tocar otra fila avisa cuál (la ruta decide qué panel mostrar)
         compose.onNodeWithText("Supermercado", useUnmergedTree = true).performClick()
         assertEquals("3", abierto)

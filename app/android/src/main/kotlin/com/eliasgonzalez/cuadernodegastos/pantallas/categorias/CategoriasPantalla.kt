@@ -1,6 +1,9 @@
 // Las categorías del viaje: la lista (con las archivadas abajo) y la hoja para crear o editar una.
 package com.eliasgonzalez.cuadernodegastos.pantallas.categorias
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.anchoDeLectura
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.FormaDeCategoria
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.EstiloDeBoton
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.rememberCuerpoListo
 import androidx.compose.runtime.getValue
@@ -59,7 +62,6 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.comun.colorDe
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.BarraSuperior
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.IconoDeBarra
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.BotonDePeligro
-import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.BotonFlotante
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.BotonPrincipal
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.EstadoDeAccion
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.campos.CampoDeTexto
@@ -136,8 +138,8 @@ fun CategoriasPantalla(estado: CategoriasEstado, acciones: AccionesDeCategorias,
             }
         }
         if (!soloLectura && !estado.cargando && !estado.noSePudoLeer) {
-            Column(Modifier.fillMaxWidth().padding(Tema.espacios.l), horizontalAlignment = Alignment.CenterHorizontally) {
-                BotonFlotante(stringResource(R.string.categorias_nueva), acciones.alNueva)
+            Column(Modifier.anchoDeLectura().padding(Tema.espacios.l), horizontalAlignment = Alignment.CenterHorizontally) {
+                BotonPrincipal("＋  " + stringResource(R.string.categorias_nueva), acciones.alNueva)
             }
         }
     }
@@ -165,7 +167,7 @@ private fun Fila(c: CategoriaEnLista, alTocar: (() -> Unit)?, agarre: @Composabl
             .semantics(mergeDescendants = alTocar != null) {}.padding(Tema.espacios.s),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        IconoRedondo(c.emoji, colorDe(c.color))
+        IconoRedondo(c.emoji, colorDe(c.color), forma = FormaDeCategoria)
         Column(Modifier.weight(1f).padding(start = Tema.espacios.m)) {
             Text(c.nombre, style = Tema.texto.fuerte, color = Tema.colores.tinta)
             Text(pluralStringResource(R.plurals.categoria_gastos, c.gastos, c.gastos), style = Tema.texto.aviso, color = Tema.colores.apagado)
@@ -236,8 +238,7 @@ fun ContenidoDeLaHoja(h: HojaDeCategoria, acciones: AccionesDeCategorias, lugar:
     if (archivando) {
         DialogoDeConfirmar(
             stringResource(R.string.categoria_archivar_titulo, h.nombreGuardado), stringResource(if (h.hayCambios) R.string.categoria_archivar_texto_con_cambios else R.string.categoria_archivar_texto), stringResource(R.string.confirmar_conservar), stringResource(R.string.categoria_archivar_si),
-            alSeguir = { archivando = false }, alSalir = { archivando = false; acciones.alArchivar() },
-        )
+            alSeguir = { archivando = false }, alSalir = { archivando = false; acciones.alArchivar() }, estiloDeSalir = EstiloDeBoton.NORMAL)
     }
 }
 

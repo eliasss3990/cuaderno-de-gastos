@@ -1,6 +1,7 @@
 // El chat a pantalla completa: la conversación, lo que está pasando y el campo para preguntar.
 package com.eliasgonzalez.cuadernodegastos.pantallas.asistente
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.material3.IconButton
@@ -132,7 +133,7 @@ fun AsistentePantalla(estado: AsistenteEstado, acciones: AccionesDelAsistente, b
             val boton: @Composable (Modifier) -> Unit = { m ->
                 BotonPrincipal(stringResource(R.string.asistente_enviar), { enviar(borrador) }, m, habilitado = borrador.isNotBlank() && estado.puedeEnviar)
             }
-            if (bajo) {
+            if (bajo || LocalDensity.current.fontScale < 1.3f) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s), verticalAlignment = Alignment.CenterVertically) {
                     campo(Modifier.weight(1f))
                     // el botón común ocupa todo el ancho que le den
@@ -217,7 +218,7 @@ private fun Conversado(estado: AsistenteEstado, acciones: AccionesDelAsistente, 
                     if (ultimaDe[burbuja.idCliente] === burbuja) {
                         for (p in c.propuestas.filter { it.idCliente == burbuja.idCliente }) {
                             val tarjeta = estado.tarjetas[p.id] ?: continue
-                            TarjetaDeCambio(tarjeta, p.estado, p.id in estado.guardando, estado.problemas[p.id], { acciones.alConfirmar(p.id) }, { acciones.alCancelar(p.id) })
+                            TarjetaDeCambio(tarjeta, p.estado, p.tipo, p.id in estado.guardando, estado.problemas[p.id], { acciones.alConfirmar(p.id) }, { acciones.alCancelar(p.id) })
                         }
                     }
                 }

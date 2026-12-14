@@ -473,19 +473,6 @@ class CargarGastoViewModelTest {
     }
 
     @Test
-    fun mostrarMasDatosNoReiniciaElAvisoDeDuplicado() {
-        aplicar("expense.create", "expense", "018f3a6e-2000-7000-8000-0000000000e1", """{"monto_minor":500,"moneda":"PYG","categoria_id":"otro","cuando_ocurrio":${ahora - 60_000},"dia_imputado":"2027-02-18"}""")
-        val v = vm()
-        for (c in "500") v.alTocarTecla(c)
-        v.alGuardar()
-        v.alRevisarDuplicado()
-        v.alMostrarMas()
-        v.alGuardar()
-        // no volvió a preguntar: se guardó
-        assertEquals(null to 1, v.estado.value.posibleDuplicado to registrados.size)
-    }
-
-    @Test
     fun alDuplicarConLoPrecargadoCambiadoOConComprobanteSalirPregunta() {
         val origen = "018f3a6e-2000-7000-8000-0000000000e1"
         aplicar("expense.create", "expense", origen, """{"monto_minor":500,"moneda":"PYG","categoria_id":"otro","cuando_ocurrio":1802969280000,"dia_imputado":"2027-02-10"}""")

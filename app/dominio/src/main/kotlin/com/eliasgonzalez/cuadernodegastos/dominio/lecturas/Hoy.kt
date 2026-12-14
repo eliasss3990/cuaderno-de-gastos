@@ -2,6 +2,7 @@
 // últimos gastos de hoy de toda la familia, con su categoría y quién los cargó.
 package com.eliasgonzalez.cuadernodegastos.dominio.lecturas
 
+import java.time.LocalDate
 import com.eliasgonzalez.cuadernodegastos.dominio.base.Dinero
 import com.eliasgonzalez.cuadernodegastos.dominio.gastos.CambioDeEstado
 import com.eliasgonzalez.cuadernodegastos.dominio.base.EstadoDelViaje
@@ -13,7 +14,14 @@ data class TotalDeHoy(
     val gastadoMinor: Long,
     /** Contra el promedio diario sugerido; null si no hay (sin tope o sin fechas): la barra no aparece. */
     val previsto: ContraLimite?,
+    val gastadoAyerMinor: Long = 0,
 )
+
+/** El efectivo que queda en una moneda. */
+data class EfectivoDeHoy(val moneda: Moneda, val saldoMinor: Long)
+
+/** Lo que falta pagar de gastos fijos: cuántos son y cuánto suman por moneda. */
+data class PorPagar(val cuantos: Int, val totales: List<Pair<Moneda, Long>>)
 
 /** Un atajo con su moneda y su categoría (para mostrar su monto y su ícono). */
 data class AtajoDeHoy(val atajo: Atajo, val moneda: Moneda, val categoria: Categoria?)
@@ -42,6 +50,16 @@ data class ResumenDeHoy(
     val alertas: List<AlertaDeTope> = emptyList(),
     /** Los atajos del viaje (los de una moneda que el viaje ya no ofrece —quitada o deshabilitada— no se muestran). */
     val atajos: List<AtajoDeHoy> = emptyList(),
+    /** La categoría con más gastos hoy (a igualdad, la del más reciente). */
+    val categoriaPrincipal: Categoria? = null,
+    /** El tope y lo comprometido de cada moneda habilitada. */
+    val presupuestos: List<PlanDeMoneda> = emptyList(),
+    /** Solo las monedas de las que se sabe algo: efectivo inicial, un ajuste o movimientos. */
+    val efectivo: List<EfectivoDeHoy> = emptyList(),
+    /** El viaje está cerrado o ya pasó su fin: no hay «lo que queda» ni proyección. */
+    val terminado: Boolean = false,
+    /** Null si no hay gastos fijos pendientes. */
+    val porPagar: PorPagar? = null,
 )
 
 /** Lo que hay que mirar del tope de una moneda, de lo más grave a lo menos. */
@@ -85,11 +103,13 @@ object Hoy {
         val deHoy = gastos.filter { !it.eliminado && it.diaImputado == hoy }
         // antes del inicio lo de hoy es preparación: no se compara con el promedio diario
         val antesDelInicio = viaje.fechaInicio != null && hoy < viaje.fechaInicio
+        val ayer = LocalDate.parse(hoy).minusDays(1).toString()
         val totales = lector.monedas().filter { it.habilitada }.map { m ->
             val p = Presupuesto.calcular(viaje, m, gastos, fijos, hoy)
             val gastado = deHoy.filter { it.moneda == m.moneda.codigo }.sumOf { it.montoMinor }
             val previsto = if (antesDelInicio) null else p.promedioDiarioMinor?.takeIf { it > 0 }?.let { ContraLimite(gastado, it) }
-            TotalDeHoy(m.moneda, gastado, previsto)
+            val deAyer = gastos.filter { !it.eliminado && it.diaImputado == ayer && it.moneda == m.moneda.codigo }.sumOf { it.montoMinor }
+            TotalDeHoy(m.moneda, gastado, previsto, deAyer)
         }
         val dias = Presupuesto.diasDelViaje(viaje)
         val abiertoAMano = viaje.estadoManual == EstadoViaje.EN_CURSO
@@ -116,7 +136,22 @@ object Hoy {
             val p = Presupuesto.calcular(viaje, m, gastos, fijos, hoy)
             alertaDe(p)?.let { AlertaDeTope(m.moneda, it, p) }
         }
+        val delPlan = lector.monedas().filter { it.habilitada }
+        val efectivo = Efectivo.saldos(viaje, lector.monedas(), gastos, fijos, lector.movimientosDeEfectivo())
+            // sin efectivo cargado un saldo negativo no dice nada: se explica en Plata
+            .filter { it.base != BaseDelEfectivo.NINGUNA || it.saldoMinor > 0 }
+            .map { s -> EfectivoDeHoy(delPlan.first { it.moneda.codigo == s.moneda }.moneda, s.saldoMinor) }
+        val pendientes = fijos.filter { it.pagadoEn == null }
+        val porPagar = pendientes.takeIf { it.isNotEmpty() }?.let { lista ->
+            PorPagar(lista.size, lector.monedas().mapNotNull { m -> lista.filter { it.moneda == m.moneda.codigo }.takeIf { it.isNotEmpty() }?.let { l -> m.moneda to l.sumOf { it.totalMinor } } })
+        }
+        val fin = viaje.fechaFin
         return ResumenDeHoy(
+            terminado = cerrado || (fin != null && hoy > fin && !abiertoAMano),
+            categoriaPrincipal = deHoy.groupBy { it.categoriaId }.maxByOrNull { it.value.size }?.key?.let(categorias::get),
+            presupuestos = delPlan.map { PlanDeMoneda(it.moneda, Presupuesto.calcular(viaje, it, gastos, fijos, hoy)) },
+            efectivo = efectivo,
+            porPagar = porPagar,
             viaje = viaje,
             alertas = alertas,
             atajos = lector.atajos().mapNotNull { a -> lector.monedas().firstOrNull { it.habilitada && it.moneda.codigo == a.moneda }?.let { m -> AtajoDeHoy(a, m.moneda, categorias[a.categoriaId]) } },

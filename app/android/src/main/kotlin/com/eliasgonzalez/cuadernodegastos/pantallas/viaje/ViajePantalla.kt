@@ -2,6 +2,18 @@
 // tocando a alguien, le saca el celular o lo vuelve a invitar.
 package com.eliasgonzalez.cuadernodegastos.pantallas.viaje
 
+import androidx.compose.foundation.layout.Spacer
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.TarjetaDestacada
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.Icon
+import androidx.annotation.DrawableRes
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.rememberCuerpoListo
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
 import androidx.compose.runtime.getValue
@@ -49,7 +61,6 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.comun.FranjaDeCopia
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.colorDe
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.BarraSuperior
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.BotonDePeligro
-import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.BotonPrincipal
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.BotonSecundario
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.DialogoDeConfirmar
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.IconoRedondo
@@ -104,34 +115,7 @@ fun ViajePantalla(estado: ViajeEstado, acciones: AccionesDeViaje, sacado: Sacado
             }
             if (estado.cargando || !listo) Cargando()
             if (!estado.cargando && listo && !estado.noSePudoLeer) {
-                Tarjeta {
-                    Column(Modifier.fillMaxWidth().padding(vertical = Tema.espacios.s).semantics(mergeDescendants = true) {}) {
-                        Text(estado.nombre, style = Tema.texto.grande, color = Tema.colores.tinta)
-                        Text(estado.fechas, style = Tema.texto.cuerpo, color = Tema.colores.apagado)
-                    }
-                    // en qué está el viaje; tocando se empieza, se cierra o se reabre
-                    if (soloLectura) {
-                        Text(estado.situacion, style = Tema.texto.etiqueta, color = Tema.colores.principal)
-                    } else {
-                        HorizontalDivider(color = Tema.colores.linea)
-                        FilaDeSeccion("🚦", stringResource(R.string.viaje_estado_titulo), estado.situacion, acciones.alVerEstado)
-                        HorizontalDivider(color = Tema.colores.linea)
-                    }
-                    // edita justo lo de arriba; lo puede corregir cualquiera de la familia
-                    if (!soloLectura) TextButton(acciones.alEditarPlan, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.plan_editar), style = Tema.texto.fuerte, color = Tema.colores.principal)
-                    }
-                }
-                Tarjeta {
-                    val porPagar = if (estado.fijosPorPagar > 0) pluralStringResource(R.plurals.viaje_por_pagar, estado.fijosPorPagar, estado.fijosPorPagar) else null
-                    FilaDeSeccion("💵", stringResource(R.string.fijos_titulo), porPagar, acciones.alVerFijos)
-                    HorizontalDivider(color = Tema.colores.linea)
-                    FilaDeSeccion("🏷️", stringResource(R.string.categorias_titulo), pluralStringResource(R.plurals.viaje_categorias, estado.categorias, estado.categorias), acciones.alVerCategorias)
-                    HorizontalDivider(color = Tema.colores.linea)
-                    FilaDeSeccion("⚡", stringResource(R.string.atajos_titulo), pluralStringResource(R.plurals.viaje_atajos, estado.atajos, estado.atajos), acciones.alVerAtajos)
-                    HorizontalDivider(color = Tema.colores.linea)
-                    FilaDeSeccion("⚙️", stringResource(R.string.ajustes_titulo), stringResource(R.string.ajustes_fila_detalle), acciones.alVerAjustes)
-                }
+                TarjetaDelViaje(estado, soloLectura, acciones.alVerEstado, acciones.alEditarPlan)
                 if (sacado != Sacado.NADA && !soloLectura) {
                     Text(
                         when (sacado) {
@@ -145,23 +129,7 @@ fun ViajePantalla(estado: ViajeEstado, acciones: AccionesDeViaje, sacado: Sacado
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
-                Tarjeta(titulo = stringResource(R.string.viaje_familia)) {
-                    Column(Modifier.fillMaxWidth()) {
-                        estado.integrantes.forEachIndexed { n, i ->
-                            if (!soloLectura && i.sinCelular && estado.integrantes.getOrNull(n - 1)?.sinCelular != true) {
-                                Text(stringResource(R.string.viaje_ya_no_estan), style = Tema.texto.etiqueta, color = Tema.colores.apagado, modifier = Modifier.padding(top = Tema.espacios.m).semantics { heading() })
-                            }
-                            // en la copia de un viaje del que ya no se es parte no se dice nada de los celulares
-                            FilaDeIntegrante(if (soloLectura) i.copy(celular = null, sinCelular = false) else i, if (soloLectura) SinFamilia.NADA else estado.sinFamilia, if (soloLectura) null else ({ preguntar = false; abierto = i.id }))
-                            if (n < estado.integrantes.lastIndex) HorizontalDivider(color = Tema.colores.linea)
-                        }
-                    }
-                    when {
-                        organiza && estado.lleno -> Text(stringResource(R.string.viaje_lleno), style = Tema.texto.chico, color = Tema.colores.apagado)
-                        organiza -> BotonPrincipal(stringResource(R.string.viaje_invitar), acciones.alInvitar, Modifier.fillMaxWidth())
-                        !soloLectura -> Text(stringResource(R.string.viaje_solo_organizador), style = Tema.texto.chico, color = Tema.colores.apagado)
-                    }
-                }
+                Familia(estado, organiza, soloLectura, acciones.alInvitar) { preguntar = false; abierto = it }
                 if (!soloLectura && estado.sinFamilia != SinFamilia.NADA && estado.sinFamilia != SinFamilia.PIDIENDO) {
                     val probando = estado.sinFamilia == SinFamilia.PROBANDO
                     Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
@@ -173,6 +141,16 @@ fun ViajePantalla(estado: ViajeEstado, acciones: AccionesDeViaje, sacado: Sacado
                             Text(stringResource(if (probando) R.string.viaje_probando else R.string.probar_de_nuevo), color = if (probando) Tema.colores.apagado else Tema.colores.principal)
                         }
                     }
+                }
+                Tarjeta {
+                    val porPagar = if (estado.fijosPorPagar > 0) pluralStringResource(R.plurals.viaje_por_pagar, estado.fijosPorPagar, estado.fijosPorPagar) else null
+                    FilaDeSeccion(R.drawable.ic_fijos, stringResource(R.string.fijos_titulo), porPagar, acciones.alVerFijos)
+                    HorizontalDivider(color = Tema.colores.linea)
+                    FilaDeSeccion(R.drawable.ic_categorias, stringResource(R.string.categorias_titulo), pluralStringResource(R.plurals.viaje_categorias, estado.categorias, estado.categorias), acciones.alVerCategorias)
+                    HorizontalDivider(color = Tema.colores.linea)
+                    FilaDeSeccion(R.drawable.ic_atajos, stringResource(R.string.atajos_titulo), pluralStringResource(R.plurals.viaje_atajos, estado.atajos, estado.atajos), acciones.alVerAtajos)
+                    HorizontalDivider(color = Tema.colores.linea)
+                    FilaDeSeccion(R.drawable.ic_ajustes, stringResource(R.string.ajustes_titulo), stringResource(R.string.ajustes_fila_detalle), acciones.alVerAjustes)
                 }
             }
         }
@@ -244,6 +222,100 @@ private fun explicacionDeSacar(i: IntegranteEnPantalla): String {
     return base + " " + stringResource(despues)
 }
 
+/** Qué viaje es, en qué está (tocando se empieza, se cierra o se reabre) y su plan. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TarjetaDelViaje(estado: ViajeEstado, soloLectura: Boolean, alVerEstado: () -> Unit, alEditarPlan: () -> Unit) {
+    val claro = Tema.colores.superficie
+    TarjetaDestacada {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.Center) {
+            Row(Modifier.align(Alignment.CenterVertically).background(claro.copy(alpha = 0.18f), RoundedCornerShape(14.dp)).padding(horizontal = 10.dp, vertical = 4.dp)) {
+                Text("●", style = Tema.texto.etiqueta, color = claro, modifier = Modifier.padding(end = 4.dp).clearAndSetSemantics {})
+                Text(estado.situacion, style = Tema.texto.etiqueta, color = claro)
+            }
+            if (!soloLectura) AccionClara(stringResource(R.string.viaje_estado_titulo), alVerEstado)
+        }
+        Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+            Text(estado.nombre, style = Tema.texto.grande, color = claro)
+            Text(estado.fechas, style = Tema.texto.cuerpo, color = claro)
+        }
+        // edita justo lo de arriba; lo puede corregir cualquiera de la familia
+        if (!soloLectura) AccionClara(stringResource(R.string.plan_editar), alEditarPlan)
+    }
+}
+
+@Composable
+private fun AccionClara(texto: String, alTocar: () -> Unit) =
+    Box(Modifier.heightIn(min = 48.dp).clip(Tema.formas.chip).clickable(role = Role.Button, onClick = alTocar), contentAlignment = Alignment.CenterStart) {
+        Row {
+            Text(texto, style = Tema.texto.fuerte, color = Tema.colores.superficie)
+            // la flecha es decorativa: el lector de pantalla no la lee
+            Text(" ›", style = Tema.texto.fuerte, color = Tema.colores.superficie, modifier = Modifier.clearAndSetSemantics {})
+        }
+    }
+
+private const val POR_FILA = 4
+
+/** La familia en horizontal (con letra grande, en lista); los que ya no tienen celular van aparte. */
+@Composable
+private fun Familia(estado: ViajeEstado, organiza: Boolean, soloLectura: Boolean, alInvitar: () -> Unit, alTocar: (String) -> Unit) {
+    // en la copia de un viaje del que ya no se es parte no se dice nada de los celulares
+    val todos = if (soloLectura) estado.integrantes.map { it.copy(celular = null, sinCelular = false) } else estado.integrantes
+    val sin = if (soloLectura) SinFamilia.NADA else estado.sinFamilia
+    val (fuera, dentro) = todos.partition { it.sinCelular }
+    val enLista = LocalDensity.current.fontScale >= 1.3f
+    Tarjeta(titulo = stringResource(R.string.viaje_familia)) {
+        if (enLista) {
+            dentro.forEachIndexed { n, i ->
+                FilaDeIntegrante(i, sin, if (soloLectura) null else ({ alTocar(i.id) }))
+                if (n < dentro.lastIndex) HorizontalDivider(color = Tema.colores.linea)
+            }
+        } else {
+            for (fila in dentro.chunked(POR_FILA)) {
+                Row(Modifier.fillMaxWidth().padding(vertical = Tema.espacios.xs), horizontalArrangement = Arrangement.spacedBy(Tema.espacios.xs)) {
+                    for (i in fila) Persona(i, sin, if (soloLectura) null else ({ alTocar(i.id) }), Modifier.weight(1f))
+                    // una segunda fila incompleta mantiene las columnas de la primera
+                    if (dentro.size > POR_FILA) repeat(POR_FILA - fila.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+        if (fuera.isNotEmpty()) {
+            Text(stringResource(R.string.viaje_ya_no_estan), style = Tema.texto.etiqueta, color = Tema.colores.apagado, modifier = Modifier.padding(top = Tema.espacios.m).semantics { heading() })
+            fuera.forEachIndexed { n, i ->
+                FilaDeIntegrante(i, sin, if (soloLectura) null else ({ alTocar(i.id) }))
+                if (n < fuera.lastIndex) HorizontalDivider(color = Tema.colores.linea)
+            }
+        }
+        when {
+            organiza && estado.lleno -> Text(stringResource(R.string.viaje_lleno), style = Tema.texto.chico, color = Tema.colores.apagado)
+            organiza -> BotonSecundario(stringResource(R.string.viaje_invitar), alInvitar, Modifier.fillMaxWidth().padding(top = Tema.espacios.s))
+            !soloLectura -> Text(stringResource(R.string.viaje_solo_organizador), style = Tema.texto.chico, color = Tema.colores.apagado)
+        }
+    }
+}
+
+@Composable
+private fun Persona(i: IntegranteEnPantalla, sin: SinFamilia, alTocar: (() -> Unit)?, modifier: Modifier) {
+    val c = i.celular
+    val tono = c?.let { colorDelTono(it.tono) } ?: Tema.colores.linea
+    Column(
+        modifier.clip(Tema.formas.campo)
+            .let { if (alTocar != null) it.clickable(role = Role.Button, onClick = alTocar) else it.semantics(mergeDescendants = true) {} }
+            .padding(horizontal = 2.dp, vertical = Tema.espacios.xs),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.border(3.dp, tono, CircleShape).padding(3.dp)) { IconoRedondo(i.emoji, colorDe(i.color), tamano = 50.dp) }
+        Text(i.apodo, style = Tema.texto.fuerte, color = Tema.colores.tinta, textAlign = TextAlign.Center)
+        if (i.organizador) Text(stringResource(R.string.viaje_organiza), style = Tema.texto.chico, color = Tema.colores.principal)
+        if (c != null) {
+            for (dato in listOf(c.nombre, c.visto).filter { it.isNotEmpty() }) Text(dato, style = Tema.texto.chico, color = Tema.colores.apagado, textAlign = TextAlign.Center)
+            Text(c.estado, style = Tema.texto.etiqueta, color = colorDelTono(c.tono), textAlign = TextAlign.Center)
+        } else if (sin == SinFamilia.SIN_CONEXION || sin == SinFamilia.FALLO) {
+            Text(stringResource(R.string.viaje_no_se_sabe), style = Tema.texto.chico, color = Tema.colores.apagado, textAlign = TextAlign.Center)
+        }
+    }
+}
+
 @Composable
 private fun FilaDeIntegrante(i: IntegranteEnPantalla, sin: SinFamilia, alTocar: (() -> Unit)?) {
     Row(
@@ -285,14 +357,14 @@ private fun Vista() = TemaCuaderno {
     )
 }
 
-/** Una entrada a otra pantalla del viaje, con un dato a la derecha. */
+/** Una entrada a otra pantalla del viaje, con un dato debajo. */
 @Composable
-private fun FilaDeSeccion(emoji: String, nombre: String, dato: String?, alTocar: () -> Unit) {
+private fun FilaDeSeccion(@DrawableRes icono: Int, nombre: String, dato: String?, alTocar: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = alTocar).semantics(mergeDescendants = true) {}.padding(vertical = Tema.espacios.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(emoji, style = Tema.texto.grande, modifier = Modifier.padding(end = Tema.espacios.m).clearAndSetSemantics {})
+        Icon(painterResource(icono), contentDescription = null, tint = Tema.colores.principal, modifier = Modifier.padding(end = Tema.espacios.m))
         Column(Modifier.weight(1f)) {
             Text(nombre, style = Tema.texto.fuerte, color = Tema.colores.tinta)
             dato?.let { Text(it, style = Tema.texto.aviso, color = Tema.colores.apagado) }

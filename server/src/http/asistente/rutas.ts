@@ -107,6 +107,8 @@ export function rutasDelAsistente(app: FastifyInstance, identidad: ServicioDeIde
     return persona;
   };
 
+  const viajesDe = (persona: string): ReadonlySet<string> => new Set(dep.personas.dispositivosActivosDe(persona).map((d) => d.tripId));
+
   app.put("/v1/asistente/persona", { onRequest: auth }, (request, reply) => {
     personaDelPedido(request);
     return reply.code(204).send();
@@ -119,7 +121,7 @@ export function rutasDelAsistente(app: FastifyInstance, identidad: ServicioDeIde
     const antes = request.query.antes === undefined ? null : Number(request.query.antes);
     try {
       const historial = await dep.cliente.historial(persona, antes, limite, cierreDe(reply));
-      return dep.propuestas === undefined ? historial : { ...historial, propuestas: dep.propuestas.deMensajes(persona, historial.mensajes.map((m) => m.id_cliente)) };
+      return dep.propuestas === undefined ? historial : { ...historial, propuestas: dep.propuestas.deMensajes(persona, historial.mensajes.map((m) => m.id_cliente), viajesDe(persona)) };
     } catch (e) {
       throw aErrorHttp(e, reply);
     }
@@ -156,7 +158,7 @@ export function rutasDelAsistente(app: FastifyInstance, identidad: ServicioDeIde
 
     const turno = dep.propuestas?.abrirTurno(persona, mensaje.id_cliente);
     // lo que se decidió sobre lo propuesto antes: el asistente lo sabe sin que haya que contestarle nada
-    mensaje = conLoDecidido(mensaje, dep.propuestas?.paraElAsistente(persona, mensaje.id_cliente) ?? []);
+    mensaje = conLoDecidido(mensaje, dep.propuestas?.paraElAsistente(persona, mensaje.id_cliente, viajesDe(persona)) ?? []);
 
     // si el celular se va mientras se espera al servicio, se deja de esperar; el servicio igual termina y guarda su respuesta
     const inicioDelPedido = dep.ahora();

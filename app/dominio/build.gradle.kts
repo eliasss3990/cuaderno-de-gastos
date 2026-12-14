@@ -22,6 +22,8 @@ val vectores = rootDir.parentFile.resolve("conformance")
 tasks.test {
     inputs.dir(vectores).withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("conformance.dir", vectores.path)
+    // una prueba recorre las fuentes de los otros módulos: también son entrada, o quedaría «al día» sin correr
+    listOf("android", "red", "datos").forEach { inputs.dir(rootDir.resolve("$it/src/main")).withPathSensitivity(PathSensitivity.RELATIVE) }
 }
 
 dependencies {

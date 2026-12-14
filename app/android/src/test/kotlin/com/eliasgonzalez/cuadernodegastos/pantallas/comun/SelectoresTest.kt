@@ -49,19 +49,6 @@ class SelectoresTest {
     }
 
     @Test
-    fun plegadoMuestraLosCuatroMasComunesElElegidoYOtrasFormas() {
-        compose.setContent { TemaCuaderno { SelectorDePago("TRANSFERENCIA", {}, plegado = true) } }
-        compose.onNodeWithText("Efectivo").assertExists()
-        compose.onNodeWithText("Pix").assertExists()
-        // el elegido se ve aunque esté entre las plegadas
-        compose.onNodeWithText("Transferencia o QR").assertExists()
-        compose.onNodeWithText("Otro").assertDoesNotExist()
-        compose.onNodeWithText("Otras formas").performClick()
-        compose.onNodeWithText("Otro").assertExists()
-        compose.onNodeWithText("Otras formas").assertDoesNotExist()
-    }
-
-    @Test
     fun aLoAnchoReparteLasMonedasEnUnaFilaYSiguenElegibles() {
         var elegida = ""
         val pyg = OpcionDeMoneda("PYG", "₲ Guaraní")

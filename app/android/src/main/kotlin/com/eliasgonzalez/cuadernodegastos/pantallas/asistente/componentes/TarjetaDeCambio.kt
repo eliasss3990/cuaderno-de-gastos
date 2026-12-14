@@ -1,6 +1,8 @@
 // El cambio propuesto, debajo de la respuesta que lo comenta: nada se guarda sin tocar Confirmar.
 package com.eliasgonzalez.cuadernodegastos.pantallas.asistente.componentes
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.EstiloDeBoton
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.BotonDeDialogo
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.buildAnnotatedString
@@ -21,8 +23,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import com.eliasgonzalez.cuadernodegastos.R
 import com.eliasgonzalez.cuadernodegastos.dominio.asistente.EstadoDePropuesta
+import com.eliasgonzalez.cuadernodegastos.dominio.asistente.TipoDePropuesta
 import com.eliasgonzalez.cuadernodegastos.pantallas.asistente.TarjetaArmada
-import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.ChipDeAccion
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.Tarjeta
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 
@@ -31,6 +33,7 @@ import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 fun TarjetaDeCambio(
     tarjeta: TarjetaArmada,
     estado: EstadoDePropuesta,
+    tipo: TipoDePropuesta,
     ocupada: Boolean,
     /** Por qué no se pudo, o null. */
     problema: Int?,
@@ -45,18 +48,26 @@ fun TarjetaDeCambio(
             }
             Renglon(stringResource(f.rotulo), if (f.antes == null) valor else "${f.antes} → $valor")
         }
-        for (aviso in tarjeta.avisos) Text(stringResource(aviso), style = Tema.texto.chico, color = Tema.colores.aviso)
+        for (aviso in tarjeta.avisos) Text(stringResource(aviso), style = Tema.texto.cuerpo, color = Tema.colores.aviso)
         if (problema != null) Text(stringResource(problema), style = Tema.texto.cuerpo, color = Tema.colores.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        if (ocupada) Text(stringResource(R.string.asistente_guardando), style = Tema.texto.cuerpo, color = Tema.colores.apagado, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         if (estado == EstadoDePropuesta.PENDIENTE) {
+            // con el gasto cambiado o el viaje cerrado, repetir da lo mismo: solo queda cancelar
+            val sinArreglo = problema == R.string.asistente_cambio_entretanto || problema == R.string.gasto_viaje_cerrado
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.m), verticalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
-                ChipDeAccion(stringResource(R.string.asistente_confirmar), alConfirmar, habilitado = !ocupada)
-                ChipDeAccion(stringResource(R.string.asistente_cancelar), alCancelar, habilitado = !ocupada)
+                BotonDeDialogo(stringResource(R.string.asistente_confirmar), alConfirmar, EstiloDeBoton.PRINCIPAL, habilitado = !ocupada && !sinArreglo)
+                BotonDeDialogo(stringResource(R.string.asistente_cancelar), alCancelar, habilitado = !ocupada)
             }
         } else {
             Text(
                 stringResource(
                     when (estado) {
-                        EstadoDePropuesta.CONFIRMADA -> R.string.asistente_guardado
+                        EstadoDePropuesta.CONFIRMADA -> when (tipo) {
+                            TipoDePropuesta.CARGAR -> R.string.asistente_guardado
+                            TipoDePropuesta.EDITAR -> R.string.asistente_cambios_guardados
+                            TipoDePropuesta.PAPELERA -> R.string.asistente_en_la_papelera
+                            TipoDePropuesta.RESTAURAR -> R.string.asistente_restaurado
+                        }
                         EstadoDePropuesta.CANCELADA -> R.string.asistente_cancelado
                         else -> R.string.asistente_descartado
                     },

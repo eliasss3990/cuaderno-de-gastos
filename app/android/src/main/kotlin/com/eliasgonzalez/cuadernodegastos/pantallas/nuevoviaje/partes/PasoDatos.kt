@@ -1,6 +1,7 @@
 // Paso 1 del nuevo viaje: nombre, fechas, monedas y cómo te ven los demás (apodo y emoji). La zona horaria se informa.
 package com.eliasgonzalez.cuadernodegastos.pantallas.nuevoviaje.partes
 
+import com.eliasgonzalez.cuadernodegastos.dominio.base.prefijo
 import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -131,10 +132,10 @@ fun PasoDatos(estado: NuevoViajeEstado, acciones: AccionesDeNuevoViaje, alEnfoca
     }
     // se informa (todavía no se cambia): como texto, no como un campo que parece tocable
     Text(stringResource(if (estado.editando) R.string.plan_horario else R.string.nuevo_horario, estado.ciudad), style = Tema.texto.cuerpo.copy(fontSize = 14.sp), color = Tema.colores.apagado)
-    Tarjeta(titulo = stringResource(R.string.nuevo_monedas), borde = if (error("monedas") != null) Tema.colores.error else Tema.colores.linea) {
+    Tarjeta(titulo = stringResource(R.string.nuevo_monedas), borde = if (error("monedas") != null) Tema.colores.error else androidx.compose.ui.graphics.Color.Transparent) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s), verticalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
             for (m in estado.monedas) {
-                ChipParaElegir("${m.moneda.simbolo} ${m.nombre}", m.elegida) { acciones.alCambiarMoneda(m.moneda.codigo) }
+                ChipParaElegir("${m.moneda.prefijo} ${m.nombre}", m.elegida) { acciones.alCambiarMoneda(m.moneda.codigo) }
             }
         }
         error("monedas")?.let { Text(it, style = Tema.texto.error, color = Tema.colores.error, modifier = Modifier.padding(top = Tema.espacios.s)) }

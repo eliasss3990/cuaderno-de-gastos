@@ -2,12 +2,21 @@
 // Las partes viven en `partes/`.
 package com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.anchoDeLectura
+import androidx.compose.ui.semantics.heading
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.border
+import androidx.compose.material3.HorizontalDivider
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.Tarjeta
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Opcion
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.FilaDeOpciones
+import com.eliasgonzalez.cuadernodegastos.dominio.base.prefijo
+import com.eliasgonzalez.cuadernodegastos.dominio.base.Prefijos
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.rememberCuerpoListo
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.METODOS_DE_PAGO
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.SelectorDeMoneda
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.SelectorDePago
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.opcionDeMoneda
 import com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto.partes.Comprobantes
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -47,11 +56,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.DialogoDeConfirmar
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -103,7 +108,6 @@ import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.BotonPrincipal
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.campos.CampoDeTexto
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.campos.separacionDeCampos
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.ChipDeAccion
-import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.ChipDeOpcion
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.Formatos
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 import com.eliasgonzalez.cuadernodegastos.ui.tema.TemaCuaderno
@@ -124,7 +128,6 @@ data class AccionesDeCargarGasto(
     val alCambiarAlias: (String) -> Unit = {},
     val alCambiarNota: (String) -> Unit = {},
     val alElegirDia: (String) -> Unit = {},
-    val alMostrarMas: () -> Unit = {},
     val alElegirComprobante: (android.net.Uri, java.io.File?) -> Unit = { _, _ -> },
     val alQuitarComprobante: (String) -> Unit = {},
     val alDeshacerQuitar: () -> Unit = {},
@@ -136,7 +139,7 @@ data class AccionesDeCargarGasto(
 
 private val tamanoDelMonto = 44.sp
 private val altoDelMonto = 60.dp
-private val altoDelAviso = 48.dp
+private val altoDelAviso = 36.dp
 // apilado el teclado mide ~312 dp: con menos de 600 dp de alto no queda lugar para el formulario
 private const val ALTO_MINIMO_PARA_APILAR_EL_TECLADO = 600
 private val ANCHO_DEL_TECLADO_AL_LADO = 340.dp
@@ -210,7 +213,7 @@ fun CargarGastoPantalla(estado: CargarGastoEstado, acciones: AccionesDeCargarGas
             val categoria = estado.categorias.takeIf { it.size > 1 }?.firstOrNull { it.id == estado.categoria }?.nombre
             val pago = METODOS_DE_PAGO.firstOrNull { it.codigo == estado.metodo }?.texto
             Text(
-                listOfNotNull("${moneda?.simbolo.orEmpty()} ${estado.montoTexto}", categoria, pago).joinToString(" · "),
+                listOfNotNull("${moneda?.prefijo.orEmpty()} ${estado.montoTexto}", categoria, pago).joinToString(" · "),
                 style = Tema.texto.fuerte, color = Tema.colores.tinta, maxLines = 1,
                 modifier = Modifier.fillMaxWidth().background(Tema.colores.principalSuave).padding(horizontal = Tema.espacios.l, vertical = Tema.espacios.s),
             )
@@ -227,55 +230,47 @@ fun CargarGastoPantalla(estado: CargarGastoEstado, acciones: AccionesDeCargarGas
                     Modifier.fillMaxWidth().weight(1f).verticalScroll(desplazamiento).wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l),
                     verticalArrangement = Arrangement.spacedBy(separacionDeCampos),
                 ) {
-                    SelectorDeMoneda(estado.monedas.map(::opcionDeMoneda), estado.moneda, acciones.alElegirMoneda, aLoAncho = true)
-                    Monto(estado, moneda, activo = montoActivo && !tecladoDelSistema, Modifier.onGloballyPositioned { finDelMonto = it.positionInParent().y.toInt() + it.size.height }) {
+                    Monto(estado, moneda, activo = montoActivo && !tecladoDelSistema, acciones.alElegirMoneda, Modifier.onGloballyPositioned { finDelMonto = it.positionInParent().y.toInt() + it.size.height }) {
                         foco.clearFocus(); montoActivo = true
                     }
-                    // con una sola categoría ("Otro") no hay nada que elegir: la sección no se muestra
-                    if (estado.categorias.size > 1) {
-                        Text(stringResource(R.string.gasto_categoria), style = Tema.texto.etiqueta, color = Tema.colores.etiqueta, modifier = Modifier.padding(top = Tema.espacios.s))
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
-                            for (c in estado.categorias) ChipDeOpcion(c.nombre, c.id == estado.categoria, { alElegirOtroDato(); acciones.alElegirCategoria(c.id) }, emoji = c.emoji.ifBlank { null })
-                        }
-                    }
-                    Text(stringResource(R.string.gasto_pago), style = Tema.texto.etiqueta, color = Tema.colores.etiqueta, modifier = Modifier.padding(top = Tema.espacios.s))
-                    SelectorDePago(estado.metodo, { alElegirOtroDato(); acciones.alElegirMetodo(it) }, plegado = true)
                     // al escribir el lugar, que el campo y sus sugerencias queden arriba del botón (el teclado del sistema achica la pantalla)
                     Column(Modifier.bringIntoViewRequester(lugarALaVista), verticalArrangement = Arrangement.spacedBy(separacionDeCampos)) {
                         CampoDeTexto(stringResource(R.string.gasto_lugar), estado.lugar, acciones.alCambiarLugar, ayuda = stringResource(R.string.gasto_lugar_ayuda), mayusculas = true, accion = ImeAction.Done, largoMaximo = CORTO,
                             seguirAlTeclado = false,
                             alEnfocar = { alcance.launch { withTimeoutOrNull(1200) { snapshotFlow { desplazamiento.maxValue }.collect { lugarALaVista.bringIntoView() } } } },
                         )
-                        // las sugerencias quedan quietas al usarlas (no desaparecen bajo el dedo)
+                        // sin escribir, los de los últimos gastos; escribiendo se busca entre los usados. Quietas al usarlas
                         val escrito = sinTildes(estado.lugar.trim())
-                        val sugeridos = estado.sugerenciasDeLugar.filter { (escrito.isEmpty() || sinTildes(it).contains(escrito)) && sinTildes(it) != escrito }
+                        val sugeridos = if (escrito.isEmpty()) estado.lugaresRecientes else estado.sugerenciasDeLugar.filter { sinTildes(it).contains(escrito) && sinTildes(it) != escrito }
                         if (sugeridos.isNotEmpty()) {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) { for (s in sugeridos) ChipDeAccion(s, { acciones.alCambiarLugar(s); foco.clearFocus() }) }
                         }
                     }
-                    // a la vista (no escondido en «Más datos»): la familia tiene que encontrarlo
-                    if (!estado.editando) Comprobantes(estado, acciones)
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = { montoActivo = estado.mostrarMas && montoActivo; acciones.alMostrarMas() })
-                            .padding(horizontal = Tema.espacios.s),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        val rotulo = when {
-                            estado.mostrarMas -> stringResource(R.string.gasto_menos_datos)
-                            // con otro día elegido, se ve aunque la sección esté cerrada
-                            // el día manda (si no es hoy y no se ve, el gasto parece de hoy); después lo escrito
-                            estado.diaImputado != estado.diaPropuesto -> stringResource(R.string.gasto_mas_datos_dia, Formatos.fechaLarga(estado.diaImputado))
-                            estado.concepto.isNotBlank() -> stringResource(R.string.gasto_mas_datos_con, estado.concepto.trim())
-                            estado.conTarjeta -> stringResource(R.string.gasto_mas_datos_tarjeta)
-                            else -> stringResource(R.string.gasto_mas_datos)
-                        }
-                        Text(rotulo, style = Tema.texto.cuerpo.copy(fontWeight = FontWeight.SemiBold), color = Tema.colores.principal, modifier = Modifier.weight(1f))
-                        Icon(if (estado.mostrarMas) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = Tema.colores.principal)
+                    CampoDeTexto(stringResource(R.string.gasto_concepto), estado.concepto, acciones.alCambiarConcepto, ayuda = stringResource(R.string.gasto_concepto_ayuda), accion = ImeAction.Done, largoMaximo = CORTO)
+                    // con una sola categoría ("Otro") no hay nada que elegir: la sección no se muestra
+                    if (estado.categorias.size > 1) {
+                        Text(stringResource(R.string.gasto_categoria), style = Tema.texto.etiqueta, color = Tema.colores.etiqueta)
+                        FilaDeOpciones(estado.categorias.map { Opcion(it.id, it.nombre, it.emoji.ifBlank { null }) }, estado.categoria, { alElegirOtroDato(); acciones.alElegirCategoria(it) })
                     }
-                    if (estado.mostrarMas) MasDatos(estado, acciones)
+                    Text(stringResource(R.string.gasto_pago), style = Tema.texto.etiqueta, color = Tema.colores.etiqueta)
+                    FilaDeOpciones(METODOS_DE_PAGO.map { Opcion(it.codigo, it.texto) }, estado.metodo, { alElegirOtroDato(); acciones.alElegirMetodo(it) }, desmarcable = true)
+                    if (estado.conTarjeta) {
+                        CampoDeTexto(stringResource(R.string.gasto_alias), estado.alias, acciones.alCambiarAlias, ayuda = stringResource(R.string.gasto_alias_ayuda), mayusculas = true, accion = ImeAction.Done, largoMaximo = CORTO)
+                        // las tarjetas ya usadas, para no escribirlas de nuevo
+                        if (estado.sugerenciasDeAlias.isNotEmpty()) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) { for (a in estado.sugerenciasDeAlias) ChipDeAccion(a, { acciones.alCambiarAlias(a) }) }
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth().padding(top = Tema.espacios.s), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.gasto_mas_datos), style = Tema.texto.etiqueta, color = Tema.colores.etiqueta, modifier = Modifier.semantics { heading() })
+                        HorizontalDivider(Modifier.weight(1f).padding(start = Tema.espacios.m), color = Tema.colores.linea)
+                    }
+                    if (!estado.editando) Tarjeta { Comprobantes(estado, acciones) }
+                    MasDatos(estado, acciones)
+                    Spacer(Modifier.height(Tema.espacios.s))
                 }
                 // el aviso y guardar quedan fijos arriba del teclado: se ven sin desplazar
-                Column(Modifier.padding(horizontal = Tema.espacios.l, vertical = Tema.espacios.s), verticalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
+                Column(Modifier.anchoDeLectura().padding(horizontal = Tema.espacios.l, vertical = Tema.espacios.s), verticalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
                     estado.mensaje?.let {
                         Text(stringResource(it), style = Tema.texto.aviso, color = Tema.colores.error, modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite })
                     }
@@ -289,6 +284,7 @@ fun CargarGastoPantalla(estado: CargarGastoEstado, acciones: AccionesDeCargarGas
                         },
                         // editando sin cambios queda apagado (no hay nada que guardar)
                         habilitado = (!estado.editando || estado.hayCambios) && estado.comprobantes.none { it.preparando }, accion = estado.accion, textoEnCurso = stringResource(R.string.gasto_guardando),
+                        color = Tema.colores.acento,
                     )
                 }
                 if (!alLado) {
@@ -312,8 +308,8 @@ fun CargarGastoPantalla(estado: CargarGastoEstado, acciones: AccionesDeCargarGas
 }
 
 @Composable
-private fun Monto(estado: CargarGastoEstado, moneda: Moneda?, activo: Boolean, modifier: Modifier = Modifier, alTocar: () -> Unit) {
-    val simbolo = moneda?.simbolo.orEmpty()
+private fun Monto(estado: CargarGastoEstado, moneda: Moneda?, activo: Boolean, alElegirMoneda: (String) -> Unit, modifier: Modifier = Modifier, alTocar: () -> Unit) {
+    val simbolo = moneda?.prefijo.orEmpty()
     val vacio = estado.montoTexto.isEmpty()
     val error = estado.errorDelMonto?.let { stringResource(it) }
     val avisoDelTope = when (estado.avisoDelTope) {
@@ -329,13 +325,24 @@ private fun Monto(estado: CargarGastoEstado, moneda: Moneda?, activo: Boolean, m
     ).joinToString(" ") { p -> p.removePrefix("⚠").trim().let { t -> if (t.endsWith(".") || t.endsWith("?")) t else "$t." } }
     val soloElMonto = stringResource(R.string.gasto_monto) + ": " + (if (vacio) stringResource(R.string.gasto_monto_ayuda) else "$simbolo ${estado.montoTexto}")
     // vacío muestra 0 (en gris, el primer número lo reemplaza)
-    val texto = if (vacio) "$simbolo 0" else "$simbolo ${estado.montoTexto}"
+    val texto = if (vacio) "0" else estado.montoTexto
+    val borde = when {
+        error != null -> Tema.colores.error
+        activo -> Tema.colores.acento
+        else -> Color.Transparent
+    }
+    // con letra grande las monedas van arriba: al lado, un monto largo no entra
+    val apilado = LocalDensity.current.fontScale >= LETRA_GRANDE
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClickLabel = stringResource(R.string.gasto_editar_monto), onClick = alTocar)
-            .padding(vertical = Tema.espacios.xs)
-            .semantics(mergeDescendants = true) { contentDescription = leido },
-        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier.fillMaxWidth().background(Tema.colores.superficie, Tema.formas.tarjeta).border(2.dp, borde, Tema.formas.tarjeta).clip(Tema.formas.tarjeta)
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.gasto_editar_monto), onClick = alTocar)
+            .semantics(mergeDescendants = true) { contentDescription = leido }.padding(Tema.espacios.m),
+        horizontalAlignment = Alignment.End,
     ) {
+        if (apilado) Box(Modifier.align(Alignment.Start)) { MonedaDelMonto(estado, alElegirMoneda) }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (!apilado) MonedaDelMonto(estado, alElegirMoneda)
+        Column(Modifier.weight(1f).padding(start = Tema.espacios.m, end = Tema.espacios.s), horizontalAlignment = Alignment.End) {
         Text(stringResource(R.string.gasto_monto), style = Tema.texto.etiqueta, color = Tema.colores.etiqueta)
         // al teclear se anuncia solo el monto; los avisos, cuando cambian
         Box(Modifier.size(0.dp).semantics { contentDescription = soloElMonto; liveRegion = LiveRegionMode.Polite })
@@ -346,24 +353,26 @@ private fun Monto(estado: CargarGastoEstado, moneda: Moneda?, activo: Boolean, m
         // el número usa todo el ancho (la letra que se ajusta no informa su ancho intrínseco: medirlo así lo dejaba en 0)
         val densidad = LocalDensity.current
         var anchoDelNumero by remember { mutableStateOf(0.dp) }
-        Column(Modifier.fillMaxWidth().heightIn(min = altoDelMonto), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+        Column(Modifier.fillMaxWidth().heightIn(min = altoDelMonto), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.Bottom) {
             // un monto largo achica la letra solo lo que hace falta para entrar en el ancho
             BasicText(
                 texto, maxLines = 1, softWrap = false, modifier = Modifier.fillMaxWidth(),
-                style = TextStyle(fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, color = if (vacio) Tema.colores.ayuda else Tema.colores.tinta),
+                style = TextStyle(fontWeight = FontWeight.Bold, textAlign = TextAlign.End, color = if (vacio) Tema.colores.ayuda else Tema.colores.tinta),
                 autoSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = tamanoDelMonto),
                 onTextLayout = { r -> anchoDelNumero = with(densidad) { (r.getLineRight(0) - r.getLineLeft(0)).toDp() } },
             )
             // la raya dice dónde escribe el teclado (del ancho del número): se ve mientras está abierto (roja con error)
-            Box(Modifier.width(maxOf(anchoDelNumero, 72.dp)).height(3.dp).testTag("raya-del-monto").background(if (error != null) Tema.colores.error else if (activo) Tema.colores.acento else Color.Transparent))
+            Box(Modifier.width(maxOf(anchoDelNumero, 48.dp)).height(3.dp).testTag("raya-del-monto").background(if (error != null) Tema.colores.error else if (activo) Tema.colores.acento else Color.Transparent))
+        }
+        }
         }
         // un solo texto debajo: el error, la ayuda para empezar o cómo volver a editar
         // un renglón de dos líneas reservado para el aviso: que aparezca o se vaya no mueve lo de abajo
-        Box(Modifier.heightIn(min = altoDelAviso), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.fillMaxWidth().heightIn(min = altoDelAviso), contentAlignment = Alignment.TopEnd) {
         when {
-            estado.centavosQuitados != null && error == null -> Text(stringResource(R.string.gasto_centavos_quitados, (estado.nombresDeMoneda[estado.moneda] ?: estado.moneda).lowercase(), "$simbolo ${estado.montoTexto}"), style = Tema.texto.chico.copy(fontSize = 14.sp), color = Tema.colores.etiqueta, textAlign = TextAlign.Center, modifier = Modifier.padding(top = Tema.espacios.xs))
+            estado.centavosQuitados != null && error == null -> Text(stringResource(R.string.gasto_centavos_quitados, (estado.nombresDeMoneda[estado.moneda] ?: estado.moneda).lowercase(), "$simbolo ${estado.montoTexto}"), style = Tema.texto.chico.copy(fontSize = 14.sp), color = Tema.colores.etiqueta, textAlign = TextAlign.End, modifier = Modifier.padding(top = Tema.espacios.xs))
             // el aviso del tope (ya pasado o pasa con este gasto): se avisa en rojo mientras se escribe, sin bloquear el guardado
-            avisoDelTope != null && error == null -> Text(avisoDelTope, style = Tema.texto.error.copy(fontWeight = FontWeight.SemiBold), color = Tema.colores.error, textAlign = TextAlign.Center, modifier = Modifier.padding(top = Tema.espacios.xs))
+            avisoDelTope != null && error == null -> Text(avisoDelTope, style = Tema.texto.error.copy(fontWeight = FontWeight.SemiBold), color = Tema.colores.error, textAlign = TextAlign.End, modifier = Modifier.padding(top = Tema.espacios.xs))
             error != null -> Text(error, style = Tema.texto.error, color = Tema.colores.error, modifier = Modifier.padding(top = Tema.espacios.xs))
             !activo -> Text(stringResource(if (vacio) R.string.gasto_tocar_para_escribir else R.string.gasto_tocar_para_editar), style = Tema.texto.chico.copy(fontSize = 14.sp), color = Tema.colores.apagado, modifier = Modifier.padding(top = Tema.espacios.xs))
             vacio -> Text(stringResource(R.string.gasto_monto_ayuda), style = Tema.texto.chico.copy(fontSize = 14.sp), color = Tema.colores.ayuda, modifier = Modifier.padding(top = Tema.espacios.xs))
@@ -378,6 +387,30 @@ private fun Monto(estado: CargarGastoEstado, moneda: Moneda?, activo: Boolean, m
     }
 }
 
+/** Las monedas, con su símbolo, dentro de la tarjeta del monto; el lector de pantalla dice el nombre. */
+@Composable
+private fun MonedaDelMonto(estado: CargarGastoEstado, alElegir: (String) -> Unit) {
+    if (estado.monedas.size < 2) {
+        estado.monedas.firstOrNull()?.let { Text(it.prefijo, style = Tema.texto.grande, color = Tema.colores.apagado) }
+        return
+    }
+    val pista = RoundedCornerShape(20.dp)
+    val enColumna = estado.monedas.size > 2
+    val una: @Composable (Moneda) -> Unit = { m ->
+        val elegida = m.codigo == estado.moneda
+        val nombre = opcionDeMoneda(m).texto
+        Box(
+            Modifier.widthIn(min = 52.dp).heightIn(min = 48.dp).clip(pista).background(if (elegida) Tema.colores.tinta else Color.Transparent)
+                .selectable(selected = elegida, role = Role.RadioButton, onClick = { alElegir(m.codigo) }).semantics { contentDescription = nombre }.padding(horizontal = Tema.espacios.s),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(m.prefijo, style = Tema.texto.monto, color = if (elegida) Tema.colores.superficie else Tema.colores.apagado, modifier = Modifier.clearAndSetSemantics {})
+        }
+    }
+    val base = Modifier.background(Tema.colores.pista, pista).padding(3.dp).selectableGroup()
+    if (enColumna) Column(base) { estado.monedas.forEach { una(it) } } else Row(base) { estado.monedas.forEach { una(it) } }
+}
+
 /** Para comparar lo escrito con las sugerencias sin mayúsculas ni tildes. */
 private fun sinTildes(t: String) = java.text.Normalizer.normalize(t.lowercase(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}"), "")
 
@@ -386,7 +419,7 @@ private fun sinTildes(t: String) = java.text.Normalizer.normalize(t.lowercase(),
 private fun Vista() = TemaCuaderno {
     CargarGastoPantalla(
         CargarGastoEstado(
-            cargando = false, monedas = listOf(Moneda("PYG", 0, "₲"), Moneda("BRL", 2, "R$")), nombresDeMoneda = mapOf("PYG" to "Guaraní", "BRL" to "Real"),
+            cargando = false, monedas = listOf(Moneda("PYG", 0, Prefijos.de("PYG")), Moneda("BRL", 2, Prefijos.de("BRL"))), nombresDeMoneda = mapOf("PYG" to "Guaraní", "BRL" to "Real"),
             moneda = "BRL", montoTexto = "137,50", categorias = listOf(OpcionDeCategoria("c1", "Comida", "🍽️"), OpcionDeCategoria("otro", "Otro", "📦")), categoria = "c1",
             diaImputado = "2027-02-18", hoy = "2027-02-18",
         ),

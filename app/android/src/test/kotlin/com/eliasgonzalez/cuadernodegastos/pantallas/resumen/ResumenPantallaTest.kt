@@ -55,20 +55,23 @@ class ResumenPantallaTest {
     @Test
     fun seMuestraLaMonedaInicialYSeCambiaConSuBoton() {
         var moneda by mutableStateOf<String?>(null)
-        compose.setContent { TemaCuaderno { ResumenPantalla(estado, moneda, AccionesDeResumen(alElegirMoneda = { moneda = it })) } }
+        var vista by mutableStateOf(0)
+        compose.setContent { TemaCuaderno { ResumenPantalla(estado, moneda, AccionesDeResumen(alElegirMoneda = { moneda = it }, alElegirVista = { vista = it }), pestana = 1, vista = vista) } }
         compose.onRoot().captureRoboImage("build/capturas/resumen.png")
         bajarHasta("Por categoría · Guaraníes")
         compose.onRoot().captureRoboImage("build/capturas/resumen-por-dia.png")
         bajarHasta("R$ Reales")
         compose.onNodeWithText("R$ Reales").performClick()
         assertEquals("BRL", moneda)
+        bajarHasta("Quién")
+        compose.onNodeWithText("Quién").performClick()
         bajarHasta("Quién lo anotó · Reales")
         compose.onRoot().captureRoboImage("build/capturas/resumen-final.png")
     }
 
     @Test
     fun seVenSieteDiasYSePuedenVerTodos() {
-        compose.setContent { TemaCuaderno { ResumenPantalla(estado, "PYG", AccionesDeResumen()) } }
+        compose.setContent { TemaCuaderno { ResumenPantalla(estado, "PYG", AccionesDeResumen(), pestana = 1) } }
         bajarHasta("Ver todos los días")
         compose.onNodeWithText("Día 10 feb").assertDoesNotExist()
         compose.onNodeWithText("Ver todos los días").performClick()
@@ -83,7 +86,7 @@ class ResumenPantallaTest {
     @Config(qualifiers = "w360dp-h640dp-xxhdpi")
     fun conLetraGrande() {
         org.robolectric.RuntimeEnvironment.setFontScale(2f)
-        compose.setContent { TemaCuaderno { ResumenPantalla(estado, "BRL", AccionesDeResumen()) } }
+        compose.setContent { TemaCuaderno { ResumenPantalla(estado, "BRL", AccionesDeResumen(), pestana = 1, vista = 3) } }
         compose.onRoot().captureRoboImage("build/capturas/resumen-letra-200.png")
         bajarHasta("Cómo pagaron durante el viaje")
         compose.onRoot().captureRoboImage("build/capturas/resumen-pagos-letra-200.png")
@@ -95,7 +98,7 @@ class ResumenPantallaTest {
     @Config(qualifiers = "w360dp-h640dp-xxhdpi")
     fun pagosEnAnchoAngostoConLetraAlgoMayor() {
         org.robolectric.RuntimeEnvironment.setFontScale(1.15f)
-        compose.setContent { TemaCuaderno { ResumenPantalla(estado, "BRL", AccionesDeResumen()) } }
+        compose.setContent { TemaCuaderno { ResumenPantalla(estado, "BRL", AccionesDeResumen(), pestana = 1, vista = 3) } }
         bajarHasta("Cómo pagaron durante el viaje")
         bajarHasta("Durante el viaje")
         compose.onRoot().captureRoboImage("build/capturas/resumen-pagos-angosto.png")
@@ -111,8 +114,24 @@ class ResumenPantallaTest {
         compose.setContent { TemaCuaderno { ResumenPantalla(sin, null, AccionesDeResumen(alIrA = { ida = it })) } }
         compose.onNodeWithText("Total del viaje").assertExists()
         compose.onNodeWithText("Cuánto llevan del tope").assertDoesNotExist()
-        compose.onNodeWithText("Todavía no hay gastos en reales durante el viaje.").assertExists()
         compose.onNodeWithText("Gastos").performClick()
         assertEquals(1, ida)
+    }
+
+    @Test
+    fun sinGastosDeLaMonedaEnQueSeVaLoDiceYSigueOfreciendoLasVistas() {
+        val sin = estado.copy(detalles = listOf(detalle("BRL", "Reales").copy(vacio = "Todavía no hay gastos en reales durante el viaje.")))
+        compose.setContent { TemaCuaderno { ResumenPantalla(sin, null, AccionesDeResumen(), pestana = 1) } }
+        compose.onNodeWithText("Todavía no hay gastos en reales durante el viaje.").assertExists()
+        compose.onNodeWithText("Lugar").assertExists()
+    }
+
+    @Test
+    fun laVistaDePagoSinPagosNoQuedaEnBlancoYLaDeLugarNoHablaSoloDelViaje() {
+        var vista by mutableStateOf(3)
+        compose.setContent { TemaCuaderno { ResumenPantalla(estado.copy(pagos = emptyList()), null, AccionesDeResumen(), pestana = 1, vista = vista) } }
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Todavía no hay gastos para mostrar acá."))
+        vista = 1
+        compose.onNodeWithText("Durante el viaje").assertDoesNotExist()
     }
 }

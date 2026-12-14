@@ -12,8 +12,8 @@ import kotlinx.serialization.json.JsonPrimitive
 data class BorradorDeAtajo(val nombre: String, val montoMinor: Long, val moneda: String, val categoriaId: String, val metodoPago: String?, val lugar: String?)
 
 object CargaDeAtajos {
-    /** Cuántos atajos puede haber en un viaje (el servidor rechaza el séptimo). */
-    const val MAXIMO = 6
+    /** Cuántos atajos puede haber en un viaje (el servidor rechaza el séptimo (la app ofrece menos: ver MAXIMO)). */
+    const val MAXIMO = 3
 
     const val LARGO_DEL_NOMBRE = 100
 

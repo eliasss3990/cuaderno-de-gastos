@@ -33,6 +33,8 @@ data class CargarGastoEstado(
     val metodo: String? = null,
     val lugar: String = "",
     val sugerenciasDeLugar: List<String> = emptyList(),
+    /** Los de los últimos gastos: lo que se ofrece antes de escribir nada. */
+    val lugaresRecientes: List<String> = emptyList(),
     val concepto: String = "",
     val alias: String = "",
     val sugerenciasDeAlias: List<String> = emptyList(),
@@ -44,7 +46,6 @@ data class CargarGastoEstado(
     val diaPropuesto: String = "",
     /** El último día del viaje, o null sin fecha de fin: el calendario no deja pasarse. */
     val finDelViaje: String? = null,
-    val mostrarMas: Boolean = false,
     val enviando: Boolean = false,
     /** Recurso del error del monto, o null. */
     val errorDelMonto: Int? = null,

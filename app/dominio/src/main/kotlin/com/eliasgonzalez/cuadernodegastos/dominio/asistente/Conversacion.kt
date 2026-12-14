@@ -34,6 +34,8 @@ enum class FallaDelChat(val reintentable: Boolean) {
             "no_reintentable" -> NO_REINTENTABLE
             "persona_distinta" -> OTRA_PERSONA
             "asistente_deshabilitado" -> DESHABILITADO
+            // decidir sobre lo que ya no espera: repetirlo no cambia nada
+            "propuesta_no_existe", "propuesta_ya_decidida" -> NO_REINTENTABLE
             else -> INESPERADA
         }
     }
@@ -139,9 +141,11 @@ data class Conversacion(
         val limpio = texto.trim()
         if (!puedeEnviar || limpio.isEmpty() || limpio.length > MAX_TEXTO) return this
         // un mensaje nuevo descarta lo que esperaba confirmación
-        val descartadas = propuestas.map { if (it.estado == EstadoDePropuesta.PENDIENTE) it.copy(estado = EstadoDePropuesta.DESCARTADA) else it }
-        return copy(burbujas = burbujas + Burbuja(Rol.PERSONA, idCliente, limpio), pendiente = Pendiente(idCliente, limpio), respondiendo = true, actividad = null, falla = null, propuestas = descartadas)
+        return copy(burbujas = burbujas + Burbuja(Rol.PERSONA, idCliente, limpio), pendiente = Pendiente(idCliente, limpio), respondiendo = true, actividad = null, falla = null, propuestas = descartadas())
     }
+
+    private fun descartadas(salvo: String? = null): List<Propuesta> =
+        propuestas.map { if (it.estado == EstadoDePropuesta.PENDIENTE && it.id != salvo) it.copy(estado = EstadoDePropuesta.DESCARTADA) else it }
 
     /** Se vuelve a mandar lo que quedó sin respuesta: lo que llegó a medias se descarta porque viene de nuevo entero. */
     fun reintentar(): Conversacion {
@@ -161,7 +165,8 @@ data class Conversacion(
                 copy(burbujas = con, actividad = null)
             }
             is EventoDelChat.Herramienta -> copy(actividad = Actividad.de(evento.nombre))
-            is EventoDelChat.Propone -> copy(propuestas = sumar(propuestas, listOf(evento.propuesta)))
+            // de a una: la nueva reemplaza a la que esperaba, como en el servidor
+            is EventoDelChat.Propone -> copy(propuestas = sumar(descartadas(salvo = evento.propuesta.id), listOf(evento.propuesta)))
             is EventoDelChat.Fin -> copy(respondiendo = false, pendiente = null, actividad = null, falla = null)
             is EventoDelChat.Error -> alFallar(evento.falla)
         }

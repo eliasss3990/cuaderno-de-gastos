@@ -1,5 +1,6 @@
 package com.eliasgonzalez.cuadernodegastos.pantallas.hoy
 
+import androidx.compose.ui.test.assertIsDisplayed
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.Espera
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.click
@@ -40,8 +41,8 @@ class HoyPantallaTest {
         fecha = "HOY · JUEVES 18 DE FEBRERO",
         dia = "día 4 de 14",
         totales = listOf(
-            TotalEnPantalla("Guaraníes", "PYG", "₲ 250.000", "Para hoy: ₲ 290.000", 86, Nivel.CERCA),
-            TotalEnPantalla("Reales", "BRL", "R$ 150,40", "Para hoy: R$ 200,00", 75, Nivel.BIEN),
+            TotalEnPantalla("Guaraníes", "PYG", "₲ 250.000", "Para hoy: ₲ 290.000", 86, Nivel.CERCA, queda = "₲ 40.000", deCuanto = "de ₲ 290.000"),
+            TotalEnPantalla("Reales", "BRL", "R$ 150,40", "Para hoy: R$ 200,00", 75, Nivel.BIEN, queda = "R$ 49,60", deCuanto = "de R$ 200,00"),
         ),
         gastos = listOf(
             GastoEnPantalla("1", "🍽️", "#FDE3D3", "Almuerzo en familia", "Restaurante Do Porto · Crédito", "🦁 Papá · 13:48", "R$ 137,50", "BRL", false),
@@ -62,6 +63,45 @@ class HoyPantallaTest {
         compose.onNodeWithText("Sin enviar", useUnmergedTree = true).assertExists()
         compose.onNodeWithText("＋  Cargar gasto").performClick()
         assertEquals(1, cargar)
+    }
+
+    @Test
+    fun sinTopeNiDatosNoSalenLasTarjetasNiLasFichas() {
+        val sinTope = dia.copy(gastos = emptyList(), totales = dia.totales.map { it.copy(previsto = null, porcentaje = null, queda = null, deCuanto = null) })
+        compose.setContent { TemaCuaderno { HoyPantalla(sinTope, AccionesDeHoy()) } }
+        for (texto in listOf("Hoy pueden gastar", "Del viaje quedan", "Efectivo")) compose.onNodeWithText(texto).assertDoesNotExist()
+        compose.onNodeWithText("Por pagar", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun lasFichasYVerTodosLlevanASuLugar() {
+        var fijos = 0
+        var pestana = 0
+        val e = dia.copy(efectivo = listOf(SaldoEnPantalla("PYG", "₲ 850.000")), porPagar = PorPagarEnPantalla(2, listOf("₲ 2.760.000")))
+        compose.setContent { TemaCuaderno { HoyPantalla(e, AccionesDeHoy(alVerFijos = { fijos++ }, alIrA = { pestana = it })) } }
+        compose.onNodeWithText("₲ 850.000").assertExists()
+        compose.onNodeWithText("Por pagar · 2").performClick()
+        compose.onNodeWithText("Ver todos").performClick()
+        assertEquals(1 to 1, fijos to pestana)
+    }
+
+    @Test
+    fun hoyMuestraComoMuchoTresAtajos() {
+        val e = dia.copy(atajos = (1..5).map { AtajoEnPantalla("$it", "Atajo $it", "₲ $it", "☕") })
+        compose.setContent { TemaCuaderno { HoyPantalla(e, AccionesDeHoy()) } }
+        compose.onNodeWithText("☕ Atajo 3", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("☕ Atajo 4", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w1007dp-h601dp-land-mdpi")
+    fun enTabletApaisadaSeVenLosGastosSinBajar() {
+        val e = dia.copy(efectivo = listOf(SaldoEnPantalla("PYG", "₲ 850.000")), atajos = listOf(AtajoEnPantalla("1", "Peaje", "R$ 12,90", "🛣️")))
+        compose.setContent { TemaCuaderno { HoyPantalla(e, AccionesDeHoy()) } }
+        compose.onRoot().captureRoboImage("build/capturas/hoy-tableta-apaisada.png")
+        compose.onNodeWithText("Almuerzo en familia", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("₲ 850.000").assertIsDisplayed()
+        compose.onNodeWithText("Cargar gasto", substring = true).assertIsDisplayed()
     }
 
     @Test

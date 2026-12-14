@@ -1,6 +1,7 @@
 // Los ajustes de este celular: ubicación, comprobantes, sincronización y versión.
 package com.eliasgonzalez.cuadernodegastos.pantallas.ajustes
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.EstiloDeBoton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -143,7 +144,7 @@ private fun TarjetaDeEspacio(bytes: Long, alLiberar: () -> Unit) {
         DialogoDeConfirmar(
             stringResource(R.string.ajustes_espacio_titulo), stringResource(R.string.ajustes_espacio_texto, tamano),
             stringResource(R.string.confirmar_conservar), stringResource(R.string.ajustes_espacio_boton),
-            alSeguir = { confirmando = false }, alSalir = { confirmando = false; alLiberar() },
+            alSeguir = { confirmando = false }, alSalir = { confirmando = false; alLiberar() }, estiloDeSalir = EstiloDeBoton.NORMAL,
         )
     }
 }

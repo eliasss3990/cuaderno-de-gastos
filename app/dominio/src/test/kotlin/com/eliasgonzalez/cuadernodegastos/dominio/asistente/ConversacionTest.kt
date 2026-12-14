@@ -10,6 +10,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import kotlinx.serialization.json.JsonObject
 import org.junit.Test
 import java.io.File
 
@@ -139,6 +140,19 @@ class ConversacionTest {
         assertEquals(EstadoDePropuesta.CONFIRMADA, confirmada.enviar("otra", "b").propuestas.single().estado)
         // lo que diga el servidor reemplaza, sin repetir
         assertEquals(1, con.conHistorial(listOf(m(1, "a", Rol.PERSONA, "x")), false, false, listOf(p.copy(estado = EstadoDePropuesta.CANCELADA))).propuestas.size)
+    }
+
+    @Test
+    fun dosPropuestasEnUnaRespuestaDejanSoloLaUltimaEsperando() {
+        fun p(id: String) = Propuesta(id, TipoDePropuesta.CARGAR, EstadoDePropuesta.PENDIENTE, "m1", "v", "g$id", JsonObject(emptyMap()), JsonObject(emptyMap()), false)
+        val c = Conversacion().enviar("anotá", "m1").alRecibir(EventoDelChat.Propone(p("1"))).alRecibir(EventoDelChat.Propone(p("2")))
+        assertEquals(listOf(EstadoDePropuesta.DESCARTADA, EstadoDePropuesta.PENDIENTE), c.propuestas.map { it.estado })
+    }
+
+    @Test
+    fun decidirSobreLoQueYaNoEsperaNoSeReintenta() {
+        assertFalse(FallaDelChat.deCodigo("propuesta_no_existe").reintentable)
+        assertFalse(FallaDelChat.deCodigo("propuesta_ya_decidida").reintentable)
     }
 
     @Test

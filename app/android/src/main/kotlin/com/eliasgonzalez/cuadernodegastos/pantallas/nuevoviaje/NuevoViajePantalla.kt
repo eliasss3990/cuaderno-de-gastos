@@ -1,6 +1,8 @@
 // El nuevo viaje en dos pasos: datos (1 de 2) y tope y efectivo (2 de 2). Cada paso vive en `partes/`.
 package com.eliasgonzalez.cuadernodegastos.pantallas.nuevoviaje
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.anchoDeLectura
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.EstiloDeBoton
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -97,7 +99,7 @@ fun NuevoViajePantalla(estado: NuevoViajeEstado, acciones: AccionesDeNuevoViaje)
     if (preguntarSiCierra) {
         DialogoDeConfirmar(
             stringResource(R.string.plan_cierra_titulo), stringResource(R.string.plan_cierra_texto), stringResource(R.string.plan_seguir), stringResource(R.string.plan_cierra_guardar),
-            alSeguir = { preguntarSiCierra = false }, alSalir = { preguntarSiCierra = false; acciones.alGuardar() },
+            alSeguir = { preguntarSiCierra = false }, alSalir = { preguntarSiCierra = false; acciones.alGuardar() }, estiloDeSalir = EstiloDeBoton.NORMAL,
         )
     }
     // con el teclado abierto la pantalla se achica (imePadding) y se puede desplazar; tocar fuera de un campo lo cierra
@@ -114,7 +116,7 @@ fun NuevoViajePantalla(estado: NuevoViajeEstado, acciones: AccionesDeNuevoViaje)
             BarraSuperior(stringResource(R.string.nuevo_titulo_2), icono = IconoDeBarra.VOLVER, alTocarIcono = volver)
         }
         Column(
-            Modifier.fillMaxWidth().weight(1f).verticalScroll(desplazamiento).padding(horizontal = Tema.espacios.l).padding(top = Tema.espacios.xs),
+            Modifier.fillMaxWidth().weight(1f).verticalScroll(desplazamiento).anchoDeLectura().padding(horizontal = Tema.espacios.l).padding(top = Tema.espacios.xs),
             verticalArrangement = Arrangement.spacedBy(espacioDelPaso),
         ) {
             // editando, todo en una sola pantalla

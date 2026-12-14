@@ -115,6 +115,7 @@ class CargarGastoViewModel(
             categorias = opciones,
             categoria = d.categoriaId,
             sugerenciasDeLugar = CargaDeGastos.sugerencias(gastos, { it.lugar }),
+            lugaresRecientes = CargaDeGastos.lugaresRecientes(gastos),
             sugerenciasDeAlias = CargaDeGastos.sugerencias(gastos, { it.aliasTarjeta }),
             // un método que esta versión no ofrece no se propone (no se vería cuál quedó elegido)
             metodo = d.metodoPago?.takeIf { m -> METODOS_DE_PAGO.any { it.codigo == m } },
@@ -130,7 +131,7 @@ class CargarGastoViewModel(
         val conDatos = nuevo.copy(
             moneda = g.moneda, montoTexto = textoDelMonto(g.montoMinor, m), categoria = g.categoriaId, metodo = g.metodoPago,
             lugar = g.lugar.orEmpty(), concepto = g.concepto.orEmpty(), alias = g.aliasTarjeta.orEmpty(), nota = g.nota.orEmpty(),
-            // diaPropuesto queda el de hoy: si el gasto es de otro día, el rótulo de "Más datos" lo nombra
+            // diaPropuesto queda el de hoy: si el gasto es de otro día, el campo del día lo muestra
             diaImputado = g.diaImputado,
             // lo gastado sin este gasto (si no, el aviso del tope lo contaría dos veces)
             gastado = CargaDeGastos.gastadoPorMoneda(gastos.filter { it.id != g.id }),
@@ -218,9 +219,6 @@ class CargarGastoViewModel(
     fun alCambiarNota(t: String) = cambiar { it.copy(nota = t) }
 
     fun alElegirDia(dia: String) = cambiar { it.copy(diaImputado = dia) }
-
-    // mostrar u ocultar «Más datos» no cambia ningún dato: no reinicia el aviso de duplicado
-    fun alMostrarMas() = cambiarSinAvisos { it.copy(mostrarMas = !it.mostrarMas) }
 
     /** Se eligió un comprobante (foto, galería o archivo): se prepara aparte. [temporal]: lo que dejó la cámara, se borra al terminar. */
     fun alElegirComprobante(uri: android.net.Uri, temporal: java.io.File? = null) {
