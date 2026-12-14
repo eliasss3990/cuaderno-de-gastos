@@ -65,7 +65,7 @@ object ResumenFinal {
         if (monedas.isEmpty()) return null
         return ResumenFinalDelViaje(
             viaje = r.viaje, gastos = vivos.size, dias = r.detalles.firstOrNull()?.dias?.size ?: 0,
-            integrantes = lector.integrantes(), monedas = monedas,
+            integrantes = lector.integrantesALaVista(), monedas = monedas,
         )
     }
 }

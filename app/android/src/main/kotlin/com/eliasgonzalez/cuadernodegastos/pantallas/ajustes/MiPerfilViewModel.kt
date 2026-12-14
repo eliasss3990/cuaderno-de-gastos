@@ -70,7 +70,7 @@ class MiPerfilViewModel(
             val h = withContext(hilo) {
                 runCatching {
                     val l = lector()
-                    val todos = l.integrantes()
+                    val todos = l.integrantesALaVista()
                     val yoMismo = todos.firstOrNull { it.id == yo() } ?: return@runCatching null
                     miId = yoMismo.id
                     antes = CargaDePerfil.como(yoMismo)
@@ -134,7 +134,7 @@ class MiPerfilViewModel(
             val problema = withContext(hilo) {
                 runCatching {
                     // se vuelve a mirar: otro integrante pudo quedarse con ese apodo o ese emoji
-                    val todos = lector().integrantes()
+                    val todos = lector().integrantesALaVista()
                     ocupadosAhora = todos.filter { it.id != miId }.map { it.emoji }.toSet()
                     when {
                         CargaDePerfil.apodoRepetido(todos, miId, h.apodo) -> R.string.perfil_apodo_repetido

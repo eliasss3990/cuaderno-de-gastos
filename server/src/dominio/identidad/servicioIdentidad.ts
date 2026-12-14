@@ -416,6 +416,14 @@ export class ServicioDeIdentidad {
     });
   }
 
+  /** Los integrantes a los que se les sacó el celular y no tienen otro activo. */
+  integrantesSacados(tripId: string): string[] {
+    const activos = new Set<string>();
+    const revocados = new Set<string>();
+    for (const d of this.dep.identidad.dispositivosDelViaje(tripId)) (d.revocadoEn === null ? activos : revocados).add(d.memberId);
+    return [...revocados].filter((id) => !activos.has(id));
+  }
+
   /** Si el dispositivo sigue activo (no revocado). Lo usa el canal en vivo para cerrar a quien revocaron por otro camino. */
   sigueActivo(deviceId: string): boolean {
     return this.dep.identidad.dispositivo(deviceId)?.revocadoEn === null;

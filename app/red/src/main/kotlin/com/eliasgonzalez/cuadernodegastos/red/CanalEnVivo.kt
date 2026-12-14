@@ -61,6 +61,12 @@ private fun codigosUsados(datos: String): List<CodigoUsado> = try {
     emptyList()
 }
 
+private fun sacados(datos: String): Set<String>? = try {
+    (Json.parseToJsonElement(datos).jsonObject["sacados"] as JsonArray).mapNotNull { (it as? JsonPrimitive)?.content }.toSet()
+} catch (_: RuntimeException) {
+    null
+}
+
 class CanalEnVivo(
     private val base: String,
     private val viaje: String,
@@ -78,9 +84,10 @@ class CanalEnVivo(
     /**
      * Escucha hasta que el canal termine. Bloquea: corre en su propio hilo. `alNovedad` recibe cada cabeza anunciada; si
      * lanza, la excepción sale de acá (la conexión se cierra igual).
-     * `alUsar` recibe los códigos de invitación que el servidor dice que ya se usaron.
+     * `alUsar` recibe los códigos de invitación que el servidor dice que ya se usaron y `alSacar` la lista completa de
+     * integrantes sacados.
      */
-    fun escuchar(alUsar: (List<CodigoUsado>) -> Unit = {}, alNovedad: (cabeza: Long) -> Unit): FinDelCanal {
+    fun escuchar(alUsar: (List<CodigoUsado>) -> Unit = {}, alSacar: (Set<String>) -> Unit = {}, alNovedad: (cabeza: Long) -> Unit): FinDelCanal {
         if (detenido) return FinDelCanal.DETENIDO
         val c = try {
             URI.create(base.trimEnd('/') + "/v1/trips/$viaje/events").toURL().openConnection() as HttpURLConnection
@@ -106,6 +113,7 @@ class CanalEnVivo(
             }
             val lector = LectorSse { tipo, datos ->
                 if (tipo == "codigos_usados") alUsar(codigosUsados(datos))
+                if (tipo == "integrantes_sacados") sacados(datos)?.let(alSacar)
                 if (tipo != "novedades") return@LectorSse
                 val cabeza = try {
                     (Json.parseToJsonElement(datos).jsonObject["head_seq"] as? JsonPrimitive)?.longOrNull
@@ -140,13 +148,13 @@ class CanalEnVivo(
 }
 
 /** El canal para el coordinador: cada apertura es una escucha nueva en su propio hilo; cancelar la detiene. */
-class CanalEnHilo(private val alUsar: (List<CodigoUsado>) -> Unit = {}, private val crear: () -> CanalEnVivo) : Canal {
+class CanalEnHilo(private val alUsar: (List<CodigoUsado>) -> Unit = {}, private val alSacar: (Set<String>) -> Unit = {}, private val crear: () -> CanalEnVivo) : Canal {
     override fun abrir(alNovedad: (cabeza: Long) -> Unit, alTerminar: (FinDelCanal) -> Unit): Cancelable {
         val c = crear()
         Thread({
             // una falla inesperada (la dirección, el token, el aviso) no mata la app ni deja al coordinador esperando
             val fin = try {
-                c.escuchar(alUsar, alNovedad)
+                c.escuchar(alUsar, alSacar, alNovedad)
             } catch (_: Exception) {
                 FinDelCanal.NO_DISPONIBLE
             }

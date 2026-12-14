@@ -8,6 +8,8 @@ export interface CodigoUsado {
 }
 
 export interface ReceptorDelCanal {
+  /** Quiénes están sacados del viaje (la lista completa). */
+  integrantesSacados?(memberIds: readonly string[]): void;
   /** Alguien entró con un código. */
   codigosUsados?(usados: readonly CodigoUsado[]): void;
   /** Hay novedades hasta esta secuencia. */
@@ -23,6 +25,8 @@ export interface CanalEnVivo {
   notificar(tripId: string, cabeza: number): void;
   /** Avisa a los del viaje qué códigos ya se usaron. */
   avisarCodigosUsados(tripId: string, usados: readonly CodigoUsado[]): void;
+  /** Avisa a los del viaje quiénes están sacados. */
+  avisarSacados(tripId: string, memberIds: readonly string[]): void;
   /** Cuántos dispositivos hay conectados. */
   conexiones(): number;
   /** Hay lugar para otra conexión (de ese dispositivo, que reemplaza a la suya si ya tiene una). */
@@ -84,6 +88,17 @@ export class CanalEnMemoria implements CanalEnVivo {
       if (e.tripId !== tripId) continue;
       try {
         e.receptor.codigosUsados?.(usados);
+      } catch {
+        /* un receptor roto no puede frenar el aviso a los demás */
+      }
+    }
+  }
+
+  avisarSacados(tripId: string, memberIds: readonly string[]): void {
+    for (const e of [...this.receptores.values()]) {
+      if (e.tripId !== tripId) continue;
+      try {
+        e.receptor.integrantesSacados?.(memberIds);
       } catch {
         /* un receptor roto no puede frenar el aviso a los demás */
       }

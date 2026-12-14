@@ -111,6 +111,19 @@ describe("GET /v1/trips/:trip/events", () => {
     await (await conectar(base, a.trip_id, a.token)).hasta(usado);
   });
 
+  it("manda quiénes están sacados: al conectar, al sacar a alguien y cuando vuelve", async () => {
+    const { e, base, a } = await servidor();
+    const ana = await e.sumar(a);
+    const c = await conectar(base, a.trip_id, a.token);
+    await c.hasta('data: {"sacados":[]}');
+    await e.app.inject({ method: "POST", url: `/v1/trips/${a.trip_id}/devices/${ana.device_id}/revoke`, headers: e.con(a.token) });
+    await c.hasta(`data: {"sacados":["${ana.member_id}"]}`);
+    const { cuerpo } = await e.invitar(a.token, a.trip_id, { reemplaza_member_id: ana.member_id });
+    await e.unirse(cuerpo.codigo, { nombre_dispositivo: "Otro" });
+    const texto = await c.escuchar(200);
+    expect((c.texto() + texto).match(/"sacados":\[\]/g)?.length).toBeGreaterThan(1);
+  });
+
   it("cuando se une un integrante nuevo, los conectados reciben el aviso con la nueva cabeza", async () => {
     const { e, base, a } = await servidor();
     const c = await conectar(base, a.trip_id, a.token);
@@ -219,7 +232,7 @@ describe("GET /v1/trips/:trip/events", () => {
     expect(cabeza).toBeGreaterThan(0);
     const c = await conectar(base, a.trip_id, a.token);
     await c.hasta("head_seq");
-    expect(c.texto()).toBe(`retry: 5000\n\nid: ${cabeza}\nevent: novedades\ndata: {"head_seq":${cabeza}}\n\n`);
+    expect(c.texto()).toBe(`retry: 5000\n\nid: ${cabeza}\nevent: novedades\ndata: {"head_seq":${cabeza}}\n\nevent: integrantes_sacados\ndata: {"sacados":[]}\n\n`);
     await e.app.close();
   });
 
@@ -259,7 +272,8 @@ describe("GET /v1/trips/:trip/events", () => {
     const r = await e.app.inject({ method: "POST", url: `/v1/trips/${a.trip_id}/devices/${b.device_id}/revoke`, headers: e.con(a.token) });
     expect(r.statusCode).toBe(204);
     expect(await cb.alFinal(1500)).toBe(true);
-    expect(await ca.escuchar(150)).toBe("");
+    // el que sigue solo se entera de que al otro lo sacaron
+    expect((await ca.escuchar(150)).match(/^event: .*$/gm) ?? []).not.toContain("event: novedades");
     expect(e.canal.conexiones()).toBe(1);
     await e.app.close();
   });

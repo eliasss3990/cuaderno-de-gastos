@@ -6,7 +6,7 @@ import type { DetalleDelViaje, GastoVisto } from "../../vista.js";
 import { dinero, PARAMETRO_VIAJE } from "../comun.js";
 import type { HerramientaDelAsistente } from "../tipos.js";
 import { elegirViajes, enPreparacion, filtrar, FILTROS_DE_LA_PAPELERA, PARAMETRO_VIAJE_O_TODOS, PARAMETROS_DE_CERCANIA, PARAMETROS_DE_FILTRO, type Item } from "./filtros.js";
-import { filaDeGasto, integranteDe, monedaDe } from "./formato.js";
+import { filaDeGasto, integranteDe, integrantesALaVista, monedaDe } from "./formato.js";
 import { PARAMETROS_DE_PAGINA, paginar } from "./paginas.js";
 
 const ORDENES = ["fecha_desc", "fecha_asc", "monto_desc", "monto_asc"] as const;
@@ -166,7 +166,7 @@ export const integrantes: HerramientaDelAsistente = {
     nombre: "integrantes",
     descripcion:
       "Lista los integrantes del viaje (apodo, si es organizador) con cuántos gastos cargó cada uno y cuánto suman por moneda en el día a día, con lo de preparación aparte (sin la papelera). " +
-      "Usala para saber quiénes están en el viaje o cuánto cargó cada uno. Para comparar con otros filtros usá gastos_agrupados por integrante.",
+      "Usala para saber quiénes están en el viaje o cuánto cargó cada uno. Quien viene con ya_no_esta fue sacado del viaje: no lo cuentes entre los que están; sus gastos siguen valiendo. Para comparar con otros filtros usá gastos_agrupados por integrante.",
     parametros: { type: "object", properties: { viaje: PARAMETRO_VIAJE }, required: ["viaje"], additionalProperties: false },
   },
   ejecutar(parametros, contexto) {
@@ -176,9 +176,9 @@ export const integrantes: HerramientaDelAsistente = {
     return {
       resultado: {
         viaje: { id: d.viaje.id, nombre: d.viaje.nombre },
-        integrantes: d.integrantes.map((i) => {
+        integrantes: integrantesALaVista(d).map((i) => {
           const suyos = d.gastos.filter((g) => !g.eliminado && g.autor === i.id);
-          return { id: i.id, apodo: i.apodo, organizador: i.esOrganizador, ...resumenDe(suyos, d) };
+          return { id: i.id, apodo: i.apodo, organizador: i.esOrganizador, ...(i.yaNoEsta === true ? { ya_no_esta: true } : {}), ...resumenDe(suyos, d) };
         }),
       },
     };

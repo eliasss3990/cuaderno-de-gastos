@@ -37,6 +37,7 @@ import com.eliasgonzalez.cuadernodegastos.dominio.sincronizacion.TiemposDelCoord
 import com.eliasgonzalez.cuadernodegastos.red.ClienteDeIdentidad
 import com.eliasgonzalez.cuadernodegastos.sesion.CifradorKeystore
 import com.eliasgonzalez.cuadernodegastos.sesion.Tokens
+import com.eliasgonzalez.cuadernodegastos.sincronizacion.SacadosEnPreferencias
 import com.eliasgonzalez.cuadernodegastos.sincronizacion.Sincronizacion
 import com.eliasgonzalez.cuadernodegastos.sincronizacion.TrabajoPeriodico
 import com.eliasgonzalez.cuadernodegastos.ajustes.AjustesDelCelular
@@ -81,6 +82,7 @@ class CuadernoApp : Application() {
             tiempos = TiemposDelCoordinador(BuildConfig.CIERRE_EN_SEGUNDO_PLANO_MS, BuildConfig.CONSULTA_DE_RESPALDO_MS),
             subirSoloConWifi = { ajustes.soloWifi.value },
             hayWifi = { hayRedSinTarifa(this) },
+            sacados = SacadosEnPreferencias(getSharedPreferences(SacadosEnPreferencias.ARCHIVO, Context.MODE_PRIVATE)),
         )
     }
 
