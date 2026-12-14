@@ -24,6 +24,13 @@ export function monedaDe(detalle: DetalleDelViaje, codigo: string): Pick<MonedaD
 }
 
 export const categoriaDe = (detalle: DetalleDelViaje, id: string): string => detalle.categorias.find((c) => c.id === id)?.nombre ?? "Otro";
+/** A quiénes se nombra como parte del viaje: los sacados solo si cargaron algún gasto (cuenta la papelera). */
+export const integrantesALaVista = (detalle: DetalleDelViaje) =>
+  detalle.integrantes.filter((i) => i.yaNoEsta !== true || detalle.gastos.some((g) => g.autor === i.id));
+
+/** El apodo para listas y sumas por persona: a quien se sacó se le dice. */
+export const apodoConSituacion = (i: { readonly apodo: string; readonly yaNoEsta?: boolean }): string => (i.yaNoEsta === true ? `${i.apodo} (ya no está)` : i.apodo);
+
 export const integranteDe = (detalle: DetalleDelViaje, id: string | null): string | null => (id === null ? null : (detalle.integrantes.find((i) => i.id === id)?.apodo ?? null));
 
 /** Un gasto con todos sus datos; lo que no tiene valor no se muestra. */

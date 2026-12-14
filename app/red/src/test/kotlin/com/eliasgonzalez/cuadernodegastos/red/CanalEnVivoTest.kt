@@ -74,6 +74,18 @@ class CanalEnVivoTest {
     }
 
     @Test
+    fun avisaLaListaCompletaDeSacadosTambienVaciaYNoLaInventaSiVieneRota() {
+        guion = { o ->
+            escribir(o, "event: integrantes_sacados\ndata: {\"sacados\":[\"a\",\"b\"]}\n\n")
+            escribir(o, "event: integrantes_sacados\ndata: {\"sacados\":[]}\n\n")
+            escribir(o, "event: integrantes_sacados\ndata: no es json\n\n")
+        }
+        val listas = mutableListOf<Set<String>>()
+        assertEquals(FinDelCanal.CORTADO, canal().escuchar(alSacar = { listas += it }) { })
+        assertEquals(listOf(setOf("a", "b"), emptySet()), listas)
+    }
+
+    @Test
     fun losErroresDeLaConexionDicenQueHacer() {
         for ((e, f) in listOf(401 to FinDelCanal.REVOCADO, 426 to FinDelCanal.APP_DESACTUALIZADA, 503 to FinDelCanal.NO_DISPONIBLE, 500 to FinDelCanal.NO_DISPONIBLE)) {
             estado = e

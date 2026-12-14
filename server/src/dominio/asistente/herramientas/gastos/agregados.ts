@@ -7,7 +7,7 @@ import { dinero, PARAMETRO_VIAJE } from "../comun.js";
 import type { HerramientaDelAsistente } from "../tipos.js";
 import { elegirViajes, filtrar, PARAMETRO_VIAJE_O_TODOS, PARAMETROS_DE_CERCANIA, PARAMETROS_DE_FILTRO, type Etapa, type Item } from "./filtros.js";
 import { metrosEntre, puntoDe, type Punto } from "./distancia.js";
-import { categoriaDe, integranteDe, monedaDe, nombreDelMetodo, ORDEN_DE_METODOS } from "./formato.js";
+import { categoriaDe, apodoConSituacion, monedaDe, nombreDelMetodo, ORDEN_DE_METODOS } from "./formato.js";
 import { PARAMETROS_DE_PAGINA, paginar, TOPE_DE_FILAS } from "./paginas.js";
 import { normalizarBusqueda, normalizarLugar } from "./texto.js";
 
@@ -92,8 +92,10 @@ function grupoDe({ g, d }: Item, por: Exclude<Grupo, "zona">, todos: boolean): D
       return clave === "" ? null : { clave, nombre: (g.lugar as string).replace(/\s+/gu, " ").trim() };
     }
     case "integrante": {
-      const apodo = integranteDe(d, g.autor);
-      return apodo === null ? { clave: "", nombre: "Sin dato" } : { clave: todos ? normalizarBusqueda(apodo) : (g.autor as string), nombre: apodo };
+      const quien = d.integrantes.find((i) => i.id === g.autor);
+      if (quien === undefined) return { clave: "", nombre: "Sin dato" };
+      // entre varios viajes se junta por apodo, y la marca de un solo viaje no vale para el total
+      return todos ? { clave: normalizarBusqueda(quien.apodo), nombre: quien.apodo } : { clave: quien.id, nombre: apodoConSituacion(quien) };
     }
     case "metodo_pago":
       return g.metodoPago === null ? { clave: "", nombre: "Sin método" } : { clave: g.metodoPago, nombre: nombreDelMetodo(g.metodoPago) };

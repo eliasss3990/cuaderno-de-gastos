@@ -20,6 +20,8 @@ export const eventoDeNovedades = (cabeza: number): string => `id: ${cabeza}\neve
 export const eventoDeCodigosUsados = (usados: readonly { readonly venceEn: number; readonly apodo: string }[]): string =>
   `event: codigos_usados\ndata: ${JSON.stringify({ usados: usados.map((u) => ({ vence_en: u.venceEn, apodo: u.apodo })) })}\n\n`;
 
+export const eventoDeSacados = (memberIds: readonly string[]): string => `event: integrantes_sacados\ndata: ${JSON.stringify({ sacados: memberIds })}\n\n`;
+
 export class EscritorSse {
   private pendiente: number | null = null;
   private sinVaciar = 0;
@@ -40,6 +42,11 @@ export class EscritorSse {
 
   codigosUsados(usados: readonly { readonly venceEn: number; readonly apodo: string }[]): void {
     if (usados.length > 0) this.escribir(eventoDeCodigosUsados(usados));
+  }
+
+  /** Va aunque esté vacía: así el celular se entera de que alguien volvió. */
+  integrantesSacados(memberIds: readonly string[]): void {
+    this.escribir(eventoDeSacados(memberIds));
   }
 
   /** El socket se vació: se manda el último aviso que quedó esperando. */

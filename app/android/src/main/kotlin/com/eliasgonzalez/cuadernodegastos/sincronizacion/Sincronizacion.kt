@@ -58,6 +58,7 @@ class Sincronizacion(
     /** La persona pidió subir los comprobantes solo con Wi-Fi: con datos móviles se espera (las bajadas no se frenan). */
     private val subirSoloConWifi: () -> Boolean = { false },
     private val hayWifi: () -> Boolean = { true },
+    private val sacados: RegistroDeSacados = SacadosEnMemoria(),
 ) : AutoCloseable {
     /** Lo de un viaje: su almacén, su ciclo y su coordinador (con su planificador). */
     class DelViaje(val almacen: AlmacenSqlite, val sinc: Sincronizador, val ciclo: Ciclo, val coordinador: Coordinador, val planificador: PlanificadorDeHilos, val adjuntos: GestorDeAdjuntos?, val correr: () -> FinDelCiclo, val aparte: PlanificadorDeHilos, val subirAdjuntos: () -> Unit = {})
@@ -76,6 +77,12 @@ class Sincronizacion(
 
     /** Por viaje, los códigos de invitación ya usados (vencimiento y apodo de quien entró), según el canal en vivo. */
     val codigosUsados: StateFlow<Map<String, Map<Long, String>>> = _codigosUsados
+
+    private fun anotarSacados(viaje: String, ids: Set<String>) {
+        if (sacados.leer(viaje) == ids) return
+        sacados.guardar(viaje, ids)
+        releer()
+    }
 
     private fun avisar(viaje: String, e: EstadoDeSincronizacion) {
         _estados.update { it + (viaje to e) }
@@ -191,6 +198,7 @@ class Sincronizacion(
             ciclo = completo,
             canal = CanalEnHilo(
                 { usados -> _codigosUsados.update { it + (viaje to it[viaje].orEmpty() + usados.associate { u -> u.venceEn to u.apodo }) } },
+                { ids -> anotarSacados(viaje, ids) },
             ) { CanalEnVivo(servidor, viaje, { token }, versionDeLaApp) },
             planificador = planificador,
             ultimoSeq = { almacen.viajeLocal()?.ultimoSeq ?: 0 },
@@ -407,7 +415,7 @@ class Sincronizacion(
     fun releer() = _cambios.update { it + 1 }
 
     /** Lo que muestran las pantallas del viaje. Bloquea: fuera del hilo principal. */
-    fun lector(viaje: String): LectorDelViaje = LectorDelViaje(AlmacenSqlite(base, viaje))
+    fun lector(viaje: String): LectorDelViaje = LectorDelViaje(AlmacenSqlite(base, viaje), sacados.leer(viaje))
 
     /** Cuántas operaciones propias esperan subir (pendientes o enviándose). Bloquea. */
     fun pendientes(viaje: String): Int = AlmacenSqlite(base, viaje).let { it.enEstado(EstadoOp.PENDIENTE).size + it.enEstado(EstadoOp.ENVIANDO).size }

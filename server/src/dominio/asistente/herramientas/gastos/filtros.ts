@@ -3,7 +3,7 @@
 import type { ContextoDeHerramienta, Esquema } from "../tipos.js";
 import type { DetalleDelViaje, GastoVisto } from "../../vista.js";
 import { PARAMETRO_VIAJE, viajeDe } from "../comun.js";
-import { categoriaDe, METODOS_DE_PAGO, monedaDe } from "./formato.js";
+import { categoriaDe, METODOS_DE_PAGO, monedaDe, integrantesALaVista, apodoConSituacion } from "./formato.js";
 import { metrosEntre, puntoDe, type Punto } from "./distancia.js";
 import { aProximadamente, normalizarBusqueda, normalizarLugar } from "./texto.js";
 
@@ -92,15 +92,15 @@ export function elegirViajes(parametros: Readonly<Record<string, unknown>>, cont
  * Los ids de cada viaje que responden a lo pedido (por id o por nombre: puede haber dos con el mismo). Un viaje que no lo
  * tiene queda fuera; solo es un error si no lo tiene ninguno, y entonces se dice lo que sí hay.
  */
-function elegidos(detalles: readonly DetalleDelViaje[], pedido: string, opciones: (d: DetalleDelViaje) => readonly { readonly id: string; readonly nombre: string }[], falta: string, hay: string): Map<DetalleDelViaje, Set<string>> | { readonly error: string } {
+function elegidos(detalles: readonly DetalleDelViaje[], pedido: string, opciones: (d: DetalleDelViaje) => readonly { readonly id: string; readonly nombre: string; readonly alMostrar?: string }[], falta: string, hay: string): Map<DetalleDelViaje, Set<string>> | { readonly error: string } {
   const buscado = normalizarBusqueda(pedido);
   const salida = new Map<DetalleDelViaje, Set<string>>();
   for (const d of detalles) {
-    const ids = opciones(d).filter((o) => o.id === pedido || normalizarBusqueda(o.nombre) === buscado).map((o) => o.id);
+    const ids = opciones(d).filter((o) => o.id === pedido || normalizarBusqueda(o.nombre) === buscado || (o.alMostrar !== undefined && normalizarBusqueda(o.alMostrar) === buscado)).map((o) => o.id);
     if (ids.length > 0) salida.set(d, new Set(ids));
   }
   if (salida.size > 0) return salida;
-  const todas = [...new Set(detalles.flatMap((d) => opciones(d).map((o) => o.nombre)))];
+  const todas = [...new Set(detalles.flatMap((d) => opciones(d).map((o) => o.alMostrar ?? o.nombre)))];
   return { error: `${falta} «${pedido.slice(0, 60)}». ${hay}: ${todas.join(", ")}.` };
 }
 
@@ -137,7 +137,7 @@ export function filtrar(detalles: readonly DetalleDelViaje[], p: Readonly<Record
   }
 
   if (esTexto(p["integrante"])) {
-    const e = elegidos(detalles, p["integrante"], (d) => d.integrantes.map((i) => ({ id: i.id, nombre: i.apodo })), "No hay un integrante", "Los que hay");
+    const e = elegidos(detalles, p["integrante"], (d) => integrantesALaVista(d).map((i) => ({ id: i.id, nombre: i.apodo, alMostrar: apodoConSituacion(i) })), "No hay un integrante", "Los que hay");
     if ("error" in e) return e;
     items = items.filter(({ g, d }) => g.autor !== null && e.get(d)?.has(g.autor) === true);
   }
