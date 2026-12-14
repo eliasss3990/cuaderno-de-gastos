@@ -1,6 +1,7 @@
 package com.eliasgonzalez.cuadernodegastos.pantallas.hoy
 
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -94,7 +95,7 @@ class AntesDeSalirTest {
         val nombre = compose.onNodeWithText("Preparación", useUnmergedTree = true).getUnclippedBoundsInRoot()
         val monto = compose.onNodeWithText("₲ 5.760.000", useUnmergedTree = true).getUnclippedBoundsInRoot()
         assertTrue(monto.top >= nombre.bottom)
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("No hay gastos de preparación."))
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("No hay gastos de preparación."))
         compose.onNodeWithText("No hay gastos de preparación.").assertExists()
     }
 

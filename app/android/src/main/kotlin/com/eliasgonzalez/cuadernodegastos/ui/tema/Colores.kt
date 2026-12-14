@@ -46,4 +46,5 @@ data class Colores(
     val escalaAmarilla: Color = Color(0xFF9C7A00),
     val escalaRoja: Color = Color(0xFFD32F2F),
     val escalaSuperada: Color = Color(0xFF6B2FA0),
+    val superadoSuave: Color = Color(0xFFF0E5FA),
 )

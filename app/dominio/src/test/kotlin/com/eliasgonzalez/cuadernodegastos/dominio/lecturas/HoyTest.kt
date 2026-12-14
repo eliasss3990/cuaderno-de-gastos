@@ -37,6 +37,33 @@ class HoyTest {
     }
 
     @Test
+    fun ayerCategoriaPorPagarYEfectivoDelViajeDeEjemplo() {
+        val lector = LectorDelViaje(ej.almacen)
+        for (t in hoy.totales) {
+            assertEquals(lector.gastos().filter { !it.eliminado && it.diaImputado == "2027-02-17" && it.moneda == t.moneda.codigo }.sumOf { it.montoMinor }, t.gastadoAyerMinor)
+        }
+        assertEquals(hoy.ultimos.groupBy { it.categoria }.values.maxOf { it.size }, hoy.ultimos.count { it.categoria == hoy.categoriaPrincipal })
+        val pendientes = lector.gastosFijos().filter { it.pagadoEn == null }
+        assertEquals(pendientes.size, hoy.porPagar?.cuantos ?: 0)
+        assertEquals(pendientes.sumOf { it.totalMinor }, hoy.porPagar?.totales.orEmpty().sumOf { it.second })
+        assertEquals(hoy.totales.map { it.moneda }, hoy.presupuestos.map { it.moneda })
+    }
+
+    @Test
+    fun sinEfectivoCargadoNiFijosNoHayFichas() {
+        val r = Hoy.resumen(LectorDelViaje(viaje()), cinco)!!
+        assertEquals(emptyList<EfectivoDeHoy>(), r.efectivo)
+        assertNull(r.porPagar)
+    }
+
+    @Test
+    fun pasadoElFinElViajeEstaTerminadoSinEfectivoNegativo() {
+        assertEquals(false, hoy.terminado)
+        assertTrue(Hoy.resumen(LectorDelViaje(ej.almacen), ViajeDeEjemplo.HOY_MS + 20L * 86_400_000)!!.terminado)
+        assertTrue(Hoy.resumen(LectorDelViaje(viaje()), cinco)!!.efectivo.none { it.saldoMinor < 0 })
+    }
+
+    @Test
     fun fueraDeLasFechasNoHayNumeroDeDiaYSinViajeNoHayResumen() {
         val antes = Hoy.resumen(LectorDelViaje(ej.almacen), ViajeDeEjemplo.HOY_MS - 10L * 86_400_000)!!
         assertNull(antes.diaDelViaje)
