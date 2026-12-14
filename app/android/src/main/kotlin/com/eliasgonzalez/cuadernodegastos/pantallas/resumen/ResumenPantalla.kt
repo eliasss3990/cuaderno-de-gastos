@@ -1,6 +1,9 @@
 // Resumen del viaje: el uso del tope y, de a una moneda, en qué, quién y cuándo se gastó.
 package com.eliasgonzalez.cuadernodegastos.pantallas.resumen
 
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.SelectorDeSegmentos
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.itemCargando
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.rememberCuerpoListo
@@ -60,6 +63,8 @@ data class AccionesDeResumen(
     val alProbarAhora: () -> Unit = {},
     val alSalirDeLaCopia: () -> Unit = {},
     val alElegirPestana: (Int) -> Unit = {},
+    /** En «En qué se va»: 0 categoría, 1 lugar, 2 quién, 3 pago. */
+    val alElegirVista: (Int) -> Unit = {},
     /** Recibe las coordenadas o el nombre del lugar. */
     val alAbrirMapa: (String) -> Unit = {},
     val alAbrirGasto: (String) -> Unit = {},
@@ -69,23 +74,18 @@ data class AccionesDeResumen(
 )
 
 @Composable
-fun ResumenPantalla(estado: ResumenEstado, moneda: String?, acciones: AccionesDeResumen, soloLectura: Boolean = false, pestana: Int = 0, lugaresAbiertos: List<String> = emptyList(), aviso: AvisoDeGastos? = null, efectivoHoja: HojaDeMovimiento? = null, accionesDeEfectivo: AccionesDeEfectivo = AccionesDeEfectivo(), viajeCerrado: Boolean = false) = CompositionLocalProvider(LocalSoloLectura provides soloLectura) {
+fun ResumenPantalla(estado: ResumenEstado, moneda: String?, acciones: AccionesDeResumen, soloLectura: Boolean = false, pestana: Int = 0, lugaresAbiertos: List<String> = emptyList(), aviso: AvisoDeGastos? = null, efectivoHoja: HojaDeMovimiento? = null, accionesDeEfectivo: AccionesDeEfectivo = AccionesDeEfectivo(), viajeCerrado: Boolean = false, vista: Int = 0) = CompositionLocalProvider(LocalSoloLectura provides soloLectura) {
     efectivoHoja?.let { HojaDeEfectivo(it, accionesDeEfectivo) }
     val detalle = estado.detalles.firstOrNull { it.codigo == moneda } ?: estado.detalles.firstOrNull { it.codigo == estado.monedaInicial } ?: estado.detalles.firstOrNull()
     ConPestanasDelViaje(2, acciones.alIrA, Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
         BarraSuperior(stringResource(R.string.pestana_resumen))
         if (soloLectura) FranjaDeCopia(acciones.alSalirDeLaCopia)
-        val pestanas = @Composable { m: Modifier ->
-            ChipDeOpcion(stringResource(R.string.resumen_totales), pestana == 0, { acciones.alElegirPestana(0) }, m, llenar = true)
-            ChipDeOpcion(stringResource(R.string.resumen_lugares), pestana == 1, { acciones.alElegirPestana(1) }, m, llenar = true)
-            ChipDeOpcion(stringResource(R.string.resumen_efectivo), pestana == 2, { acciones.alElegirPestana(2) }, m, llenar = true)
-        }
         // con el mismo ancho cómodo que las tarjetas de abajo (en horizontal o tablet quedan centrados)
-        val ancho = Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l).padding(bottom = Tema.espacios.s).selectableGroup()
-        if (LocalDensity.current.fontScale >= 1.3f) {
-            Column(ancho, verticalArrangement = Arrangement.spacedBy(Tema.espacios.xs)) { pestanas(Modifier.fillMaxWidth()) }
-        } else {
-            Row(ancho, horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) { pestanas(Modifier.weight(1f)) }
+        Box(Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l).padding(bottom = Tema.espacios.s)) {
+            SelectorDeSegmentos(
+                listOf(stringResource(R.string.resumen_totales), stringResource(R.string.resumen_lugares), stringResource(R.string.resumen_efectivo)),
+                pestana, acciones.alElegirPestana,
+            )
         }
         // cada pestaña recuerda hasta dónde se bajó
         val desplazamientos = listOf(rememberLazyListState(), rememberLazyListState(), rememberLazyListState())
@@ -112,45 +112,56 @@ fun ResumenPantalla(estado: ResumenEstado, moneda: String?, acciones: AccionesDe
                     item(key = "final-efectivo") { Box(Modifier.heightIn(min = Tema.espacios.xs)) }
                     return@LazyColumn
                 }
-                if (pestana == 1) {
-                    if (estado.lugares.isEmpty()) {
-                        item { Text(stringResource(R.string.lugares_vacio), style = Tema.texto.cuerpo, color = Tema.colores.apagado, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 32.dp)) }
-                    }
-                    // con prefijo: un lugar llamado como otra clave de la lista no la rompe
-                    items(estado.lugares, key = { "lugar:${it.clave}" }) {
-                        // "ver todos" se guarda junto con lo abierto: sobrevive al cambio de pestaña
-                        val completo = "todos:${it.clave}"
-                        TarjetaDeLugar(it, it.clave in lugaresAbiertos, completo in lugaresAbiertos, { acciones.alAbrirLugar(completo) }, { acciones.alAbrirLugar(it.clave) }, acciones.alAbrirMapa, acciones.alAbrirGasto)
-                    }
-                    item(key = "final") { Box(Modifier.heightIn(min = Tema.espacios.xs)) }
-                    return@LazyColumn
-                }
-                item(key = "tope") { TarjetaDelTope(estado.topes) }
-                if (estado.fijos.isNotEmpty()) item(key = "fijos") { TarjetaDeFijos(estado.fijos) }
-                // todas las monedas a la vez: va antes del selector, que solo cambia lo que está debajo
-                if (estado.pagos.isNotEmpty()) item(key = "pagos") { TarjetaDePagos(estado.pagos) }
-                if (detalle != null) {
-                    item(key = "moneda") {
-                        Column {
-                            Text(stringResource(R.string.resumen_dia_a_dia), style = Tema.texto.fuerte, color = Tema.colores.tinta, modifier = Modifier.semantics { heading() })
-                            Text(stringResource(R.string.resumen_dia_a_dia_explica), style = Tema.texto.aviso, color = Tema.colores.apagado)
-                            if (estado.detalles.size > 1) {
-                                val chips = @Composable { m: Modifier -> estado.detalles.forEach { d -> ChipDeOpcion(d.nombre, d.codigo == detalle.codigo, { acciones.alElegirMoneda(d.codigo) }, m, llenar = true) } }
-                                val abajo = Modifier.fillMaxWidth().padding(top = Tema.espacios.s).selectableGroup()
-                                if (LocalDensity.current.fontScale >= 1.3f || estado.detalles.size > 2) {
-                                    Column(abajo, verticalArrangement = Arrangement.spacedBy(Tema.espacios.xs)) { chips(Modifier.fillMaxWidth()) }
-                                } else {
-                                    Row(abajo, horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) { chips(Modifier.weight(1f)) }
+                if (pestana == 0) {
+                    item(key = "tope") { TarjetaDelTope(estado.topes) }
+                    if (estado.fijos.isNotEmpty()) item(key = "fijos") { TarjetaDeFijos(estado.fijos) }
+                } else {
+                    if (detalle != null) {
+                        item(key = "moneda") {
+                            Column {
+                                Text(stringResource(R.string.resumen_dia_a_dia), style = Tema.texto.fuerte, color = Tema.colores.tinta, modifier = Modifier.semantics { heading() })
+                                Text(stringResource(R.string.resumen_dia_a_dia_explica), style = Tema.texto.aviso, color = Tema.colores.apagado)
+                                if (estado.detalles.size > 1) {
+                                    val chips = @Composable { m: Modifier -> estado.detalles.forEach { d -> ChipDeOpcion(d.nombre, d.codigo == detalle.codigo, { acciones.alElegirMoneda(d.codigo) }, m, llenar = true) } }
+                                    val abajo = Modifier.fillMaxWidth().padding(top = Tema.espacios.s).selectableGroup()
+                                    if (LocalDensity.current.fontScale >= 1.3f || estado.detalles.size > 2) {
+                                        Column(abajo, verticalArrangement = Arrangement.spacedBy(Tema.espacios.xs)) { chips(Modifier.fillMaxWidth()) }
+                                    } else {
+                                        Row(abajo, horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) { chips(Modifier.weight(1f)) }
+                                    }
                                 }
                             }
                         }
+                        if (detalle.vacio != null) {
+                            item(key = "vacio") { Tarjeta { Text(detalle.vacio, style = Tema.texto.cuerpo, color = Tema.colores.apagado) } }
+                        } else {
+                            item(key = "dias-${detalle.codigo}") { TarjetaPorDia(detalle) }
+                        }
                     }
-                    if (detalle.vacio != null) {
-                        item(key = "vacio") { Tarjeta { Text(detalle.vacio, style = Tema.texto.cuerpo, color = Tema.colores.apagado) } }
-                    } else {
-                        item(key = "dias-${detalle.codigo}") { TarjetaPorDia(detalle) }
-                        item(key = "categorias") { TarjetaDeFilas(stringResource(R.string.resumen_por_categoria, detalle.plural), detalle.categorias) }
-                        item(key = "integrantes") { TarjetaDeFilas(stringResource(R.string.resumen_por_integrante, detalle.plural), detalle.integrantes) }
+                    item(key = "vistas") { ChipsDeVista(vista, acciones.alElegirVista) }
+                    when (vista) {
+                        1 -> {
+                            if (estado.lugares.isEmpty()) {
+                                item(key = "sin-lugares") { Text(stringResource(R.string.lugares_vacio), style = Tema.texto.cuerpo, color = Tema.colores.apagado, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = Tema.espacios.l)) }
+                            }
+                            // con prefijo: un lugar llamado como otra clave de la lista no la rompe
+                            items(estado.lugares, key = { "lugar:${it.clave}" }) {
+                                // "ver todos" se guarda junto con lo abierto: sobrevive al cambio de pestaña
+                                val completo = "todos:${it.clave}"
+                                TarjetaDeLugar(it, it.clave in lugaresAbiertos, completo in lugaresAbiertos, { acciones.alAbrirLugar(completo) }, { acciones.alAbrirLugar(it.clave) }, acciones.alAbrirMapa, acciones.alAbrirGasto)
+                            }
+                        }
+                        // todas las monedas a la vez: el selector de moneda no las filtra
+                        3 -> if (estado.pagos.isNotEmpty()) item(key = "pagos") { TarjetaDePagos(estado.pagos) }
+                        else -> if (detalle != null && detalle.vacio == null) {
+                            item(key = "filas-$vista") {
+                                if (vista == 2) {
+                                    TarjetaDeFilas(stringResource(R.string.resumen_por_integrante, detalle.plural), detalle.integrantes)
+                                } else {
+                                    TarjetaDeFilas(stringResource(R.string.resumen_por_categoria, detalle.plural), detalle.categorias)
+                                }
+                            }
+                        }
                     }
                 }
                 item(key = "final") { Box(Modifier.heightIn(min = Tema.espacios.xs)) }
@@ -159,5 +170,14 @@ fun ResumenPantalla(estado: ResumenEstado, moneda: String?, acciones: AccionesDe
             // lo que se mandó a la papelera desde un detalle abierto acá, con su deshacer
             AvisoDeAbajo(aviso, acciones.alDeshacer, Modifier.align(Alignment.BottomCenter).widthIn(max = 600.dp).fillMaxWidth().padding(Tema.espacios.l))
         }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ChipsDeVista(vista: Int, alElegir: (Int) -> Unit) {
+    val nombres = listOf(R.string.resumen_por_que_categoria, R.string.resumen_por_que_lugar, R.string.resumen_por_que_quien, R.string.resumen_por_que_pago)
+    FlowRow(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
+        nombres.forEachIndexed { i, n -> ChipDeOpcion(stringResource(n), vista == i, { alElegir(i) }) }
     }
 }

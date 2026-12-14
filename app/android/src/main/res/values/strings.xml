@@ -476,8 +476,12 @@
     <string name="resumen_previsto">Previsto por día: %s</string>
     <string name="resumen_fijos">Gastos fijos</string>
     <string name="resumen_sin_dias">Los días aparecen cuando llegue su fecha. Los gastos anotados se ven en la pestaña Gastos.</string>
-    <string name="resumen_totales">Totales</string>
-    <string name="resumen_lugares">Lugares</string>
+    <string name="resumen_totales">Presupuesto</string>
+    <string name="resumen_lugares">En qué se va</string>
+    <string name="resumen_por_que_categoria">Categoría</string>
+    <string name="resumen_por_que_lugar">Lugar</string>
+    <string name="resumen_por_que_quien">Quién</string>
+    <string name="resumen_por_que_pago">Pago</string>
     <string name="lugares_mapa">📍 Abrir en Maps</string>
     <string name="lugares_mapa_de">Abrir %s en Maps</string>
     <string name="lugares_ver">Ver gastos</string>

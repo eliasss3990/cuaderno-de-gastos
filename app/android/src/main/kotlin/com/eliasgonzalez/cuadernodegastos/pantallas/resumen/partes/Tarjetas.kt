@@ -1,6 +1,7 @@
 // Las tarjetas del Resumen.
 package com.eliasgonzalez.cuadernodegastos.pantallas.resumen.partes
 
+import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.ExperimentalFoundationApi
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -65,13 +66,15 @@ private fun Renglon(izquierda: @Composable (Modifier) -> Unit, derecha: @Composa
 
 @Composable
 fun TarjetaDelTope(topes: List<TopeEnPantalla>) {
-    Tarjeta(titulo = stringResource(if (topes.any { it.tope != null }) R.string.resumen_uso_del_tope else R.string.resumen_gastado)) {
-        topes.forEachIndexed { i, t ->
-            Column(Modifier.fillMaxWidth().padding(top = if (i == 0) 0.dp else Tema.espacios.l).semantics(mergeDescendants = true) {}) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Tema.espacios.m)) {
+        Text(stringResource(if (topes.any { it.tope != null }) R.string.resumen_uso_del_tope else R.string.resumen_gastado), style = Tema.texto.tituloDeTarjeta, color = Tema.colores.tinta, modifier = Modifier.semantics { heading() })
+        for (t in topes) Tarjeta {
+            Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
                 if (t.vacia && topes.any { !it.vacia }) {
                     Text(stringResource(R.string.resumen_nada_todavia, t.plural), style = Tema.texto.aviso, color = Tema.colores.apagado)
                     return@Column
                 }
+                Text(t.plural, style = Tema.texto.etiqueta, color = Tema.colores.apagado)
                 Text(t.total.junto(), style = Tema.texto.grande, color = Tema.colores.tinta)
                 if (t.tope != null && t.porcentaje != null && t.nivel != null) {
                     Renglon({ Text(t.tope.junto(), style = Tema.texto.aviso, color = Tema.colores.apagado, modifier = it) }) {
