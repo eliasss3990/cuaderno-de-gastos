@@ -2,6 +2,7 @@
 // cómo empezar). Las partes viven en `partes/`.
 package com.eliasgonzalez.cuadernodegastos.pantallas.hoy
 
+import androidx.compose.foundation.lazy.LazyListScope
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.filasEnTarjeta
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.BarraDeLista
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.ZonaDeAbajo
@@ -78,6 +79,7 @@ data class AccionesDeHoy(
 )
 
 private val margenDelVacio = 32.dp
+private const val ANCHO_PARA_DOS_COLUMNAS = 840
 
 
 @Composable
@@ -97,8 +99,13 @@ fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos
             // el scroll se guarda aparte: mientras la lista no se compone (un cuadro) no se pierde la posición
             val desplazamiento = rememberLazyListState()
             Box(Modifier.weight(1f).fillMaxWidth()) {
-            val compacto = LocalConfiguration.current.screenHeightDp < 640 || LocalDensity.current.fontScale >= 1.3f
-            if (estado.cargando || !listo) Cargando() else LazyColumn(Modifier.fillMaxSize().wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l), state = desplazamiento) {
+            val ventana = LocalConfiguration.current
+            val compacto = ventana.screenHeightDp < 640 || LocalDensity.current.fontScale >= 1.3f
+            // tableta apaisada: lo de hoy a la izquierda y los gastos a la derecha (en una columna no se veía ninguno)
+            val dosColumnas = ventana.screenWidthDp >= ANCHO_PARA_DOS_COLUMNAS && ventana.screenWidthDp > ventana.screenHeightDp &&
+                !estado.descargando && !estado.noSePudoLeer
+            val atajosEnLaLista = compacto || dosColumnas
+            val resumen: LazyListScope.() -> Unit = resumen@{
                 // la tarjeta del día va siempre: a primera hora es cuando más sirve ver cuánto hay para hoy
                 item { Spacer(Modifier.height(Tema.espacios.xs)) }
                 // con el servidor rechazando esta versión se ofrece aunque no se sepa cuál es la nueva, y con el viaje sin bajar
@@ -120,7 +127,7 @@ fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos
                             Text(stringResource(R.string.no_se_pudo_leer), style = Tema.texto.cuerpo, color = Tema.colores.apagado, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(32.dp))
                         }
                     }
-                    return@LazyColumn
+                    return@resumen
                 }
                 if (!soloLectura && (estado.planPendiente || estado.planRechazado)) {
                     item {
@@ -132,16 +139,21 @@ fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos
                 }
                 val antes = estado.antes
                 if (antes != null) {
-                    antesDeSalir(antes, estado, soloLectura, acciones.alAbrirGasto, acciones.alVerFijos)
-                    item { Spacer(Modifier.height(Tema.espacios.l)) }
-                    return@LazyColumn
+                    antesDeSalir(antes, estado, acciones.alVerFijos)
+                    return@resumen
                 }
                 item { TarjetasDeHoy(estado, alVerResumenDelDia) }
                 items(estado.alertas) { a -> TarjetaDeAlerta(a) { acciones.alIrA(2) } }
                 item { Fichas(estado.efectivo, estado.porPagar, paraSalir = false, acciones.alVerFijos) }
                 // con poco alto o letra grande los atajos van en la lista, para no comerse la pantalla
-                if (compacto && !soloLectura && estado.atajos.isNotEmpty()) item { Box(Modifier.padding(top = Tema.espacios.m)) { FilaDeAtajos(estado.atajos, !atajoEnCurso, acciones.alTocarAtajo) } }
-                if (estado.gastos.isEmpty()) {
+                if (atajosEnLaLista && !soloLectura && estado.atajos.isNotEmpty()) item { Box(Modifier.padding(top = Tema.espacios.m)) { FilaDeAtajos(estado.atajos, !atajoEnCurso, acciones.alTocarAtajo) } }
+            }
+            val gastos: LazyListScope.() -> Unit = {
+                val antes = estado.antes
+                if (antes != null) {
+                    gastosDeAntesDeSalir(antes, soloLectura, acciones.alAbrirGasto)
+                    item { Spacer(Modifier.height(Tema.espacios.l)) }
+                } else if (estado.gastos.isEmpty()) {
                     item {
                         Column(Modifier.fillMaxWidth().padding(top = margenDelVacio, start = 20.dp, end = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("📒", fontSize = 48.sp, modifier = Modifier.clearAndSetSemantics {})
@@ -162,12 +174,28 @@ fun HoyPantalla(estado: HoyEstado, acciones: AccionesDeHoy, aviso: AvisoDeGastos
                     item { Spacer(Modifier.height(Tema.espacios.l)) }
                 }
             }
+            val columna = Modifier.fillMaxSize().wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l)
+            if (estado.cargando || !listo) {
+                Cargando()
+            } else if (dosColumnas) {
+                Row(Modifier.fillMaxSize()) {
+                    LazyColumn(Modifier.weight(1f).then(columna), state = desplazamiento, content = resumen)
+                    LazyColumn(Modifier.weight(1f).then(columna), content = gastos)
+                }
+            } else {
+                LazyColumn(columna, state = desplazamiento) {
+                    resumen()
+                    // sin el viaje leído, arriba ya se dijo por qué
+                    if (!estado.descargando && !estado.noSePudoLeer) gastos()
+                }
+            }
             }
             // sin el viaje leído no hay con qué cargar un gasto
             if (!estado.cargando && listo && !estado.descargando && !estado.noSePudoLeer) {
                 val conAtajos = estado.antes == null && estado.atajos.isNotEmpty()
                 val alto = LocalConfiguration.current.screenHeightDp
-                val conLugar = alto >= 640 && LocalDensity.current.fontScale < 1.3f
+                val apaisada = LocalConfiguration.current.screenWidthDp.let { it >= ANCHO_PARA_DOS_COLUMNAS && it > alto }
+                val conLugar = alto >= 640 && LocalDensity.current.fontScale < 1.3f && !apaisada
                 ZonaDeAbajo(
                     aviso, acciones.alDeshacerGasto,
                     if (soloLectura) null else ({

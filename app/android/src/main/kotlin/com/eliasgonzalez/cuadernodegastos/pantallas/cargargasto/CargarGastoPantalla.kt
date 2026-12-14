@@ -2,6 +2,7 @@
 // Las partes viven en `partes/`.
 package com.eliasgonzalez.cuadernodegastos.pantallas.cargargasto
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.anchoDeLectura
 import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.selectable
@@ -269,7 +270,7 @@ fun CargarGastoPantalla(estado: CargarGastoEstado, acciones: AccionesDeCargarGas
                     Spacer(Modifier.height(Tema.espacios.s))
                 }
                 // el aviso y guardar quedan fijos arriba del teclado: se ven sin desplazar
-                Column(Modifier.padding(horizontal = Tema.espacios.l, vertical = Tema.espacios.s), verticalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
+                Column(Modifier.anchoDeLectura().padding(horizontal = Tema.espacios.l, vertical = Tema.espacios.s), verticalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
                     estado.mensaje?.let {
                         Text(stringResource(it), style = Tema.texto.aviso, color = Tema.colores.error, modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite })
                     }

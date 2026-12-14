@@ -1,6 +1,7 @@
 // Hoy mientras falta para salir: cuánto falta, lo que ya está comprometido y los gastos de preparación.
 package com.eliasgonzalez.cuadernodegastos.pantallas.hoy
 
+import androidx.compose.material3.HorizontalDivider
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.filasEnTarjeta
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.Carrusel
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.colorSobreOscuro
@@ -25,7 +26,7 @@ import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Nivel
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.BarraDeProgreso
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 
-fun LazyListScope.antesDeSalir(a: AntesEnPantalla, estado: HoyEstado, soloLectura: Boolean, alAbrirGasto: (String) -> Unit, alVerFijos: (() -> Unit)?) {
+fun LazyListScope.antesDeSalir(a: AntesEnPantalla, estado: HoyEstado, alVerFijos: (() -> Unit)?) {
     item {
         Carrusel(
             listOfNotNull<@Composable ColumnScope.() -> Unit>(
@@ -50,6 +51,10 @@ fun LazyListScope.antesDeSalir(a: AntesEnPantalla, estado: HoyEstado, soloLectur
         )
     }
     item { Fichas(estado.efectivo, estado.porPagar, paraSalir = true, alVerFijos) }
+}
+
+/** Lo que ya se gastó preparando el viaje. */
+fun LazyListScope.gastosDeAntesDeSalir(a: AntesEnPantalla, soloLectura: Boolean, alAbrirGasto: (String) -> Unit) {
     item {
         Text(
             stringResource(R.string.antes_preparacion), style = Tema.texto.tituloDeTarjeta, color = Tema.colores.tinta,
@@ -67,7 +72,8 @@ fun LazyListScope.antesDeSalir(a: AntesEnPantalla, estado: HoyEstado, soloLectur
 private fun Moneda(p: PlanEnPantalla) {
     val claro = Tema.colores.superficie
     Column(Modifier.fillMaxWidth().padding(top = Tema.espacios.m).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(Tema.espacios.xs)) {
-        for (r in p.renglones) {
+        p.renglones.forEachIndexed { n, r ->
+            HorizontalDivider(color = claro.copy(alpha = 0.25f))
             // con letra grande, uno debajo del otro (lado a lado se parten las palabras)
             if (LocalDensity.current.fontScale >= 1.3f) {
                 Column {
@@ -81,6 +87,7 @@ private fun Moneda(p: PlanEnPantalla) {
                 }
             }
         }
+        if (p.renglones.isNotEmpty()) HorizontalDivider(color = claro.copy(alpha = 0.25f))
         val porcentaje = p.porcentaje
         Text(if (porcentaje == null) p.comprometido else "${p.comprometido} · $porcentaje\u00a0%", style = Tema.texto.aviso, color = claro)
         if (porcentaje != null) {

@@ -1,6 +1,7 @@
 // El nuevo viaje en dos pasos: datos (1 de 2) y tope y efectivo (2 de 2). Cada paso vive en `partes/`.
 package com.eliasgonzalez.cuadernodegastos.pantallas.nuevoviaje
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.anchoDeLectura
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.EstiloDeBoton
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
 import androidx.activity.compose.BackHandler
@@ -115,7 +116,7 @@ fun NuevoViajePantalla(estado: NuevoViajeEstado, acciones: AccionesDeNuevoViaje)
             BarraSuperior(stringResource(R.string.nuevo_titulo_2), icono = IconoDeBarra.VOLVER, alTocarIcono = volver)
         }
         Column(
-            Modifier.fillMaxWidth().weight(1f).verticalScroll(desplazamiento).padding(horizontal = Tema.espacios.l).padding(top = Tema.espacios.xs),
+            Modifier.fillMaxWidth().weight(1f).verticalScroll(desplazamiento).anchoDeLectura().padding(horizontal = Tema.espacios.l).padding(top = Tema.espacios.xs),
             verticalArrangement = Arrangement.spacedBy(espacioDelPaso),
         ) {
             // editando, todo en una sola pantalla

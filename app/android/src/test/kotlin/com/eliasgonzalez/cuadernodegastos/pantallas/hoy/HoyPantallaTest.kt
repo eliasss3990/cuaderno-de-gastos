@@ -1,5 +1,6 @@
 package com.eliasgonzalez.cuadernodegastos.pantallas.hoy
 
+import androidx.compose.ui.test.assertIsDisplayed
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.Espera
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.click
@@ -90,6 +91,17 @@ class HoyPantallaTest {
         compose.setContent { TemaCuaderno { HoyPantalla(e, AccionesDeHoy()) } }
         compose.onNodeWithText("☕ Atajo 3", useUnmergedTree = true).assertExists()
         compose.onNodeWithText("☕ Atajo 4", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w1007dp-h601dp-land-mdpi")
+    fun enTabletApaisadaSeVenLosGastosSinBajar() {
+        val e = dia.copy(efectivo = listOf(SaldoEnPantalla("PYG", "₲ 850.000")), atajos = listOf(AtajoEnPantalla("1", "Peaje", "R$ 12,90", "🛣️")))
+        compose.setContent { TemaCuaderno { HoyPantalla(e, AccionesDeHoy()) } }
+        compose.onRoot().captureRoboImage("build/capturas/hoy-tableta-apaisada.png")
+        compose.onNodeWithText("Almuerzo en familia", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("₲ 850.000").assertIsDisplayed()
+        compose.onNodeWithText("Cargar gasto", substring = true).assertIsDisplayed()
     }
 
     @Test

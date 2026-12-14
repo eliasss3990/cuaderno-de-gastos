@@ -1,6 +1,7 @@
 // Las categorías del viaje: la lista (con las archivadas abajo) y la hoja para crear o editar una.
 package com.eliasgonzalez.cuadernodegastos.pantallas.categorias
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.anchoDeLectura
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.FormaDeCategoria
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.EstiloDeBoton
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
@@ -137,7 +138,7 @@ fun CategoriasPantalla(estado: CategoriasEstado, acciones: AccionesDeCategorias,
             }
         }
         if (!soloLectura && !estado.cargando && !estado.noSePudoLeer) {
-            Column(Modifier.fillMaxWidth().padding(Tema.espacios.l), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.anchoDeLectura().padding(Tema.espacios.l), horizontalAlignment = Alignment.CenterHorizontally) {
                 BotonPrincipal("＋  " + stringResource(R.string.categorias_nueva), acciones.alNueva)
             }
         }
