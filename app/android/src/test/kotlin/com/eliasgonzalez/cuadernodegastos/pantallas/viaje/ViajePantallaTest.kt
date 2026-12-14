@@ -52,7 +52,7 @@ class ViajePantallaTest {
     @Test
     fun conElPropioCelularNoSeOfreceSacarlo() {
         compose.setContent { TemaCuaderno { ViajePantalla(familia, acciones) } }
-        compose.onNodeWithText("Papá · organiza").performClick()
+        compose.onNodeWithText("Papá").performClick()
         compose.onNodeWithText("Volver a invitar").assertDoesNotExist()
         compose.onNodeWithText("Sacar el celular", substring = true).assertDoesNotExist()
     }
