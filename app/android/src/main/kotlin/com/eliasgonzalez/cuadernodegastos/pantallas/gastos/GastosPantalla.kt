@@ -1,6 +1,20 @@
 // Gastos: los del viaje (o los de la preparación) día por día, con lo gastado cada día; tocar uno abre su detalle.
 package com.eliasgonzalez.cuadernodegastos.pantallas.gastos
 
+import androidx.compose.ui.platform.LocalConfiguration
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.Aviso
+import com.eliasgonzalez.cuadernodegastos.pantallas.fijos.BotonDeNuevoFijo
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.filasEnTarjeta
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.BarraDeLista
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.eliasgonzalez.cuadernodegastos.pantallas.fijos.FijosEstado
+import com.eliasgonzalez.cuadernodegastos.pantallas.fijos.AvisoDeFijos
+import com.eliasgonzalez.cuadernodegastos.pantallas.fijos.FijosContenido
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.BotonFlotante
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.SelectorDeSegmentos
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.ZonaDeAbajo
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.BotonesDeLista
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.itemCargando
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.rememberCuerpoListo
@@ -10,7 +24,6 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.comun.LocalSoloLectura
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.FranjaDeCopia
 import androidx.compose.runtime.CompositionLocalProvider
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.ConPestanasDelViaje
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.espacioBajoLosBotones
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -35,7 +48,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,13 +66,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.eliasgonzalez.cuadernodegastos.R
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.AbajoDeLaLista
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.AvisoDeGastos
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.FilaDeGasto
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.GastoEnPantalla
-import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.BarraSuperior
-import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.ChipDeOpcion
-import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.IndicadorDeSincronizacion
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 import com.eliasgonzalez.cuadernodegastos.ui.tema.TemaCuaderno
 
@@ -76,42 +83,52 @@ data class AccionesDeGastos(
     val alBuscar: () -> Unit = {},
     val alSalirDeLaCopia: () -> Unit = {},
     val alProbarAhora: () -> Unit = {},
+    val alNuevoFijo: () -> Unit = {},
+    val alAbrirFijo: (String) -> Unit = {},
+    val alPagarFijo: (String) -> Unit = {},
+    val alDeshacerFijo: () -> Unit = {},
 )
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
-fun GastosPantalla(estado: GastosEstado, pestana: Int, acciones: AccionesDeGastos, aviso: AvisoDeGastos? = null, soloLectura: Boolean = false, alVerCerrado: (() -> Unit)? = null, elegido: String? = null, panel: (@Composable () -> Unit)? = null) = CompositionLocalProvider(LocalSoloLectura provides soloLectura) {
+fun GastosPantalla(estado: GastosEstado, pestana: Int, acciones: AccionesDeGastos, aviso: AvisoDeGastos? = null, soloLectura: Boolean = false, alVerCerrado: (() -> Unit)? = null, elegido: String? = null, panel: (@Composable () -> Unit)? = null, fijos: FijosEstado = FijosEstado(), fijosCerrado: Boolean = false) = CompositionLocalProvider(LocalSoloLectura provides soloLectura) {
     val dias = if (pestana == 0) estado.delViaje else estado.preparacion
     val cuerpo: @Composable ColumnScope.() -> Unit = {
-        BarraSuperior(stringResource(R.string.pestana_gastos)) { if (!soloLectura && estado.sincronizacion.isNotEmpty()) IndicadorDeSincronizacion(estado.sincronizacion, estado.tono) }
+        BarraDeLista(stringResource(R.string.pestana_gastos), if (soloLectura) "" else estado.sincronizacion, estado.tono) {
+            if (!estado.cargando && !estado.descargando && !estado.noSePudoLeer) BotonesDeLista(estado.enPapelera, acciones.alAbrirPapelera, acciones.alAbrirAsistente.takeUnless { soloLectura })
+        }
         if (soloLectura) FranjaDeCopia(acciones.alSalirDeLaCopia)
         if (!soloLectura && alVerCerrado != null) FranjaDeCerrado(alVerCerrado)
-        // el buscador y los chips con el mismo ancho cómodo que la lista (en horizontal o tablet quedan centrados)
-        Column(Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = 600.dp)) {
-            // la búsqueda: un campo que lleva a su propia pantalla
-            if (!estado.descargando && !estado.noSePudoLeer) CampoParaBuscar(acciones.alBuscar)
-            // con letra grande van una debajo de la otra (lado a lado se cortan las palabras)
-            if (LocalDensity.current.fontScale >= 1.3f) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = Tema.espacios.l).selectableGroup(), verticalArrangement = Arrangement.spacedBy(Tema.espacios.xs)) {
-                    ChipDeOpcion(stringResource(R.string.gastos_del_viaje), pestana == 0, { acciones.alElegirPestana(0) }, Modifier.fillMaxWidth(), llenar = true)
-                    ChipDeOpcion(stringResource(R.string.gastos_preparacion), pestana == 1, { acciones.alElegirPestana(1) }, Modifier.fillMaxWidth(), llenar = true)
-                }
-            } else {
-                Row(Modifier.fillMaxWidth().padding(horizontal = Tema.espacios.l).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
-                    ChipDeOpcion(stringResource(R.string.gastos_del_viaje), pestana == 0, { acciones.alElegirPestana(0) }, Modifier.weight(1f), llenar = true)
-                    ChipDeOpcion(stringResource(R.string.gastos_preparacion), pestana == 1, { acciones.alElegirPestana(1) }, Modifier.weight(1f), llenar = true)
-                }
+        // con poco alto o letra grande, selector y buscador se desplazan con la lista (si no, no queda lugar para ella)
+        val compacto = LocalConfiguration.current.screenHeightDp < 640 || LocalDensity.current.fontScale >= 1.3f
+        val encabezado: @Composable (Modifier) -> Unit = { m ->
+            Column(Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = 600.dp)) {
+                SelectorDeSegmentos(
+                    listOf(stringResource(R.string.gastos_del_viaje), stringResource(R.string.gastos_preparacion), stringResource(R.string.gastos_fijos)),
+                    pestana, acciones.alElegirPestana, m,
+                )
+                // la búsqueda: un campo que lleva a su propia pantalla
+                if (pestana != 2 && !estado.descargando && !estado.noSePudoLeer) CampoParaBuscar(acciones.alBuscar, m)
             }
         }
+        if (!compacto) encabezado(Modifier.padding(horizontal = Tema.espacios.l))
         Box(Modifier.weight(1f).fillMaxWidth()) {
             // una lista por pestaña: cambiar de pestaña no anima filas que se van y vienen (no quedan encimadas)
             // cada pestaña recuerda hasta dónde se bajó
-            val desplazamientos = listOf(rememberLazyListState(), rememberLazyListState())
+            val desplazamientos = listOf(rememberLazyListState(), rememberLazyListState(), rememberLazyListState())
             val listo = rememberCuerpoListo()
+            val desplazamientoDeFijos = rememberScrollState()
             key(pestana) {
             val desplazamiento = desplazamientos[pestana]
             // en horizontal o tablet, un ancho cómodo de lectura y centrado
-            if (estado.cargando || !listo) Cargando() else LazyColumn(Modifier.fillMaxSize().wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l), state = desplazamiento) {
+            if (estado.cargando || !listo) Cargando() else if (pestana == 2 && !estado.descargando) {
+                Column(Modifier.fillMaxSize().verticalScroll(desplazamientoDeFijos).wrapContentWidth().widthIn(max = 600.dp).padding(Tema.espacios.l), verticalArrangement = Arrangement.spacedBy(Tema.espacios.m)) {
+                    if (compacto) encabezado(Modifier)
+                    if (fijosCerrado) Aviso(null, { Text(stringResource(R.string.fijos_cerrado), style = Tema.texto.aviso, color = Tema.colores.tintaDelAviso) })
+                    FijosContenido(fijos, true, acciones.alAbrirFijo, acciones.alPagarFijo, soloLectura, fijosCerrado)
+                }
+            } else LazyColumn(Modifier.fillMaxSize().wrapContentWidth().widthIn(max = 600.dp).padding(horizontal = Tema.espacios.l), state = desplazamiento) {
+                if (compacto) item(key = "encabezado") { encabezado(Modifier) }
                 // la preparación se explica y se suma (quien entra por primera vez no sabe qué es)
                 if (pestana == 1 && estado.antesDe != null) {
                     item(key = "explicacion") {
@@ -133,7 +150,7 @@ fun GastosPantalla(estado: GastosEstado, pestana: Int, acciones: AccionesDeGasto
                     item { EsperaDelViaje(estado.espera, acciones.alProbarAhora) }
                 } else if (pestana == 1 && estado.antesDe == null && !estado.cargando) {
                     item { Text(stringResource(R.string.gastos_sin_inicio), style = Tema.texto.cuerpo, color = Tema.colores.apagado, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 32.dp)) }
-                } else if (!estado.cargando && dias.isEmpty()) {
+                } else if (pestana != 2 && !estado.cargando && dias.isEmpty()) {
                     item {
                         Column(Modifier.fillMaxWidth().padding(top = 32.dp, start = 20.dp, end = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("📒", fontSize = 48.sp, modifier = Modifier.clearAndSetSemantics {})
@@ -163,18 +180,24 @@ fun GastosPantalla(estado: GastosEstado, pestana: Int, acciones: AccionesDeGasto
                             Text(d.totales, style = Tema.texto.rotulo.copy(fontSize = 13.sp), color = Tema.colores.tinta)
                         }
                     }
-                    itemsIndexed(d.gastos, key = { _, g -> g.id }) { i, g ->
-                        // al irse o volver de la papelera, la fila se anima (se ve qué cambió)
-                        // sin fundidos: la que se va desaparece y las de abajo suben (nunca encimadas); la primera carga aparece entera
-                        Column(Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)) { FilaDeGasto(g, ultima = i == d.gastos.lastIndex, alTocar = { acciones.alAbrirGasto(g.id) }, elegida = g.id == elegido) }
-                    }
+                    filasEnTarjeta(d.gastos, acciones.alAbrirGasto, elegido, animar = true)
                 }
-                item { Spacer(Modifier.height(espacioBajoLosBotones())) }
+                item { Spacer(Modifier.height(Tema.espacios.l)) }
             }
             // al desplazar, una línea (encima de todo, también del día fijo) marca dónde la lista pasa por debajo de las pestañas
-            if (desplazamiento.canScrollBackward) HorizontalDivider(color = Tema.colores.linea)
+            if (if (pestana == 2) desplazamientoDeFijos.canScrollBackward else desplazamiento.canScrollBackward) HorizontalDivider(color = Tema.colores.linea)
             }
-            if (!estado.cargando && listo && !estado.descargando && !estado.noSePudoLeer) AbajoDeLaLista(aviso, acciones.alDeshacer, estado.enPapelera, acciones.alAbrirPapelera, acciones.alCargarGasto, Modifier.align(Alignment.BottomCenter), soloLectura, acciones.alAbrirAsistente)
+        }
+        if (!estado.cargando && !estado.descargando && !estado.noSePudoLeer) {
+            if (pestana == 2) AvisoDeFijos(fijos, acciones.alDeshacerFijo)
+            val enFijos = pestana == 2
+            ZonaDeAbajo(
+                aviso, acciones.alDeshacer,
+                if (soloLectura || (enFijos && (fijosCerrado || fijos.cargando || fijos.noSePudoLeer))) null else ({
+                    if (enFijos) BotonDeNuevoFijo(acciones.alNuevoFijo)
+                    else BotonFlotante(stringResource(R.string.hoy_cargar), acciones.alCargarGasto, Modifier.fillMaxWidth())
+                }),
+            )
         }
     }
     ConPestanasDelViaje(1, acciones.alIrA, Modifier.fillMaxSize().background(Tema.colores.fondo).systemBarsPadding()) {
@@ -201,9 +224,9 @@ fun SinGastoElegido() {
 
 /** Parece un campo de texto, pero al tocarlo se abre Buscar (ahí se escribe). */
 @Composable
-private fun CampoParaBuscar(alTocar: () -> Unit) {
+private fun CampoParaBuscar(alTocar: () -> Unit, modifier: Modifier) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = Tema.espacios.l, vertical = Tema.espacios.s).heightIn(min = 48.dp)
+        modifier.fillMaxWidth().padding(vertical = Tema.espacios.s).heightIn(min = 48.dp)
             .background(Tema.colores.superficie, Tema.formas.chip).border(1.dp, Tema.colores.linea, Tema.formas.chip)
             .clickable(role = Role.Button, onClick = alTocar).padding(horizontal = Tema.espacios.m),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s),

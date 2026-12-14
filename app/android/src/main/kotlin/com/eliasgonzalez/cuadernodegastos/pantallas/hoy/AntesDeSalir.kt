@@ -1,6 +1,7 @@
 // Hoy mientras falta para salir: cuánto falta, lo que ya está comprometido y los gastos de preparación.
 package com.eliasgonzalez.cuadernodegastos.pantallas.hoy
 
+import com.eliasgonzalez.cuadernodegastos.pantallas.comun.filasEnTarjeta
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.Carrusel
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.colorSobreOscuro
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.pistaSobreOscuro
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -22,7 +22,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.eliasgonzalez.cuadernodegastos.R
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.Nivel
-import com.eliasgonzalez.cuadernodegastos.pantallas.comun.FilaDeGasto
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.BarraDeProgreso
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 
@@ -60,7 +59,7 @@ fun LazyListScope.antesDeSalir(a: AntesEnPantalla, estado: HoyEstado, soloLectur
     if (a.preparacion.isEmpty()) {
         item { Text(stringResource(if (soloLectura) R.string.antes_sin_preparacion_copia else R.string.antes_sin_preparacion), style = Tema.texto.cuerpo, color = Tema.colores.apagado) }
     } else {
-        itemsIndexed(a.preparacion, key = { _, g -> g.id }) { i, g -> FilaDeGasto(g, ultima = i == a.preparacion.lastIndex) { alAbrirGasto(g.id) } }
+        filasEnTarjeta(a.preparacion, alAbrirGasto)
     }
 }
 

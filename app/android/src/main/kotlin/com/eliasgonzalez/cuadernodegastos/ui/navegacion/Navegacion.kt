@@ -208,6 +208,8 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
     val aviso by avisos.aviso.collectAsState()
     // la pestaña de Gastos (del viaje o preparación) se recuerda aunque se vaya a Hoy y se vuelva
     var pestanaDeGastos by rememberSaveable { mutableIntStateOf(0) }
+    // el segmento que había antes de entrar a Fijos desde la ficha de Hoy (-1: ninguno): «Gastos» vuelve a ese
+    var segmentoAntesDeFijos by rememberSaveable { mutableIntStateOf(-1) }
     // la moneda elegida en el resumen se recuerda aunque se vaya a otra pestaña
     var monedaDelResumen by rememberSaveable { mutableStateOf<String?>(null) }
     var pestanaDelResumen by rememberSaveable { mutableIntStateOf(0) }
@@ -718,7 +720,13 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
                         }
                     },
                     alDeshacerGasto = avisos::alDeshacer,
-                    alVerFijos = if (revocado != null) null else ({ if (nav.currentDestination?.route == Rutas.HOY) nav.navigate(Rutas.fijos(viaje)) }),
+                    alVerFijos = if (revocado != null) null else ({
+                        if (nav.currentDestination?.route == Rutas.HOY) {
+                            if (segmentoAntesDeFijos < 0) segmentoAntesDeFijos = pestanaDeGastos
+                            pestanaDeGastos = 2
+                            nav.navigate(Rutas.gastos(viaje)) { launchSingleTop = true }
+                        }
+                    }),
                     alTocarAtajo = { id ->
                         if (!atajoEnCurso) {
                             atajoEnCurso = true
@@ -752,7 +760,11 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
                     },
                     alIrA = { p ->
                         if (nav.currentDestination?.route == Rutas.HOY) {
-                            if (p == 1) nav.navigate(Rutas.gastos(viaje)) { launchSingleTop = true }
+                            if (p == 1) {
+                                if (segmentoAntesDeFijos >= 0) pestanaDeGastos = segmentoAntesDeFijos
+                                segmentoAntesDeFijos = -1
+                                nav.navigate(Rutas.gastos(viaje)) { launchSingleTop = true }
+                            }
                             if (p == 2) nav.navigate(Rutas.resumen(viaje)) { launchSingleTop = true }
                             if (p == 3) nav.navigate(Rutas.viaje(viaje)) { launchSingleTop = true }
                         }
@@ -791,6 +803,15 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
                 )
             }
             val e by vm.estado.collectAsState()
+            val vmDeFijos = viewModel { FijosViewModel({ s.lector(viaje) }, s.cambios, ahoraMs = { s.ahora(viaje) }, guardar = { s.guardarPlan(viaje, it) }) }
+            val fijos by vmDeFijos.estado.collectAsState()
+            val accesibilidadDeFijos = LocalContext.current.getSystemService(AccessibilityManager::class.java)
+            LaunchedEffect(fijos.aviso) {
+                if (fijos.aviso != null) {
+                    delay(duracionDelAviso(accesibilidadDeFijos, seDeshace = fijos.aviso?.seDeshace == true))
+                    vmDeFijos.alVencerElAviso()
+                }
+            }
             // solo una lista buena (un error de lectura no reemplaza lo último que se vio)
             LaunchedEffect(e) { if (!e.cargando && !e.noSePudoLeer) ultimaListaDeGastos = e to viaje }
             var viajeCerrado by rememberSaveable { mutableStateOf(false) }
@@ -806,11 +827,14 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
             // sin panel (girado a vertical) no queda un gasto «elegido» viejo para cuando vuelva
             LaunchedEffect(conPanel) { if (!conPanel && !enviandoEnPanel) elegido = null }
             // Atrás cierra primero el gasto abierto del panel (no sale de Gastos)
-            BackHandler(enabled = conPanel && elegido != null && !enviandoEnPanel) { elegido = null }
+            BackHandler(enabled = conPanel && pestanaDeGastos != 2 && elegido != null && !enviandoEnPanel) { elegido = null }
             GastosPantalla(
                 e, pestanaDeGastos,
                 AccionesDeGastos(
-                    alElegirPestana = { pestanaDeGastos = it },
+                    alElegirPestana = {
+                        pestanaDeGastos = it
+                        segmentoAntesDeFijos = -1
+                    },
                     alAbrirGasto = { id ->
                         // mientras se manda a la papelera no se cambia de gasto (se perdería el aviso con deshacer)
                         if (conPanel) { if (!enviandoEnPanel && id != elegido) { elegido = id; eleccion++ } } else if (nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.detalle(viaje, id))
@@ -846,6 +870,10 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
                     alAbrirPapelera = { if (nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.papelera(viaje)) },
                     alAbrirAsistente = entradaAlAsistente(app, viaje) { if (nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.asistente(viaje)) },
                     alBuscar = { if (nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.buscar(viaje)) },
+                    alNuevoFijo = { if (nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.fijo(viaje)) },
+                    alAbrirFijo = { id -> if (nav.currentDestination?.route == Rutas.GASTOS) nav.navigate(Rutas.fijo(viaje, id)) },
+                    alPagarFijo = vmDeFijos::alPagar,
+                    alDeshacerFijo = vmDeFijos::alDeshacer,
                     alProbarAhora = { s.sincronizarAhora(viaje) },
                     alSalirDeLaCopia = {
                         viendoCopia = ""
@@ -855,7 +883,8 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
                 aviso, soloLectura = accesoDe(app, viaje, accesos) is Acceso.Revocado,
                 alVerCerrado = if (cerradoAhora) ({ paraCargar = false; viajeCerrado = true }) else null,
                 elegido = elegido.takeIf { conPanel },
-                panel = if (conPanel) ({
+                fijos = fijos, fijosCerrado = cerradoAhora,
+                panel = if (conPanel && pestanaDeGastos != 2) ({
                     val actual = elegido
                     if (actual == null) SinGastoElegido() else key(actual) {
                         DetalleEnRuta(

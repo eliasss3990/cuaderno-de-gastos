@@ -133,7 +133,8 @@
     <string name="gasto_salir_editar">¿Salir sin guardar los cambios?</string>
     <string name="gasto_guardar_cambios">Guardar cambios</string>
     <string name="gastos_del_viaje">Del viaje</string>
-    <string name="gastos_preparacion">Preparación</string>
+    <string name="gastos_preparacion">Previos</string>
+    <string name="gastos_fijos">Fijos</string>
     <string name="gastos_vacio_viaje">No hay gastos del viaje. Tocá «Cargar gasto» para anotar uno.</string>
     <string name="gastos_vacio_preparacion">Todavía no anotaron gastos de antes del viaje. Para anotar uno, tocá «Cargar gasto» y elegí el día en «Más datos».</string>
     <string name="gastos_ver_detalle">ver el gasto</string>
