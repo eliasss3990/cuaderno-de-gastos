@@ -45,6 +45,7 @@ fun BotonPrincipal(
     habilitado: Boolean = true,
     accion: EstadoDeAccion = EstadoDeAccion.LISTA,
     textoEnCurso: String = texto,
+    color: Color = Tema.colores.principal,
 ) {
     val cargando = accion.ocupada
     Button(
@@ -54,9 +55,9 @@ fun BotonPrincipal(
         shape = Tema.formas.boton,
         // cargando: no se toca, pero mantiene sus colores para que la ruedita y el texto se lean
         colors = if (cargando) {
-            ButtonDefaults.buttonColors(disabledContainerColor = Tema.colores.principal, disabledContentColor = Tema.colores.superficie)
+            ButtonDefaults.buttonColors(disabledContainerColor = color, disabledContentColor = Tema.colores.superficie)
         } else {
-            ButtonDefaults.buttonColors(containerColor = Tema.colores.principal, contentColor = Tema.colores.superficie)
+            ButtonDefaults.buttonColors(containerColor = color, contentColor = Tema.colores.superficie)
         },
     ) {
         // con letra grande el texto pasa a dos líneas en vez de cortarse (el alto es mínimo, no fijo)

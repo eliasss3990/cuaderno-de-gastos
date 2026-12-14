@@ -174,6 +174,10 @@ object CargaDeGastos {
     fun deshacerAlta(gastoId: String, opId: String, marca: String): Operacion = eliminarParaSiempre(gastoId, opId, marca)
 
     /** Hasta `cuantos` valores distintos ya usados de un campo (lugar, concepto, alias), del más reciente al más viejo. */
+    /** Los lugares de los últimos [cuantos] gastos, del más nuevo al más viejo, cada uno una vez (sin completar con más viejos). */
+    fun lugaresRecientes(gastos: List<Gasto>, cuantos: Int = 3): List<String> =
+        gastos.filter { !it.eliminado }.sortedByDescending { it.cuandoOcurrio }.take(cuantos).mapNotNull { limpio(it.lugar) }.distinctBy { it.lowercase() }
+
     fun sugerencias(gastos: List<Gasto>, campo: (Gasto) -> String?, cuantos: Int = 5): List<String> =
         gastos.filter { !it.eliminado }.sortedByDescending { it.cuandoOcurrio }.mapNotNull { limpio(campo(it)) }.distinctBy { it.lowercase() }.take(cuantos)
 }

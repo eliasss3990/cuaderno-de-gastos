@@ -15,6 +15,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -40,7 +41,7 @@ class CargarGastoPantallaTest {
     private val base = CargarGastoEstado(
         cargando = false, monedas = listOf(Moneda("PYG", 0, "₲"), Moneda("BRL", 2, "R$")), nombresDeMoneda = mapOf("PYG" to "Guaraní", "BRL" to "Real"),
         moneda = "BRL", categorias = listOf(OpcionDeCategoria("c1", "Comida", "🍽️"), OpcionDeCategoria("c2", "Nafta", "⛽"), OpcionDeCategoria("c3", "Peajes", "🛣️"), OpcionDeCategoria("otro", "Otro", "📦")),
-        categoria = "c1", sugerenciasDeLugar = listOf("Do Porto", "Churrascaria Rio"), diaImputado = "2027-02-18", hoy = "2027-02-18", diaPropuesto = "2027-02-18", finDelViaje = "2027-02-28",
+        categoria = "c1", sugerenciasDeLugar = listOf("Do Porto", "Churrascaria Rio"), lugaresRecientes = listOf("Do Porto"), diaImputado = "2027-02-18", hoy = "2027-02-18", diaPropuesto = "2027-02-18", finDelViaje = "2027-02-28",
     )
 
     @Test
@@ -61,12 +62,13 @@ class CargarGastoPantallaTest {
         compose.onNodeWithText("7").performClick()
         compose.onNodeWithText(",").performClick()
         compose.onNodeWithContentDescription("Borrar; mantener apretado para borrar todo").performClick()
-        compose.onNodeWithText("₲ Guaraní").performClick()
+        compose.onNodeWithContentDescription("₲ Guaraní").performClick()
         compose.onNodeWithText("Nafta").performClick()
-        compose.onNodeWithText("Pix").performScrollTo().performClick()
+        compose.onNodeWithText("Más datos").performScrollTo()
+        compose.onNodeWithText("Crédito").performClick()
         compose.onNodeWithText("Do Porto").performScrollTo().performClick()
         compose.onNodeWithText("Guardar gasto").assertIsDisplayed().performClick()
-        assertEquals(listOf("t7", "t,", "borrar", "PYG", "c2", "PIX", "lugar:Do Porto", "guardar"), tocado)
+        assertEquals(listOf("t7", "t,", "borrar", "PYG", "c2", "CREDITO", "lugar:Do Porto", "guardar"), tocado)
     }
 
     @Test
@@ -102,7 +104,7 @@ class CargarGastoPantallaTest {
     @Test
     fun conMontoYMasDatosConTarjeta() {
         compose.setContent {
-            TemaCuaderno { CargarGastoPantalla(base.copy(montoTexto = "137,50", metodo = "CREDITO", lugar = "Restaurante Do Porto", mostrarMas = true), AccionesDeCargarGasto()) }
+            TemaCuaderno { CargarGastoPantalla(base.copy(montoTexto = "137,50", metodo = "CREDITO", lugar = "Restaurante Do Porto"), AccionesDeCargarGasto()) }
         }
         compose.onRoot().captureRoboImage("build/capturas/cargar-gasto-completo.png")
         compose.onNodeWithText("Tarjeta").performScrollTo()
@@ -144,15 +146,19 @@ class CargarGastoPantallaTest {
         compose.mainClock.advanceTimeBy(700)
         compose.onRoot().captureRoboImage("build/capturas/cargar-gasto-guaranies.png")
         compose.onNodeWithText(",").assertDoesNotExist()
-        compose.onNodeWithText("Más datos · día: 17 de febrero").assertExists()
+        compose.onNodeWithText("17 de febrero", substring = true).assertExists()
     }
 
     @Test
-    fun losOtrosPagosSeAbrenConMas() {
-        compose.setContent { TemaCuaderno { CargarGastoPantalla(base, AccionesDeCargarGasto()) } }
-        compose.onNodeWithText("Transferencia o QR").assertDoesNotExist()
-        compose.onNodeWithText("Otras formas").performScrollTo().performClick()
-        compose.onNodeWithText("Transferencia o QR").assertExists()
+    fun laCategoriaYElPagoElegidosQuedanFijosYLosLugaresRecientesSeOfrecenSinEscribir() {
+        val e = base.copy(categoria = "c3", metodo = "PIX", lugaresRecientes = listOf("Ruta BR-277"), sugerenciasDeLugar = listOf("Churrascaria Rio"))
+        compose.setContent { TemaCuaderno { CargarGastoPantalla(e, AccionesDeCargarGasto()) } }
+        // la elegida va primera, a la izquierda de las demás
+        fun izquierda(t: String) = compose.onNodeWithText(t).performScrollTo().getUnclippedBoundsInRoot().left
+        org.junit.Assert.assertTrue(izquierda("Peajes") < izquierda("Comida"))
+        org.junit.Assert.assertTrue(izquierda("Pix") < izquierda("Efectivo"))
+        compose.onNodeWithText("Ruta BR-277").assertExists()
+        compose.onNodeWithText("Churrascaria Rio").assertDoesNotExist()
     }
 
     @Test
@@ -274,7 +280,8 @@ class CargarGastoPantallaTest {
         val tocado = mutableListOf<String>()
         conLetra(2f, tocado)
         compose.onNodeWithText("7").assertExists()
-        compose.onNodeWithText("Nafta").performScrollTo().performClick()
+        compose.onNodeWithText("Cómo pagaste").performScrollTo()
+        compose.onNodeWithText("Nafta").performClick()
         compose.onNodeWithText("7").assertDoesNotExist()
         assertEquals(listOf("c2"), tocado)
     }
@@ -282,14 +289,15 @@ class CargarGastoPantallaTest {
     @Test
     fun conLetraGrandeElegirComoSePagoTambienLoCierra() {
         conLetra(1.3f)
-        compose.onNodeWithText("Pix").performScrollTo().performClick()
+        compose.onNodeWithText("Más datos").performScrollTo()
+        compose.onNodeWithText("Crédito").performClick()
         compose.onNodeWithText("7").assertDoesNotExist()
     }
 
     @Test
     fun conLetraGrandeDesplazarElFormularioCierraElTeclado() {
         conLetra(2f)
-        compose.onNodeWithText("Nafta").performTouchInput { swipeUp(startY = centerY, endY = centerY - 400f) }
+        compose.onNodeWithText("Categoría").performScrollTo().performTouchInput { swipeUp(startY = centerY, endY = centerY - 400f) }
         compose.onNodeWithText("7").assertDoesNotExist()
         compose.onRoot().captureRoboImage("build/capturas/cargar-gasto-letra-grande.png")
     }
@@ -298,8 +306,9 @@ class CargarGastoPantallaTest {
     fun conLetraNormalElTecladoSeQuedaAlElegirYAlDesplazar() {
         conLetra(1f)
         compose.onNodeWithText("Nafta").performClick()
-        compose.onNodeWithText("Pix").performScrollTo().performClick()
-        compose.onNodeWithText("Nafta").performScrollTo().performTouchInput { swipeUp(startY = centerY, endY = centerY - 400f) }
+        compose.onNodeWithText("Más datos").performScrollTo()
+        compose.onNodeWithText("Crédito").performClick()
+        compose.onNodeWithText("Categoría").performScrollTo().performTouchInput { swipeUp(startY = centerY, endY = centerY - 400f) }
         compose.onNodeWithText("7").assertExists()
     }
 
@@ -317,7 +326,8 @@ class CargarGastoPantallaTest {
                 TemaCuaderno { CargarGastoPantalla(base.copy(montoTexto = monto, errorDelMonto = com.eliasgonzalez.cuadernodegastos.R.string.gasto_monto_falta), AccionesDeCargarGasto()) }
             }
         }
-        compose.onNodeWithText("Nafta").performScrollTo().performClick()
+        compose.onNodeWithText("Cómo pagaste").performScrollTo()
+        compose.onNodeWithText("Nafta").performClick()
         compose.onNodeWithText("7").assertDoesNotExist()
         compose.onNodeWithText("Guardar gasto").performClick()
         compose.onNodeWithText("7").assertExists()
@@ -327,7 +337,8 @@ class CargarGastoPantallaTest {
     @Config(qualifiers = "w914dp-h411dp-xxhdpi")
     fun girado_conLetraGrandeElTecladoDelCostadoNoSeCierraAlElegir() {
         conLetra(1.3f)
-        compose.onNodeWithText("Nafta").performScrollTo().performClick()
+        compose.onNodeWithText("Cómo pagaste").performScrollTo()
+        compose.onNodeWithText("Nafta").performClick()
         compose.onNodeWithText("7").assertExists()
     }
 }

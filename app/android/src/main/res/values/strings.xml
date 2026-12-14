@@ -86,13 +86,11 @@
     <string name="gasto_monto_ayuda">Tocá los números</string>
     <string name="gasto_borrar_digito">Borrar; mantener apretado para borrar todo</string>
     <string name="pago_otras_formas">Otras formas</string>
-    <string name="gasto_mas_datos_dia">Más datos · día: %1$s</string>
     <string name="gasto_categoria">Categoría</string>
     <string name="gasto_pago">Cómo pagaste</string>
     <string name="gasto_lugar">Lugar</string>
     <string name="gasto_lugar_ayuda">Ej.: Restaurante Do Porto</string>
-    <string name="gasto_mas_datos">Más datos (día, concepto, nota)</string>
-    <string name="gasto_menos_datos">Ocultar más datos</string>
+    <string name="gasto_mas_datos">Más datos</string>
     <string name="gasto_dia">Día del gasto</string>
     <string name="gasto_dia_ayuda">Si lo pagaste otro día, cambialo acá.</string>
     <string name="gasto_hoy_entre_parentesis">(hoy)</string>
@@ -118,7 +116,6 @@
     <string name="gasto_editar_monto">editar el monto</string>
     <string name="gasto_tocar_para_editar">Tocá para cambiar el monto</string>
     <string name="hoy_gasto_deshecho">Gasto quitado: %1$s</string>
-    <string name="gasto_mas_datos_tarjeta">Más datos (día, tarjeta, concepto, nota)</string>
     <string name="gasto_cerrar_teclado">Cerrar el teclado</string>
     <string name="gasto_tope_con_este">⚠ Con este gasto se pasan del tope del viaje. ¿Está bien el monto?</string>
     <string name="gasto_tope_ya_pasado">⚠ Ya se pasaron del tope del viaje en esta moneda. Igual podés seguir cargando gastos.</string>
@@ -128,7 +125,6 @@
     <string name="gasto_dia_pregunta">¿Qué día lo pagaste?</string>
     <string name="gasto_tocar_para_escribir">Tocá para escribir el monto</string>
     <string name="gasto_ayer_entre_parentesis">(ayer)</string>
-    <string name="gasto_mas_datos_con">Más datos · %1$s</string>
     <string name="gasto_titulo_editar">Editar gasto</string>
     <string name="gasto_salir_editar">¿Salir sin guardar los cambios?</string>
     <string name="gasto_guardar_cambios">Guardar cambios</string>

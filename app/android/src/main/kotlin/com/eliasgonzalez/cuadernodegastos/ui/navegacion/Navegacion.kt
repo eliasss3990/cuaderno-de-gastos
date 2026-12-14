@@ -1417,7 +1417,6 @@ private fun FormularioDeGasto(e: CargarGastoEstado, vm: CargarGastoViewModel, al
             alCambiarAlias = vm::alCambiarAlias,
             alCambiarNota = vm::alCambiarNota,
             alElegirDia = vm::alElegirDia,
-            alMostrarMas = vm::alMostrarMas,
             alElegirComprobante = vm::alElegirComprobante,
             alQuitarComprobante = vm::alQuitarComprobante,
             alDeshacerQuitar = vm::alDeshacerQuitar,
