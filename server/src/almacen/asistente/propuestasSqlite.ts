@@ -53,7 +53,7 @@ export class PropuestasSqlite implements RepositorioDePropuestas {
   }
 
   decidir(persona: string, id: string, estado: "confirmada" | "cancelada"): boolean {
-    return this.sql("UPDATE asistente_propuesta SET estado = ? WHERE persona = ? AND id = ? AND estado = 'pendiente'").run(estado, persona, id).changes > 0;
+    return this.sql("UPDATE asistente_propuesta SET estado = ? WHERE persona = ? AND id = ? AND (estado = 'pendiente' OR (estado = 'descartada' AND ? = 'confirmada'))").run(estado, persona, id, estado).changes > 0;
   }
 
   borrarDe(persona: string): void {
