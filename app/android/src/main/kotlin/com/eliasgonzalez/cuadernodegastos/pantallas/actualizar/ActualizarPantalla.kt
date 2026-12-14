@@ -1,6 +1,8 @@
 // Actualizar la app: cuando el servidor ya no acepta esta versión (obligatoria) o cuando hay una nueva.
 package com.eliasgonzalez.cuadernodegastos.pantallas.actualizar
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.BotonSecundario
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Insignia
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,7 +17,6 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,7 +65,7 @@ fun ActualizarPantalla(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).wrapContentWidth().widthIn(max = 600.dp).padding(Tema.espacios.l),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Tema.espacios.m),
         ) {
-            Text("📲", fontSize = 56.sp, modifier = Modifier.padding(top = if (obligatoria) 48.dp else 0.dp).clearAndSetSemantics {})
+            Insignia("📲", Modifier.padding(top = if (obligatoria) 48.dp else 0.dp))
             if (obligatoria) {
                 Text(stringResource(R.string.actualizar_titulo), style = Tema.texto.grande.copy(fontSize = 24.sp), color = Tema.colores.tinta, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
                 Text(stringResource(R.string.actualizar_obligatoria), style = Tema.texto.cuerpo, color = Tema.colores.apagado, textAlign = TextAlign.Center)
@@ -105,7 +106,7 @@ fun ActualizarPantalla(
             BotonPrincipal(texto, accion, Modifier.fillMaxWidth(), habilitado = !estado.ocupado)
             Text(stringResource(R.string.actualizar_a_salvo), style = Tema.texto.chico, color = Tema.colores.apagado, textAlign = TextAlign.Center)
             // con mala señal en pleno viaje no se puede quedar sin anotar
-            if (obligatoria) TextButton(acciones.alSalir, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.actualizar_seguir), color = Tema.colores.principal) }
+            if (obligatoria) BotonSecundario(stringResource(R.string.actualizar_seguir), acciones.alSalir, Modifier.fillMaxWidth())
         }
     }
 }

@@ -1,6 +1,8 @@
 // El cambio propuesto, debajo de la respuesta que lo comenta: nada se guarda sin tocar Confirmar.
 package com.eliasgonzalez.cuadernodegastos.pantallas.asistente.componentes
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.EstiloDeBoton
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.BotonDeDialogo
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.buildAnnotatedString
@@ -23,7 +25,6 @@ import com.eliasgonzalez.cuadernodegastos.R
 import com.eliasgonzalez.cuadernodegastos.dominio.asistente.EstadoDePropuesta
 import com.eliasgonzalez.cuadernodegastos.dominio.asistente.TipoDePropuesta
 import com.eliasgonzalez.cuadernodegastos.pantallas.asistente.TarjetaArmada
-import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.ChipDeAccion
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.Tarjeta
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 
@@ -54,8 +55,8 @@ fun TarjetaDeCambio(
             // con el gasto cambiado o el viaje cerrado, repetir da lo mismo: solo queda cancelar
             val sinArreglo = problema == R.string.asistente_cambio_entretanto || problema == R.string.gasto_viaje_cerrado
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.m), verticalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
-                ChipDeAccion(stringResource(R.string.asistente_confirmar), alConfirmar, habilitado = !ocupada && !sinArreglo)
-                ChipDeAccion(stringResource(R.string.asistente_cancelar), alCancelar, habilitado = !ocupada)
+                BotonDeDialogo(stringResource(R.string.asistente_confirmar), alConfirmar, EstiloDeBoton.PRINCIPAL, habilitado = !ocupada && !sinArreglo)
+                BotonDeDialogo(stringResource(R.string.asistente_cancelar), alCancelar, habilitado = !ocupada)
             }
         } else {
             Text(

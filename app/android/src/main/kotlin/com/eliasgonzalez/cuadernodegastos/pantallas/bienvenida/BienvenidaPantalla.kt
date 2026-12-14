@@ -1,6 +1,7 @@
 // La bienvenida: sin viajes en el celular, crear uno o unirse a uno con un código.
 package com.eliasgonzalez.cuadernodegastos.pantallas.bienvenida
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Insignia
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -38,7 +39,6 @@ private val margenDeLaPortada = 10.dp
 private val bajoElTitulo = 8.dp
 private val margenAbajo = 34.dp
 private val entreBotones = 10.dp
-private val tamanoDelCuaderno = 76.sp
 
 // Una sola columna con desplazamiento: con letra grande o pantalla baja, la portada y los botones no se enciman.
 @Composable
@@ -60,7 +60,7 @@ fun BienvenidaPantalla(alCrearViaje: () -> Unit, alTenerCodigo: () -> Unit, vers
                 }
             }
             // decorativo: el lector de pantalla lo salta
-            Text("📒", fontSize = tamanoDelCuaderno, modifier = Modifier.clearAndSetSemantics {})
+            Insignia("📒")
             Spacer(Modifier.height(Tema.espacios.s))
             Text(
                 stringResource(R.string.app_name_largo), style = Tema.texto.portada, color = Tema.colores.tinta, textAlign = TextAlign.Center,

@@ -1,6 +1,10 @@
 // La papelera: lo borrado a mano, de todos; cada gasto se restaura o se elimina para siempre, y se puede vaciar.
 package com.eliasgonzalez.cuadernodegastos.pantallas.papelera
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.EstadoVacio
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.Tarjeta
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.EstiloDeBoton
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.BotonDeDialogo
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.itemCargando
@@ -11,7 +15,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.sinCorte
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.IndicadorDeSincronizacion
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.LaunchedEffect
 import com.eliasgonzalez.cuadernodegastos.pantallas.comun.ConPestanasDelViaje
 import androidx.compose.foundation.layout.height
@@ -31,9 +34,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,7 +44,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -57,7 +57,6 @@ import com.eliasgonzalez.cuadernodegastos.ui.componentes.barras.IconoDeBarra
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.BotonDePeligro
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.EstadoDeAccion
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.DialogoDeConfirmar
-import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.ChipDeAccion
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 import com.eliasgonzalez.cuadernodegastos.ui.tema.TemaCuaderno
 
@@ -118,22 +117,21 @@ fun PapeleraPantalla(
                 if (estado.noSePudoLeer) {
                     item { Vacio(stringResource(R.string.no_se_pudo_leer)) }
                 } else if (!estado.cargando && estado.gastos.isEmpty()) {
-                    item { Vacio(stringResource(R.string.papelera_vacia)) }
+                    item { EstadoVacio("🗑️", stringResource(R.string.papelera_vacia)) }
                 } else if (!estado.cargando) {
                     item { Text(stringResource(if (soloLectura) R.string.copia_papelera else R.string.papelera_explica), style = Tema.texto.cuerpo, color = Tema.colores.etiqueta, modifier = Modifier.padding(bottom = Tema.espacios.s)) }
                     items(estado.gastos, key = { it.fila.id }) { g ->
                         val ocupado = g.fila.id in enCurso || vaciando.ocupada
-                        Column(Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null).fillMaxWidth()) {
-                            FilaDeGasto(g.fila, ultima = true) { acciones.alAbrirGasto(g.fila.id) }
-                            // alineado con el texto de la fila
-                            g.borradoPor?.let { Text(stringResource(R.string.papelera_borrado_por, it), style = Tema.texto.chico, color = Tema.colores.apagado, modifier = Modifier.padding(start = sangria)) }
-                            if (!soloLectura) FlowRow(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.m), verticalArrangement = Arrangement.spacedBy(Tema.espacios.m), modifier = Modifier.padding(vertical = Tema.espacios.xs)) {
-                                ChipDeAccion(stringResource(R.string.detalle_restaurar), { acciones.alRestaurar(g.fila.id) }, habilitado = !ocupado)
-                                TextButton(onClick = { confirmando = g.fila.id }, enabled = !ocupado, contentPadding = PaddingValues(horizontal = Tema.espacios.xs), modifier = Modifier.heightIn(min = 48.dp)) {
-                                    Text(stringResource(R.string.papelera_eliminar), style = Tema.texto.cuerpo.copy(fontWeight = FontWeight.SemiBold), color = if (ocupado) Tema.colores.apagado else Tema.colores.error)
+                        Column(Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null).fillMaxWidth().padding(bottom = Tema.espacios.m)) {
+                            Tarjeta {
+                                FilaDeGasto(g.fila, ultima = true) { acciones.alAbrirGasto(g.fila.id) }
+                                // alineado con el texto de la fila
+                                g.borradoPor?.let { Text(stringResource(R.string.papelera_borrado_por, it), style = Tema.texto.chico, color = Tema.colores.apagado, modifier = Modifier.padding(start = sangria)) }
+                                if (!soloLectura) FlowRow(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.m), verticalArrangement = Arrangement.spacedBy(Tema.espacios.m), modifier = Modifier.padding(top = Tema.espacios.s)) {
+                                    BotonDeDialogo(stringResource(R.string.detalle_restaurar), { acciones.alRestaurar(g.fila.id) }, habilitado = !ocupado)
+                                    BotonDeDialogo(stringResource(R.string.papelera_eliminar), { confirmando = g.fila.id }, EstiloDeBoton.PELIGRO, habilitado = !ocupado)
                                 }
                             }
-                            HorizontalDivider(color = Tema.colores.linea)
                         }
                     }
                     item { Spacer(Modifier.height(Tema.espacios.l)) }

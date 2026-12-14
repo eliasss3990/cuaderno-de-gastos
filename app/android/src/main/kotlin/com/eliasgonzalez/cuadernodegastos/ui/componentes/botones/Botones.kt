@@ -78,7 +78,7 @@ fun BotonDePeligro(
     modifier: Modifier = Modifier,
     accion: EstadoDeAccion = EstadoDeAccion.LISTA,
     textoEnCurso: String = texto,
-) = BotonConBorde(texto, alTocar, Tema.colores.error, modifier, accion, textoEnCurso)
+) = BotonConBorde(texto, alTocar, Tema.colores.error, modifier, accion, textoEnCurso, fondo = Tema.colores.errorSuave, borde = false)
 
 @Composable
 private fun BotonConBorde(
@@ -88,14 +88,16 @@ private fun BotonConBorde(
     modifier: Modifier,
     accion: EstadoDeAccion = EstadoDeAccion.LISTA,
     textoEnCurso: String = texto,
+    fondo: Color = Tema.colores.superficie,
+    borde: Boolean = true,
 ) {
     val cargando = accion.ocupada
     OutlinedButton(
         onClick = { if (!cargando) alTocar() },
         modifier = modifier.fillMaxWidth().heightIn(min = Tema.medidas.altoDeBoton).semantics { if (cargando) disabled() },
         shape = Tema.formas.boton,
-        border = BorderStroke(Tema.medidas.bordeDeBoton, color),
-        colors = ButtonDefaults.outlinedButtonColors(containerColor = Tema.colores.superficie, contentColor = color),
+        border = if (borde) BorderStroke(Tema.medidas.bordeDeBoton, color) else null,
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = fondo, contentColor = color),
     ) {
         if (cargando) IndicadorDeEspera(20.dp, 2.dp, color = color)
         Text(if (cargando) textoEnCurso else texto, style = Tema.texto.boton, textAlign = TextAlign.Center, modifier = if (cargando) Modifier.padding(start = 10.dp) else Modifier)

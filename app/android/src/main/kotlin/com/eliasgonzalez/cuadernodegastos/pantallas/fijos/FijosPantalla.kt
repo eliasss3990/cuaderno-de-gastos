@@ -1,6 +1,7 @@
 // La lista de gastos fijos: el total por moneda (pagado y pendiente) y cada uno con su cuenta.
 package com.eliasgonzalez.cuadernodegastos.pantallas.fijos
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.FormaDeCategoria
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.botones.BotonPrincipal
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.TarjetaDestacada
 import androidx.compose.ui.semantics.heading
@@ -98,7 +99,7 @@ fun ColumnScope.FijosContenido(estado: FijosEstado, listo: Boolean, alAbrir: (St
                     .semantics(mergeDescendants = true) {}.padding(vertical = Tema.espacios.s),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconoRedondo(f.emoji, colorDe(f.fondo))
+                IconoRedondo(f.emoji, colorDe(f.fondo), forma = FormaDeCategoria)
                 Column(Modifier.weight(1f).padding(start = Tema.espacios.m)) {
                     Text(f.nombre, style = Tema.texto.fuerte, color = Tema.colores.tinta)
                     Text(f.total, style = Tema.texto.monto, color = Tema.colores.tinta)

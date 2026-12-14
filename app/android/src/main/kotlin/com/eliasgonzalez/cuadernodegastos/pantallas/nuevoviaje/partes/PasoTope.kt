@@ -1,6 +1,11 @@
 // Paso 2 del nuevo viaje: el tope por moneda (con el promedio diario que sugiere), el efectivo inicial y los objetivos.
 package com.eliasgonzalez.cuadernodegastos.pantallas.nuevoviaje.partes
 
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.material3.HorizontalDivider
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.TarjetaDestacada
 import com.eliasgonzalez.cuadernodegastos.dominio.base.prefijo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,10 +38,15 @@ fun PasoTope(estado: NuevoViajeEstado, acciones: AccionesDeNuevoViaje) {
         Montos(elegidas, estado.topes, acciones.alCambiarTope)
     }
     if (estado.promedios.isNotEmpty()) {
-        Tarjeta(titulo = stringResource(R.string.nuevo_promedio_titulo, estado.dias ?: 0), fondo = Tema.colores.principalSuave, borde = Tema.colores.principal, colorDelTitulo = Tema.colores.tintaDelAviso) {
+        TarjetaDestacada {
+            val claro = Tema.colores.superficie
+            Text(stringResource(R.string.nuevo_promedio_titulo, estado.dias ?: 0), style = Tema.texto.etiqueta, color = claro, modifier = Modifier.semantics { heading() })
             estado.promedios.forEachIndexed { i, p ->
-                Text(p.monto, style = Tema.texto.grande.copy(fontSize = tamanoDelPromedio), color = Tema.colores.tintaDelAviso, modifier = if (i > 0) Modifier.padding(top = Tema.espacios.s) else Modifier)
-                Text(p.cuenta, style = Tema.texto.chico, color = Tema.colores.etiqueta)
+                if (i > 0) HorizontalDivider(Modifier.padding(top = Tema.espacios.s), color = claro.copy(alpha = 0.3f))
+                Column(Modifier.fillMaxWidth().padding(top = Tema.espacios.s), horizontalAlignment = Alignment.End) {
+                    Text(p.monto, style = Tema.texto.grande.copy(fontSize = tamanoDelPromedio), color = claro)
+                    Text(p.cuenta, style = Tema.texto.chico, color = claro)
+                }
             }
         }
     }

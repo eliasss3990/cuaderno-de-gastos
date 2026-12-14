@@ -1,6 +1,7 @@
 // Piezas chicas de estado: el chip, el indicador de sincronización y el ícono redondo.
 package com.eliasgonzalez.cuadernodegastos.ui.componentes.estado
 
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.ui.text.style.TextAlign
@@ -187,14 +188,17 @@ fun IndicadorDeSincronizacion(texto: String, tono: Tono) {
     }
 }
 
+/** La forma del ícono de una categoría en una lista (las personas y los selectores van en círculo). */
+val FormaDeCategoria = RoundedCornerShape(14.dp)
+
 /** Un emoji en un círculo de color (el de la categoría o el del integrante). */
 @Composable
-fun IconoRedondo(emoji: String, fondo: Color, tamano: Dp = 42.dp, apagado: Boolean = false, marcado: Boolean = false, descripcion: String? = null, habilitado: Boolean = true, alTocar: (() -> Unit)? = null) {
+fun IconoRedondo(emoji: String, fondo: Color, tamano: Dp = 42.dp, apagado: Boolean = false, marcado: Boolean = false, descripcion: String? = null, habilitado: Boolean = true, forma: Shape = CircleShape, alTocar: (() -> Unit)? = null) {
     Box(
         Modifier
             .size(tamano)
-            .let { if (marcado) it.border(3.dp, Tema.colores.principal, CircleShape) else it }
-            .clip(CircleShape)
+            .let { if (marcado) it.border(3.dp, Tema.colores.principal, forma) else it }
+            .clip(forma)
             .background(fondo)
             .alpha(if (apagado) 0.3f else 1f)
             .let { if (alTocar != null) it.clickable(enabled = habilitado, onClick = alTocar) else it }

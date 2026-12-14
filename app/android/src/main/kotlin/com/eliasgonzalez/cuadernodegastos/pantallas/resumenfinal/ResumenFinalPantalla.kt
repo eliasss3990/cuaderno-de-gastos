@@ -50,7 +50,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -64,16 +63,10 @@ import androidx.compose.ui.unit.sp
 import com.eliasgonzalez.cuadernodegastos.R
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
 
-/** Los fondos de las cuatro láminas (de arriba hacia abajo). El texto es blanco: todos tienen que dar al menos 4,5:1. */
-internal val FONDOS_DE_LAMINA = listOf(
-    Color(0xFF245B7F) to Color(0xFF2E7D6B),
-    Color(0xFF592B82) to Color(0xFF1F4E79),
-    Color(0xFF1E7B3E) to Color(0xFF1F4E79),
-    Color(0xFFB4532A) to Color(0xFF5B2A86),
-)
-
-/** El velo de las tarjetas: oscurece el fondo, así el texto blanco se lee mejor que sobre el fondo solo. */
-internal val VELO_DE_TARJETA = Color.Black.copy(alpha = 0.18f)
+/** El fondo de las láminas (el color principal), el de sus tarjetas y el texto sobre ellas. */
+internal val FONDO_DE_LAMINA = Color(0xFF0E4F5C)
+internal val FONDO_DE_TARJETA = Color.White
+internal val TINTA_DE_TARJETA = Color(0xFF14213D)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -92,7 +85,7 @@ fun ResumenFinalPantalla(estado: ResumenFinalEstado, alCompartir: suspend (Image
                         capas[i].record { this@drawWithContent.drawContent() }
                         drawLayer(capas[i])
                     },
-                ) { LaminaVista(estado.laminas[i], FONDOS_DE_LAMINA[i % FONDOS_DE_LAMINA.size]) }
+                ) { LaminaVista(estado.laminas[i]) }
                 Button(
                     onClick = { alcance.launch {
                         val imagen = runCatching { capas[i].toImageBitmap() }.getOrNull()
@@ -101,7 +94,7 @@ fun ResumenFinalPantalla(estado: ResumenFinalEstado, alCompartir: suspend (Image
                     } },
                     Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(Tema.espacios.l).fillMaxWidth().heightIn(min = 56.dp),
                     shape = RoundedCornerShape(28.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF14213D)),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = FONDO_DE_LAMINA),
                 ) { Text(stringResource(R.string.final_compartir), style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold)) }
             }
         }
@@ -142,15 +135,15 @@ private tailrec fun Context.actividad(): Activity? = this as? Activity ?: (this 
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LaminaVista(l: Lamina, fondo: Pair<Color, Color>) {
+private fun LaminaVista(l: Lamina) {
     Column(
-        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(fondo.first, fondo.second))).systemBarsPadding().verticalScroll(rememberScrollState())
+        Modifier.fillMaxSize().background(FONDO_DE_LAMINA).systemBarsPadding().verticalScroll(rememberScrollState())
             // abajo, lo que ocupa el botón de compartir: lo último de la lámina no queda tapado ni con letra grande
             .padding(start = Tema.espacios.l, end = Tema.espacios.l, top = Tema.espacios.xl + Tema.espacios.l, bottom = 56.dp + Tema.espacios.l * 2 + Tema.espacios.xl),
         verticalArrangement = Arrangement.spacedBy(Tema.espacios.m),
     ) {
-        Text(l.rotulo, style = TextStyle(fontSize = 14.sp, letterSpacing = 2.sp, color = Color.White))
-        Text(l.titular, style = TextStyle(fontSize = 38.sp, lineHeight = 44.sp, fontWeight = FontWeight.Black, color = Color.White), modifier = Modifier.semantics { heading() })
+        Text(l.rotulo, style = TextStyle(fontSize = 14.sp, letterSpacing = 2.sp, color = Color.White, textAlign = TextAlign.Center), modifier = Modifier.fillMaxWidth())
+        Text(l.titular, style = TextStyle(fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Black, color = Color.White, textAlign = TextAlign.Center), modifier = Modifier.fillMaxWidth().semantics { heading() })
         if (l.emojis.isNotEmpty()) {
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tema.espacios.m)) {
                 for (e in l.emojis.take(8)) Text(e, fontSize = 44.sp, textAlign = TextAlign.Center)
@@ -164,21 +157,21 @@ private fun LaminaVista(l: Lamina, fondo: Pair<Color, Color>) {
 @Composable
 private fun Tarjeta(t: TarjetaDeLamina) {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(VELO_DE_TARJETA).padding(Tema.espacios.l),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(FONDO_DE_TARJETA).padding(Tema.espacios.l),
         verticalArrangement = Arrangement.spacedBy(Tema.espacios.s),
     ) {
-        t.titulo?.let { Text(it, style = TextStyle(fontSize = 16.sp, color = Color.White)) }
+        t.titulo?.let { Text(it, style = TextStyle(fontSize = 16.sp, color = TINTA_DE_TARJETA)) }
         for (linea in t.lineas) {
             if (linea.derecha == null) {
-                Text(linea.izquierda, style = TextStyle(fontSize = if (linea.grande) 32.sp else 18.sp, fontWeight = if (linea.grande) FontWeight.Black else FontWeight.Bold, color = Color.White))
+                Text(linea.izquierda, style = TextStyle(fontSize = if (linea.grande) 32.sp else 18.sp, fontWeight = if (linea.grande) FontWeight.Black else FontWeight.Bold, color = TINTA_DE_TARJETA))
             } else {
                 Column {
-                    Text(linea.izquierda, style = TextStyle(fontSize = 15.sp, color = Color.White))
-                    Text(linea.derecha, style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White))
+                    Text(linea.izquierda, style = TextStyle(fontSize = 15.sp, color = TINTA_DE_TARJETA))
+                    Text(linea.derecha, style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TINTA_DE_TARJETA))
                 }
             }
         }
-        t.nota?.let { Text(it, style = TextStyle(fontSize = 15.sp, color = Color.White)) }
+        t.nota?.let { Text(it, style = TextStyle(fontSize = 15.sp, color = TINTA_DE_TARJETA)) }
     }
 }
 

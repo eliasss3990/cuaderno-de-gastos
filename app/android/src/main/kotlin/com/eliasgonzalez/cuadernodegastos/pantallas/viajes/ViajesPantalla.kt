@@ -1,6 +1,7 @@
 // La hoja para elegir viaje y la pantalla con todos los viajes (los cerrados, de solo lectura).
 package com.eliasgonzalez.cuadernodegastos.pantallas.viajes
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.EstadoVacio
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.rememberCuerpoListo
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.HojaDeApp
@@ -113,7 +114,7 @@ fun ViajesPantalla(viajes: List<ViajeEnPantalla>, cargando: Boolean, acciones: A
             verticalArrangement = Arrangement.spacedBy(Tema.espacios.m),
         ) {
             if (cargando || !listo) Cargando()
-            if (!cargando && listo && viajes.isEmpty()) Text(stringResource(R.string.viajes_vacio), style = Tema.texto.cuerpo, color = Tema.colores.apagado)
+            if (!cargando && listo && viajes.isEmpty()) EstadoVacio("🧳", stringResource(R.string.viajes_vacio))
             for (v in viajes.filter { it.estado != EstadoViaje.CERRADO }) TarjetaDeViaje(v, conTotal = false) { acciones.alElegir(v.id) }
             val cerrados = viajes.filter { it.estado == EstadoViaje.CERRADO }
             if (cerrados.isNotEmpty()) {
