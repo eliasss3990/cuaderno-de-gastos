@@ -1,6 +1,8 @@
 // «Guardar como atajo» en el detalle de un gasto.
 package com.eliasgonzalez.cuadernodegastos.pantallas.detallegasto
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.EstiloDeBoton
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos.BotonDeDialogo
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,14 +57,14 @@ fun TarjetaDeAtajo(sugerido: String, mensaje: Int?, alGuardar: (String) -> Unit)
                 }
             },
             botonDeAccion = {
-                TextButton({
+                BotonDeDialogo(stringResource(R.string.atajo_guardar), {
                     if (nombre.isNotBlank()) {
                         eligiendo = false
                         alGuardar(nombre.trim())
                     }
-                }, enabled = nombre.isNotBlank()) { Text(stringResource(R.string.atajo_guardar), color = Tema.colores.principal) }
+                }, EstiloDeBoton.PRINCIPAL, habilitado = nombre.isNotBlank())
             },
-            botonDeSalida = { TextButton({ eligiendo = false }) { Text(stringResource(R.string.cancelar), color = Tema.colores.apagado) } },
+            botonDeSalida = { BotonDeDialogo(stringResource(R.string.cancelar), { eligiendo = false }) },
         )
     }
 }

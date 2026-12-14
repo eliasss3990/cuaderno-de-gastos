@@ -1,6 +1,7 @@
 // El detalle de un gasto: el monto, qué fue y sus datos; desde acá se edita o se manda a la papelera.
 package com.eliasgonzalez.cuadernodegastos.pantallas.detallegasto
 
+import com.eliasgonzalez.cuadernodegastos.ui.componentes.tarjetas.TarjetaDestacada
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.Cargando
 import com.eliasgonzalez.cuadernodegastos.ui.componentes.estado.rememberCuerpoListo
 import com.eliasgonzalez.cuadernodegastos.pantallas.comprobantes.AccionesDeComprobantes
@@ -114,20 +115,25 @@ fun DetallePantalla(estado: DetalleEstado, acciones: AccionesDeDetalle, accion: 
             verticalArrangement = Arrangement.spacedBy(Tema.espacios.m),
         ) {
             // el monto y qué fue, leídos juntos
-            Column(Modifier.fillMaxWidth().padding(top = Tema.espacios.s).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
-                IconoRedondo(estado.emoji, colorDe(estado.fondo), tamano = 72.dp)
-                // un monto largo achica la letra para entrar en un renglón (como al cargarlo)
-                BasicText(
-                    estado.monto, maxLines = 1, softWrap = false, modifier = Modifier.fillMaxWidth().padding(top = Tema.espacios.s),
-                    style = TextStyle(fontWeight = FontWeight.Bold, color = Tema.colores.tinta, textAlign = TextAlign.Center),
-                    autoSize = TextAutoSize.StepBased(minFontSize = 22.sp, maxFontSize = 34.sp),
-                )
-                // con letra grande, cada parte en su renglón (sin un "·" colgando al final)
-                if (estado.subtitulo.isNotEmpty()) {
-                    val partes = if (LocalDensity.current.fontScale >= 1.3f) estado.subtitulo.split("\u00A0· ") else listOf(estado.subtitulo)
-                    for (p in partes) Text(p, style = Tema.texto.cuerpo, color = Tema.colores.apagado, textAlign = TextAlign.Center)
+            TarjetaDestacada(Modifier.padding(top = Tema.espacios.s)) {
+                Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
+                    IconoRedondo(estado.emoji, colorDe(estado.fondo), tamano = 64.dp)
+                    // un monto largo achica la letra para entrar en un renglón (como al cargarlo)
+                    BasicText(
+                        estado.monto, maxLines = 1, softWrap = false, modifier = Modifier.fillMaxWidth().padding(top = Tema.espacios.s),
+                        style = TextStyle(fontWeight = FontWeight.Bold, color = Tema.colores.superficie, textAlign = TextAlign.Center),
+                        autoSize = TextAutoSize.StepBased(minFontSize = 22.sp, maxFontSize = 36.sp),
+                    )
+                    // con letra grande, cada parte en su renglón (sin un "·" colgando al final)
+                    if (estado.subtitulo.isNotEmpty()) {
+                        val partes = if (LocalDensity.current.fontScale >= 1.3f) estado.subtitulo.split("\u00A0· ") else listOf(estado.subtitulo)
+                        for (p in partes) Text(p, style = Tema.texto.cuerpo, color = Tema.colores.superficie, textAlign = TextAlign.Center)
+                    }
+                    if (estado.pendiente) Text(
+                        stringResource(if (soloLectura) R.string.copia_no_subido else R.string.detalle_sin_enviar), style = Tema.texto.etiqueta, color = Tema.colores.aviso,
+                        modifier = Modifier.padding(top = Tema.espacios.s).background(Tema.colores.avisoSuave, Tema.formas.chip).padding(horizontal = Tema.espacios.s, vertical = Tema.espacios.xs),
+                    )
                 }
-                if (estado.pendiente) Text(stringResource(if (soloLectura) R.string.copia_no_subido else R.string.detalle_sin_enviar), style = Tema.texto.etiqueta, color = Tema.colores.aviso, modifier = Modifier.padding(top = Tema.espacios.xs))
             }
             if (estado.enPapelera) {
                 Text(stringResource(R.string.detalle_en_papelera), style = Tema.texto.cuerpo, color = Tema.colores.error, textAlign = TextAlign.Center)
@@ -206,10 +212,20 @@ fun DetallePantalla(estado: DetalleEstado, acciones: AccionesDeDetalle, accion: 
                     Box(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) { AvisoBreve(ultimo) }
                 }
                 BotonPrincipal(stringResource(R.string.detalle_editar_boton), { if (!enviando) acciones.alEditar() }, Modifier.fillMaxWidth(), habilitado = !enviando)
-                // con el viaje cerrado no se carga nada nuevo
-                if (sePuedeDuplicar && !enviando) BotonSecundario(stringResource(R.string.detalle_duplicar_boton), acciones.alDuplicar, Modifier.fillMaxWidth())
-                // quién cambió qué y cuándo: se puede ver siempre, también en un viaje cerrado
-                if (!enviando) BotonSecundario(stringResource(R.string.historial_ver), acciones.alVerHistorial, Modifier.fillMaxWidth())
+                // duplicar (con el viaje cerrado no se carga nada nuevo) y el historial, que se puede ver siempre
+                if (!enviando) {
+                    val duplicar: @Composable (Modifier) -> Unit = { m -> BotonSecundario(stringResource(R.string.detalle_duplicar_boton), acciones.alDuplicar, m) }
+                    val historial: @Composable (Modifier) -> Unit = { m -> BotonSecundario(stringResource(R.string.historial_ver), acciones.alVerHistorial, m) }
+                    if (sePuedeDuplicar && LocalDensity.current.fontScale < 1.3f) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(Tema.espacios.s)) {
+                            duplicar(Modifier.weight(1f))
+                            historial(Modifier.weight(1f))
+                        }
+                    } else {
+                        if (sePuedeDuplicar) duplicar(Modifier.fillMaxWidth())
+                        historial(Modifier.fillMaxWidth())
+                    }
+                }
             }
         }
     }

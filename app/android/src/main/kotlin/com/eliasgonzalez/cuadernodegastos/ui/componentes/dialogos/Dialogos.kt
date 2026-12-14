@@ -1,11 +1,14 @@
 // Los diálogos de la app, con sus colores (no los de Material por defecto) y el mismo tamaño en todos.
 package com.eliasgonzalez.cuadernodegastos.ui.componentes.dialogos
 
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -60,7 +63,23 @@ fun DialogoDeConfirmar(titulo: String, texto: String, seguir: String, salir: Str
         alCerrar = alSeguir,
         titulo = { Text(titulo) },
         texto = { Text(texto) },
-        botonDeAccion = { TextButton(onClick = alSeguir) { Text(seguir, color = Tema.colores.principal) } },
-        botonDeSalida = { TextButton(onClick = alSalir) { Text(salir, color = Tema.colores.error) } },
+        botonDeAccion = { BotonDeDialogo(seguir, alSeguir) },
+        botonDeSalida = { BotonDeDialogo(salir, alSalir, EstiloDeBoton.PELIGRO) },
     )
+}
+
+enum class EstiloDeBoton { NORMAL, PRINCIPAL, PELIGRO }
+
+/** El botón de todas las ventanas: píldora con borde; [PRINCIPAL] rellena. */
+@Composable
+fun BotonDeDialogo(texto: String, alTocar: () -> Unit, estilo: EstiloDeBoton = EstiloDeBoton.NORMAL, habilitado: Boolean = true) {
+    val color = if (estilo == EstiloDeBoton.PELIGRO) Tema.colores.error else Tema.colores.principal
+    val lleno = estilo == EstiloDeBoton.PRINCIPAL
+    OutlinedButton(
+        onClick = alTocar, enabled = habilitado, modifier = Modifier.heightIn(min = 48.dp),
+        border = BorderStroke(1.5.dp, if (lleno) color else color.copy(alpha = 0.45f)),
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = if (lleno) color else Tema.colores.superficie, contentColor = if (lleno) Tema.colores.superficie else color),
+    ) {
+        Text(texto, style = Tema.texto.fuerte)
+    }
 }
