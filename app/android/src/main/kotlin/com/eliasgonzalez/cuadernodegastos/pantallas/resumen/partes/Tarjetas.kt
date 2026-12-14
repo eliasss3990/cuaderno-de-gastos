@@ -194,7 +194,6 @@ fun TarjetaDePagos(pagos: List<PagoEnPantalla>) {
 fun TarjetaDeFijos(fijos: List<FijoEnPantalla>) {
     Tarjeta(titulo = stringResource(R.string.resumen_fijos)) {
         fijos.forEachIndexed { i, f ->
-            SeparadorDeFila()
             Column(Modifier.fillMaxWidth().padding(vertical = Tema.espacios.s).semantics(mergeDescendants = true) {}) {
                 Text(f.plural, style = Tema.texto.fuerte, color = Tema.colores.tinta)
                 val filas = listOfNotNull(
@@ -212,6 +211,5 @@ fun TarjetaDeFijos(fijos: List<FijoEnPantalla>) {
                 if (f.falta == null) Text(stringResource(R.string.resumen_fijos_pagados), style = Tema.texto.aviso, color = Tema.colores.apagado)
             }
         }
-        SeparadorDeFila()
     }
 }
