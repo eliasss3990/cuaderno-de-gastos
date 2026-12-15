@@ -1,6 +1,7 @@
 package com.eliasgonzalez.cuadernodegastos.pantallas.viaje
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -32,7 +33,7 @@ class ViajePantallaTest {
         ),
     )
     private val hechas = mutableListOf<String>()
-    private val acciones = AccionesDeViaje(alInvitar = { hechas += "invitar" }, alVolverAInvitar = { hechas += "volver $it" }, alSacar = { hechas += "sacar $it" }, alActualizar = { hechas += "actualizar" })
+    private val acciones = AccionesDeViaje(alInvitar = { hechas += "invitar" }, alVolverAInvitar = { hechas += "volver $it" }, alSacar = { hechas += "sacar $it" })
 
     @Test
     fun quienOrganizaInvitaYSacaConConfirmacion() {
@@ -66,10 +67,11 @@ class ViajePantallaTest {
     }
 
     @Test
-    fun sinConexionLoDiceYDejaProbarYEnLaCopiaNoSeHaceNada() {
+    fun sinConexionNoHayAvisoNiBotonDeReintento() {
         compose.setContent { TemaCuaderno { ViajePantalla(familia.copy(sinFamilia = SinFamilia.SIN_CONEXION), acciones) } }
-        compose.onNodeWithText("Probar de nuevo").performScrollTo().performClick()
-        assertEquals(listOf("actualizar"), hechas)
+        compose.onNodeWithText("Probar de nuevo").assertDoesNotExist()
+        compose.onNodeWithText("Sin conexión: no se puede ver", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Mamá").assertExists()
     }
 
     @Test
@@ -158,10 +160,11 @@ class ViajePantallaTest {
     }
 
     @Test
-    fun mientrasVuelveAProbarElAvisoSeQueda() {
-        compose.setContent { TemaCuaderno { ViajePantalla(familia.copy(sinFamilia = SinFamilia.PROBANDO), acciones) } }
-        compose.onNodeWithText("Probando…").assertExists()
-        compose.onNodeWithText("Sin conexión: no se puede ver", substring = true).assertExists()
+    fun mientrasPreguntaLaTarjetaDeFamiliaSoloMuestraLaEspera() {
+        compose.setContent { TemaCuaderno { ViajePantalla(familia.copy(sinFamilia = SinFamilia.PIDIENDO), acciones) } }
+        compose.onNodeWithContentDescription("Cargando").assertExists()
+        compose.onNodeWithText("Mamá").assertDoesNotExist()
+        compose.onNodeWithText("Invitar").assertDoesNotExist()
     }
 
     @Test

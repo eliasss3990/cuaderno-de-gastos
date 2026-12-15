@@ -382,8 +382,6 @@
     <string name="viaje_invitar">Invitar</string>
     <string name="viaje_nombre_organizador">%1$s · organiza</string>
     <string name="viaje_solo_organizador">Solo quien organiza el viaje puede invitar o sacar celulares.</string>
-    <string name="viaje_sin_conexion">Sin conexión: no se puede ver cómo están los celulares.</string>
-    <string name="viaje_fallo">No pudimos ver cómo están los celulares.</string>
     <string name="viaje_sacar">Sacar el celular de %1$s</string>
     <string name="viaje_sacar_titulo">¿Sacar el celular de %1$s?</string>
     <string name="viaje_sacar_si">Sacar</string>
@@ -427,7 +425,6 @@
     <string name="viaje_no_se_sabe">No sabemos cómo está su celular.</string>
     <string name="viaje_volver_a_invitar">Volver a invitar</string>
     <string name="viaje_lleno_para">Ya hay 4 celulares. Para que %1$s vuelva, primero sacá otro.</string>
-    <string name="viaje_probando">Probando…</string>
     <string name="actualizar_titulo">Hay que actualizar la app</string>
     <string name="actualizar_titulo_opcional">Actualizar la app</string>
     <string name="actualizar_obligatoria">El servidor ya usa una versión más nueva y esta ya no puede sincronizar con él.</string>
