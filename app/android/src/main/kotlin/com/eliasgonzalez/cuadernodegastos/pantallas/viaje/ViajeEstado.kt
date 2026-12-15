@@ -22,7 +22,7 @@ data class IntegranteEnPantalla(
 )
 
 /** Por qué no se ve cómo están los celulares. */
-enum class SinFamilia { NADA, PIDIENDO, PROBANDO, SIN_CONEXION, FALLO }
+enum class SinFamilia { NADA, PIDIENDO, SIN_CONEXION, FALLO }
 
 data class ViajeEstado(
     val cargando: Boolean = true,

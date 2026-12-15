@@ -347,6 +347,8 @@ export class ServicioDeIdentidad {
           if (e instanceof ViajeCompletoError) throw new ErrorDeServicio("viaje_completo", "el viaje ya tiene 4 dispositivos activos");
           throw e;
         }
+        // unirse ya es haberse conectado: sin esto el que invita lo ve "sin conectar" hasta que vuelva a preguntar
+        this.dep.identidad.registrarVisto(deviceId, ahora, 0, 0);
         if (!esReemplazo && miembro !== null) {
           const r = new MotorOperaciones(almacen).aplicar(miembro, { deviceId, memberId: integrante, aceptadaEn: ahora });
           if (r.estado !== "accepted") throw new Error(`la operación propia ${miembro.tipo} no se aceptó: ${JSON.stringify(r)}`);

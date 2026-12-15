@@ -42,8 +42,8 @@ android {
         applicationId = "com.eliasgonzalez.cuadernodegastos"
         minSdk = 26
         targetSdk = 36
-        versionCode = 14
-        versionName = "0.12.0"
+        versionCode = 15
+        versionName = "0.12.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "SERVIDOR", "\"$servidorDeLaApp\"")
         buildConfigField("String", "ESQUEMA_DE_INVITACION", "\"$esquemaDeInvitacion\"")
