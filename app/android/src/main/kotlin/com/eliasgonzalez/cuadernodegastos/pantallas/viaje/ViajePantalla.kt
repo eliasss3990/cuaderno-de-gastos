@@ -76,7 +76,6 @@ data class AccionesDeViaje(
     val alInvitar: () -> Unit = {},
     val alVolverAInvitar: (String) -> Unit = {},
     val alSacar: (String) -> Unit = {},
-    val alActualizar: () -> Unit = {},
     val alSalirDeLaCopia: () -> Unit = {},
     val alEditarPlan: () -> Unit = {},
     val alVerFijos: () -> Unit = {},
@@ -130,18 +129,6 @@ fun ViajePantalla(estado: ViajeEstado, acciones: AccionesDeViaje, sacado: Sacado
                     )
                 }
                 Familia(estado, organiza, soloLectura, acciones.alInvitar) { preguntar = false; abierto = it }
-                if (!soloLectura && estado.sinFamilia != SinFamilia.NADA && estado.sinFamilia != SinFamilia.PIDIENDO) {
-                    val probando = estado.sinFamilia == SinFamilia.PROBANDO
-                    Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
-                        Text(
-                            stringResource(if (estado.sinFamilia == SinFamilia.FALLO) R.string.viaje_fallo else R.string.viaje_sin_conexion),
-                            style = Tema.texto.aviso, color = Tema.colores.aviso,
-                        )
-                        TextButton(acciones.alActualizar, Modifier.heightIn(min = 48.dp), enabled = !probando) {
-                            Text(stringResource(if (probando) R.string.viaje_probando else R.string.probar_de_nuevo), color = if (probando) Tema.colores.apagado else Tema.colores.principal)
-                        }
-                    }
-                }
                 Tarjeta {
                     val porPagar = if (estado.fijosPorPagar > 0) pluralStringResource(R.plurals.viaje_por_pagar, estado.fijosPorPagar, estado.fijosPorPagar) else null
                     FilaDeSeccion(R.drawable.ic_fijos, stringResource(R.string.fijos_titulo), porPagar, acciones.alVerFijos)
@@ -265,6 +252,11 @@ private fun Familia(estado: ViajeEstado, organiza: Boolean, soloLectura: Boolean
     val (fuera, dentro) = todos.partition { it.sinCelular }
     val enLista = LocalDensity.current.fontScale >= 1.3f
     Tarjeta(titulo = stringResource(R.string.viaje_familia)) {
+        // hasta que conteste el servidor no se dibuja a nadie: podrían aparecer los que ya no están
+        if (sin == SinFamilia.PIDIENDO) {
+            Cargando()
+            return@Tarjeta
+        }
         if (enLista) {
             dentro.forEachIndexed { n, i ->
                 FilaDeIntegrante(i, sin, if (soloLectura) null else ({ alTocar(i.id) }))

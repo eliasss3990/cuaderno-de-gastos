@@ -101,6 +101,7 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.invitar.InvitarPantalla
 import com.eliasgonzalez.cuadernodegastos.pantallas.invitar.InvitarViewModel
 import com.eliasgonzalez.cuadernodegastos.pantallas.viaje.AccionesDeViaje
 import com.eliasgonzalez.cuadernodegastos.pantallas.viaje.ViajePantalla
+import com.eliasgonzalez.cuadernodegastos.pantallas.viaje.FamiliaEnPreferencias
 import com.eliasgonzalez.cuadernodegastos.pantallas.viaje.ViajeViewModel
 import kotlinx.coroutines.launch
 import com.eliasgonzalez.cuadernodegastos.ui.tema.Tema
@@ -153,6 +154,7 @@ import com.eliasgonzalez.cuadernodegastos.pantallas.comun.duracionDelAviso
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import android.view.accessibility.AccessibilityManager
@@ -226,6 +228,11 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
     val contextoDeLaInvitacion = LocalContext.current
     // el aviso de «espero a que termines» sale una vez por invitación
     var invitacionAvisada by remember { mutableStateOf<String?>(null) }
+    // abierta con un enlace: hasta llegar a unirse se ve solo el fondo, sin asomar la pantalla de arranque
+    var tapandoElArranque by remember { mutableStateOf(invitacion != null) }
+    // la ruta cambia antes de que se dibuje: se destapa cuando unirse es lo único que se ve
+    val visibles by nav.visibleEntries.collectAsState()
+    if (visibles.singleOrNull()?.destination?.route == Rutas.UNIRSE) SideEffect { tapandoElArranque = false }
     LaunchedEffect(invitacion, entradaActual) {
         if (invitacion == null) return@LaunchedEffect
         // un formulario a medio llenar espera: unirse deja la app en el viaje nuevo y borraría lo de abajo
@@ -248,7 +255,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
     // entre pantallas, "fade through": la que sale se va rápido y recién después entra la otra (no se leen encimadas)
     NavHost(
         navController = nav, startDestination = viajeInicial?.let(Rutas::hoy) ?: Rutas.BIENVENIDA,
-        enterTransition = { entra() }, exitTransition = { sale() },
+        enterTransition = { if (tapandoElArranque) EnterTransition.None else entra() }, exitTransition = { if (tapandoElArranque) ExitTransition.None else sale() },
         popEnterTransition = { entra() }, popExitTransition = { sale() },
     ) {
         composable(Rutas.BIENVENIDA) {
@@ -960,6 +967,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
                     { s.lector(viaje) }, { s.integrante(viaje) }, { s.pendientes(viaje) }, s.cambios, s.estados.map { it[viaje] },
                     pedirFamilia = { s.credenciales(viaje)?.let(app.identidad::familia) },
                     revocar = { d -> s.credenciales(viaje)?.let { app.identidad.revocar(it, d) } },
+                    guardada = FamiliaEnPreferencias(app.getSharedPreferences(FamiliaEnPreferencias.ARCHIVO, android.content.Context.MODE_PRIVATE), viaje),
                     ahoraMs = { s.ahora(viaje) },
                 )
             }
@@ -1004,7 +1012,6 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
                     alVerAjustes = { if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.ajustes(viaje)) },
                     alVolverAInvitar = { m -> if (nav.currentDestination?.route == Rutas.VIAJE) nav.navigate(Rutas.invitar(viaje, m)) },
                     alSacar = vm::alSacar,
-                    alActualizar = vm::actualizar,
                     alSalirDeLaCopia = {
                         viendoCopia = ""
                         salirDe(nav, Rutas.VIAJE)
@@ -1196,6 +1203,7 @@ fun Navegacion(viajeInicial: String?, accesoInicial: Acceso? = null, invitacion:
             }
         }
     }
+    if (tapandoElArranque) Box(Modifier.fillMaxSize().background(Tema.colores.fondo))
 }
 
 /**

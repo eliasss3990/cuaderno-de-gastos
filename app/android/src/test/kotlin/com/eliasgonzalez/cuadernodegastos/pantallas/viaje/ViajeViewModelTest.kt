@@ -8,6 +8,7 @@ import com.eliasgonzalez.cuadernodegastos.red.Resultado
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -65,7 +66,7 @@ class ViajeViewModelTest {
         assertEquals(Sacado.NADA, v.sacado.value)
     }
 
-    private fun conViaje(pedir: () -> Resultado<Familia>, revocar: () -> Resultado<Unit>, conGasto: Boolean = false): ViajeViewModel {
+    private fun conViaje(pedir: () -> Resultado<Familia>, revocar: () -> Resultado<Unit>, conGasto: Boolean = false, en: kotlinx.coroutines.CoroutineDispatcher = hilo, esperaMs: Long = 7_000): ViajeViewModel {
         val almacen = AlmacenMemoria()
         val ej = com.eliasgonzalez.cuadernodegastos.dominio.operaciones.Ingesta(almacen) { 1_802_000_000_000 }
         ej.procesar(operacion("018f3a6e-9000-7000-8000-000000000001", "trip.create", "trip", "018f3a6e-1000-7000-8000-000000000001", """{"nombre":"V","zona_horaria":"America/Asuncion","monedas":[{"codigo":"PYG","decimales":0,"simbolo":"x"}]}"""))
@@ -78,8 +79,10 @@ class ViajeViewModelTest {
             assertTrue("$r", r is com.eliasgonzalez.cuadernodegastos.dominio.operaciones.Resultado.Aceptada)
             almacen.fijarAutor(op, "018f3a6e-0b00-7000-8000-000000000002")
         }
-        return ViajeViewModel({ LectorDelViaje(almacen) }, { "otro" }, { 0 }, MutableStateFlow(0L), MutableStateFlow(null), pedir, { revocar() }, { 1_802_000_000_000 }, hilo)
+        return ViajeViewModel({ LectorDelViaje(almacen) }, { "otro" }, { 0 }, MutableStateFlow(0L), MutableStateFlow(null), pedir, { revocar() }, guardada, { 1_802_000_000_000 }, en, esperaMs)
     }
+
+    private var guardada: FamiliaGuardada = FamiliaEnMemoria()
 
     private var n = 0
 
@@ -136,5 +139,37 @@ class ViajeViewModelTest {
         v.actualizar()
         advanceUntilIdle()
         assertEquals(1, pedidos)
+    }
+
+    @Test
+    fun loQueContestaElServidorQuedaGuardado() = runTest(hilo) {
+        conViaje({ conAna }, { Resultado.Ok(Unit) })
+        advanceUntilIdle()
+        assertEquals(conAna.valor, guardada.leer())
+    }
+
+    @Test
+    fun sinRespuestaSeMuestraLoGuardadoYNoAntes() = runTest(hilo) {
+        guardada.guardar(conAna.valor)
+        val v = conViaje({ Resultado.SinConexion }, { Resultado.Ok(Unit) })
+        // mientras pregunta no hay nada de la vez anterior
+        assertEquals(null, v.estado.value.integrantes.firstOrNull()?.celular)
+        advanceUntilIdle()
+        assertEquals(SinFamilia.SIN_CONEXION, v.estado.value.sinFamilia)
+        assertEquals("Tab", v.estado.value.integrantes.single().celular?.nombre)
+    }
+
+    @Test
+    fun unServidorQueNoContestaSeDejaDeEsperar() {
+        val soltar = java.util.concurrent.CountDownLatch(1)
+        Dispatchers.setMain(Dispatchers.Unconfined)
+        try {
+            val v = conViaje({ soltar.await(); conAna }, { Resultado.Ok(Unit) }, en = Dispatchers.IO, esperaMs = 100)
+            kotlinx.coroutines.runBlocking {
+                kotlinx.coroutines.withTimeout(5_000) { v.estado.first { it.sinFamilia == SinFamilia.FALLO } }
+            }
+        } finally {
+            soltar.countDown()
+        }
     }
 }

@@ -1,8 +1,9 @@
 // La pestaña Viaje: lo del celular se vuelve a leer con cada cambio; cómo están los celulares se le pide al servidor.
 package com.eliasgonzalez.cuadernodegastos.pantallas.viaje
 
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.eliasgonzalez.cuadernodegastos.dominio.lecturas.LectorDelViaje
@@ -27,7 +28,9 @@ import kotlinx.coroutines.withContext
 enum class Sacado { NADA, SACANDO, HECHO, SIN_CONEXION, INCIERTO, FALLO }
 
 private const val MAXIMO_DE_CELULARES = 4
-private const val MINIMO_A_LA_VISTA_MS = 600L
+
+/** Lo que se espera al servidor antes de mostrar lo guardado. */
+private const val ESPERA_DE_LA_FAMILIA_MS = 7_000L
 
 class ViajeViewModel(
     /** El lector del viaje (bloquea: se usa en `hilo`). */
@@ -40,8 +43,10 @@ class ViajeViewModel(
     /** Pide los celulares al servidor (bloquea); null: este celular ya no puede pedirlo. */
     private val pedirFamilia: () -> Resultado<Familia>?,
     private val revocar: (String) -> Resultado<Unit>?,
+    private val guardada: FamiliaGuardada = FamiliaEnMemoria(),
     private val ahoraMs: () -> Long = System::currentTimeMillis,
     private val hilo: CoroutineDispatcher = Dispatchers.IO,
+    private val esperaMs: Long = ESPERA_DE_LA_FAMILIA_MS,
 ) : ViewModel() {
     private val familia = MutableStateFlow<Pair<Familia?, SinFamilia>>(null to SinFamilia.PIDIENDO)
 
@@ -86,16 +91,15 @@ class ViajeViewModel(
     fun actualizar() {
         // un pedido anterior que llegue tarde no puede pisar a este
         pedido?.cancel()
-        val reintento = familia.value.second.let { it == SinFamilia.SIN_CONEXION || it == SinFamilia.FALLO || it == SinFamilia.PROBANDO }
-        familia.value = familia.value.first to if (reintento) SinFamilia.PROBANDO else SinFamilia.PIDIENDO
+        familia.value = familia.value.first to SinFamilia.PIDIENDO
         pedido = viewModelScope.launch {
-            // que se note que probó, aunque la falla vuelva en el acto
-            if (reintento) delay(MINIMO_A_LA_VISTA_MS)
-            familia.value = when (val r = withContext(hilo) { runCatching { pedirFamilia() }.getOrNull() }) {
-                is Resultado.Ok -> sinLosSacados(r.valor) to SinFamilia.NADA
-                // lo último que se vio queda, con el aviso
-                Resultado.SinConexion -> familia.value.first to SinFamilia.SIN_CONEXION
-                else -> familia.value.first to SinFamilia.FALLO
+            // va suelto: el pedido bloquea y no se puede cortar, así que se deja de esperarlo
+            val respuesta = viewModelScope.async(hilo) { runCatching { pedirFamilia() }.getOrNull() }
+            familia.value = when (val r = withTimeoutOrNull(esperaMs) { respuesta.await() }) {
+                is Resultado.Ok -> sinLosSacados(r.valor).also(guardada::guardar) to SinFamilia.NADA
+                // sin respuesta vale lo último que dijo el servidor, con los tiempos contados desde ahora
+                else -> (familia.value.first ?: guardada.leer()?.copy(ahora = ahoraMs())?.let(::sinLosSacados)) to
+                    if (r == Resultado.SinConexion) SinFamilia.SIN_CONEXION else SinFamilia.FALLO
             }
         }
     }
@@ -107,7 +111,7 @@ class ViajeViewModel(
             _sacado.value = when (withContext(hilo) { runCatching { revocar(dispositivo) }.getOrNull() }) {
                 is Resultado.Ok -> {
                     sacados += dispositivo
-                    familia.value = familia.value.first?.let(::sinLosSacados) to familia.value.second
+                    familia.value = familia.value.first?.let(::sinLosSacados)?.also(guardada::guardar) to familia.value.second
                     Sacado.HECHO
                 }
                 Resultado.SinConexion -> Sacado.SIN_CONEXION

@@ -60,11 +60,12 @@ describe("GET /v1/trips/:trip/familia", () => {
     expect(f.dispositivos.find((d) => d.device_id === a.device_id)).toMatchObject({ ultimo_visto_en: AHORA + 9000, ultimo_seq_visto: 2, pendientes: 0 });
   });
 
-  it("un dispositivo que nunca informó tiene ultimo_visto_en nulo y ceros", async () => {
+  it("el que se une ya figura como visto, sin haber hecho otro pedido", async () => {
     const { e, a, pedir } = await entorno();
+    e.reloj.ahora = AHORA + 4000;
     const b = await e.sumar(a);
     const f = (await pedir(a.token)).json<Familia>();
-    expect(f.dispositivos.find((d) => d.device_id === b.device_id)).toMatchObject({ ultimo_visto_en: null, ultimo_seq_visto: 0, pendientes: 0 });
+    expect(f.dispositivos.find((d) => d.device_id === b.device_id)).toMatchObject({ ultimo_visto_en: AHORA + 4000, ultimo_seq_visto: 0, pendientes: 0 });
   });
 
   it("los revocados siguen en la lista con su hora de revocación", async () => {
