@@ -1,0 +1,63 @@
+name: Publicar servidor
+
+# Solo por etiqueta server-v* (que debe apuntar a main). Compila la imagen para el servidor (arm64) y la
+# definición de despliegue (server/deploy), las sube a GHCR y avisa al repositorio de infraestructura, que las despliega.
+on:
+  push:
+    tags: ['server-v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicar-servidor
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    name: Publicar la imagen y avisar
+    runs-on: ubuntu-24.04-arm
+    environment: despliegue
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Resolver la versión y comprobar que la etiqueta esté en main
+        id: v
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          V="${REF_NAME#server-v}"
+          [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::versión inválida: '$V'"; exit 1; }
+          git fetch origin main
+          git rev-parse "refs/tags/server-v$V" > /dev/null 2>&1 || { echo "::error::no existe la etiqueta server-v$V"; exit 1; }
+          git merge-base --is-ancestor "refs/tags/server-v$V" origin/main || { echo "::error::server-v$V no está en main"; exit 1; }
+          git checkout --detach "refs/tags/server-v$V"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+      - uses: eliasss3990/ci-components/actions/docker/publicar@v1
+        with:
+          imagen: ${{ github.repository_owner }}/cuaderno-server
+          version: ${{ steps.v.outputs.version }}
+          contexto: server
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publicar la definición de despliegue
+        id: definicion
+        uses: eliasss3990/ci-components/actions/docker/publicar@v1
+        with:
+          imagen: ${{ github.repository_owner }}/cuaderno-despliegue
+          version: ${{ steps.v.outputs.version }}
+          contexto: server/deploy
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: eliasss3990/ci-components/actions/despliegue/avisar@v1
+        with:
+          repositorio: ${{ vars.REPOSITORIO_DESPLIEGUE }}
+          workflow: desplegar.yml
+          parametros: |
+            app=cuaderno
+            version=${{ steps.v.outputs.version }}
+            definicion=${{ steps.definicion.outputs.repositorio }}
+          token: ${{ secrets.TOKEN_DESPLIEGUE }}

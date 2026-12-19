@@ -1,0 +1,46 @@
+services:
+  cuaderno-server:
+    image: ghcr.io/eliasss3990/cuaderno-server:${VERSION:?}
+    container_name: cuaderno-server
+    user: "${CUADERNO_UID:?}:${CUADERNO_GID:?}"
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 256m
+    cpus: 0.5
+    environment:
+      PORT: "8094"
+      DATA_DIR: /data
+      ADJUNTOS_DIR: /adjuntos
+      LOG_LEVEL: info
+      APP_MIN_VERSION: ${APP_MIN_VERSION:?falta APP_MIN_VERSION en el entorno}
+      PEPPER_FILE: /run/secrets/pepper
+      BACKUP_DIR: /backups
+      # Los cuatro APP_* van juntos: si se cambia uno, definir los cuatro. Si cambia la clave de firma, se suma la huella nueva (separadas por coma).
+      APP_PAQUETE: ${APP_PAQUETE:-com.eliasgonzalez.cuadernodegastos}
+      APP_HUELLAS_SHA256: ${APP_HUELLAS_SHA256:-3B:E3:77:37:9D:E8:82:E3:DC:63:E5:AF:78:5B:1A:CA:05:B6:B7:4B:EF:75:1F:BA:8D:27:70:61:74:CA:74:B9}
+      APP_ESQUEMA: ${APP_ESQUEMA:-cuaderno}
+      APP_DESCARGA_URL: ${APP_DESCARGA_URL-https://github.com/eliasss3990/cuaderno-de-gastos/releases/latest}
+      # Solo para cambiar el pepper a propósito: ACEPTAR_PEPPER_NUEVO=1 en el entorno, un despliegue, y sacarlo.
+      ACEPTAR_PEPPER_NUEVO: ${ACEPTAR_PEPPER_NUEVO:-}
+      # El asistente: los cinco van juntos en el entorno; vacíos, no hay asistente.
+      ASISTENTE_URL: ${ASISTENTE_URL:-}
+      ASISTENTE_URL_HERRAMIENTAS: ${ASISTENTE_URL_HERRAMIENTAS:-}
+      ASISTENTE_PERFIL: ${ASISTENTE_PERFIL:-}
+      ASISTENTE_CREDENCIAL_FILE: ${ASISTENTE_CREDENCIAL_FILE:-}
+      ASISTENTE_SECRETO_HERRAMIENTAS_FILE: ${ASISTENTE_SECRETO_HERRAMIENTAS_FILE:-}
+    secrets: [pepper]
+    volumes:
+      - ${DATA_DIR:?}:/data
+      - ${APP_DIR:?}/adjuntos:/adjuntos
+      - ${BACKUPS_DIR:?}:/backups
+      - ${SECRETS_DIR:?}/asistente:/run/asistente:ro
+    networks: [proxy, ai]
+    logging: { driver: json-file, options: { max-size: 5m, max-file: "3" } }
+
+secrets:
+  pepper: { file: "${SECRETS_DIR:?}/pepper.txt" }
+
+networks:
+  proxy: { external: true }
+  ai: { external: true, name: "${RED_AI:-ai}" }

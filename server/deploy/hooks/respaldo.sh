@@ -1,16 +1,15 @@
 #!/usr/bin/env bash
-# Respaldo diario del servidor (cron del usuario del VPS a las 03:00):
+# Respaldo diario del servidor (lo corre el repositorio de infraestructura a las 03:00):
 #   1. la base: admin backup --motivo diario (y semanal los domingos), que copia, verifica y rota (7 diarias, 4 semanales);
-#   2. los adjuntos: rsync --link-dest a backups/adjuntos/AAAA-MM-DD (los archivos no cambian: cada día suma solo lo nuevo);
+#   2. los adjuntos: rsync --link-dest a $BACKUPS_DIR/adjuntos/AAAA-MM-DD (los archivos no cambian: cada día suma solo lo nuevo);
 #   3. borra las carpetas de adjuntos de días que ya no tienen ningún respaldo de la base.
-# Ejemplo de crontab:  0 3 * * * /srv/cuaderno/respaldo-diario.sh >> /srv/cuaderno/backups/respaldo.log 2>&1
+# Usa APP_DIR y BACKUPS_DIR del entorno de los hooks.
 set -euo pipefail
 
-RAIZ="${CUADERNO_RAIZ:-/srv/cuaderno}"
 # el comando de administración; para probar el script a mano se puede reemplazar por uno local
 read -r -a ADMIN <<< "${CUADERNO_ADMIN:-docker exec cuaderno-server node dist/admin.js}"
-BASE="$RAIZ/backups/base"
-ADJUNTOS="$RAIZ/backups/adjuntos"
+BASE="$BACKUPS_DIR"
+ADJUNTOS="$BACKUPS_DIR/adjuntos"
 HOY="$(date -u +%F)"
 
 echo "== respaldo $(date -u +%FT%TZ)"
@@ -25,9 +24,9 @@ command -v rsync >/dev/null || { echo "== ERROR: falta rsync en el VPS: los adju
 mkdir -p "$ADJUNTOS"
 ULTIMO="$(find "$ADJUNTOS" -mindepth 1 -maxdepth 1 -type d -name '????-??-??' ! -name "$HOY" | sort | tail -n 1)"
 if [ -n "$ULTIMO" ]; then
-  rsync -a --delete --link-dest="$ULTIMO" "$RAIZ/adjuntos/" "$ADJUNTOS/$HOY/"
+  rsync -a --delete --link-dest="$ULTIMO" "$APP_DIR/adjuntos/" "$ADJUNTOS/$HOY/"
 else
-  rsync -a --delete "$RAIZ/adjuntos/" "$ADJUNTOS/$HOY/"
+  rsync -a --delete "$APP_DIR/adjuntos/" "$ADJUNTOS/$HOY/"
 fi
 echo "adjuntos: $ADJUNTOS/$HOY"
 
